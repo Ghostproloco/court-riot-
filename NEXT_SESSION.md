@@ -57,9 +57,9 @@
   Blender) no se suben.
 
 ## Publicación
-- Web v0.7: ver la versión del artefacto en la última entrada de abajo. En la próxima publicación solo cambian
+- Web v0.7 publicada como artefacto privado: versión **1797431315-2c4f** (https://claude.ai/artifact/6XsiUyESGnd3NmvYjky5GQ). En la próxima publicación solo cambian
   `index.html` e `index.data.js` si no cambia el motor (copiarlos a `scratchpad/pub/` y llamar antes a
   `list_files`).
-- Rama `claude/web` del mismo repositorio.
-- Juego: rama `claude/court-riot-v0-1`.
+- Rama `claude/web` del mismo repositorio (commit e2be759).
+- Juego: commit 0b5a726 y siguientes en `claude/court-riot-v0-1`.
 - Prueba web del alley-oop: `scratchpad/webv/step4.js` (espera el registro `alley_window` y pulsa PASAR).
