@@ -1,0 +1,381 @@
+## IA de un equipo. Decisiones tácticas legibles, con el mismo Intent que usa el humano
+## (sin teletransportes, sin leer botones, sin ventajas físicas). La dificultad cambia el tiempo de
+## reacción, la precisión al soltar el tiro, la frecuencia de robos y si hay ayudas defensivas.
+class_name TeamAI
+extends RefCounted
+
+const SPOTS := {
+	"top": Vector3(0, 0, 7.7), "wing_l": Vector3(-5.4, 0, 4.6), "wing_r": Vector3(5.4, 0, 4.6),
+	"corner_l": Vector3(-6.85, 0, 0.6), "corner_r": Vector3(6.85, 0, 0.6),
+	"post_l": Vector3(-2.7, 0, 1.3), "post_r": Vector3(2.7, 0, 1.3), "elbow_l": Vector3(-2.4, 0, 5.4), "elbow_r": Vector3(2.4, 0, 5.4),
+}
+const PREF := {"kai": ["top", "wing_l", "wing_r", "elbow_l"], "nova": ["corner_r", "wing_r", "corner_l", "wing_l"],
+	"rocco": ["post_l", "post_r", "elbow_l", "elbow_r"]}
+
+var game
+var team := 0
+var react := 0.28
+var timing_sd := 0.07
+var steal_rate := 0.35
+var help := true
+var block_rate := 0.55     # probabilidad de saltar a taponar un tiro cercano
+var marks := {}           # defensor -> atacante
+var plan := {}            # jugador -> {kind, t, ...}
+var timers := {}
+var called = null
+var called_t := -9.0
+var cut_t := {}
+
+func _init(g, t: int, difficulty: String) -> void:
+	game = g
+	team = t
+	match difficulty:
+		"easy":
+			react = 0.45; timing_sd = 0.1; steal_rate = 0.15; help = false; block_rate = 0.35
+		"hard":
+			react = 0.17; timing_sd = 0.045; steal_rate = 0.5; help = true; block_rate = 0.7
+
+func mine() -> Array:
+	return game.teams[team]
+
+func rivals() -> Array:
+	return game.teams[1 - team]
+
+func call_for_ball(p) -> void:
+	called = p
+	called_t = game.sim_time
+
+func on_possession(team_with_ball: int) -> void:
+	if team_with_ball == team:
+		for p in mine():
+			p.defending = false
+			p.mark = null
+	else:
+		_assign_marks()
+
+## Asignación de marcas: la permutación con menor distancia total (y preferencia por el mismo rol).
+func _assign_marks() -> void:
+	var us := mine()
+	var them := rivals()
+	marks.clear()
+	if us.is_empty() or them.is_empty():
+		return
+	var best: Array = []
+	var best_cost := 1e9
+	for perm in _perms(range(them.size())):
+		var cost := 0.0
+		for i in mini(us.size(), them.size()):
+			var a = us[i]
+			var b = them[perm[i]]
+			cost += a.dist_to(b) + (0.0 if a.cid == b.cid else 2.5)
+		if cost < best_cost:
+			best_cost = cost
+			best = perm
+	for i in mini(us.size(), them.size()):
+		marks[us[i]] = them[best[i]]
+		us[i].mark = them[best[i]]
+		us[i].defending = true
+
+func _perms(arr: Array) -> Array:
+	if arr.size() <= 1:
+		return [arr]
+	var out := []
+	for i in arr.size():
+		var rest := arr.duplicate()
+		var x = rest.pop_at(i)
+		for p in _perms(rest):
+			out.append([x] + p)
+	return out
+
+func pick_mark_for(d, off: Array):
+	if marks.has(d):
+		return marks[d]
+	for o in off:
+		if o.cid == d.cid:
+			return o
+	return off[0] if not off.is_empty() else null
+
+# ------------------------------------------------------------------ bucle
+
+func think(dt: float) -> void:
+	var b: Ball = game.ball
+	var we_have : bool = b.state == Ball.S.HELD and b.holder != null and b.holder.team == team
+	var passing_to_us := b.state == Ball.S.PASS and b.last_touch_team == team
+	var they_have : bool = b.state == Ball.S.HELD and b.holder != null and b.holder.team != team
+	for p in mine():
+		if p.human:
+			continue
+		timers[p] = timers.get(p, 0.0) - dt
+		if b.is_free():
+			_loose(p, b)
+		elif we_have or passing_to_us:
+			if p.has_ball:
+				_handler(p)
+			else:
+				_off_ball(p)
+		elif they_have or b.state == Ball.S.PASS:
+			_defend(p, b)
+
+func _go(p, target: Vector3, slow_radius := 1.0, sprint_far := 4.0) -> void:
+	var d : Vector3 = target - p.position
+	d.y = 0
+	var l : float = d.length()
+	if l < 0.15:
+		p.intent.move = Vector2.ZERO
+		return
+	var k := clampf(l / slow_radius, 0.0, 1.0)
+	p.intent.move = Vector2(d.x, d.z).normalized() * k
+	p.intent.sprint = l > sprint_far and p.energy > 0.3
+
+# ------------------------------------------------------------------ ataque
+
+func _handler(p) -> void:
+	var rules = game.rules
+	if p.state == Player.SHOOT:
+		var bias: float = plan.get(p, {}).get("bias", 0.0)
+		p.intent.shoot_held = p.t < Db.ev("shoot", "release") + bias
+		return
+	if p.busy():
+		return
+	var pl: Dictionary = plan.get(p, {})
+	if timers.get(p, 0.0) <= 0.0:
+		timers[p] = react + game.rng.range_f(0.0, react)
+		pl = _decide(p)
+		plan[p] = pl
+	match pl.get("kind", "hold"):
+		"clear":
+			var out : Vector3 = p.position
+			out.y = 0
+			var dir := Vector3(out.x, 0, out.z).normalized() if Vector3(out.x, 0, out.z).length() > 0.5 else Vector3(0, 0, 1)
+			_go(p, dir * 7.8, 1.0, 99.0)
+		"drive":
+			_go(p, Vector3(0, 0, 0.6), 0.5, 99.0)
+			p.intent.sprint = p.energy > 0.25
+			if p.dist_rim() < 2.7:
+				p.intent.shoot_down = true
+				plan[p] = {"kind": "hold"}
+		"shoot":
+			p.intent.shoot_down = true
+			p.intent.shoot_held = true
+			plan[p] = {"kind": "hold", "bias": game.rng.range_f(-1.0, 1.0) * timing_sd}
+		"pass":
+			game.request_pass(p, pl["to"])
+			plan[p] = {"kind": "hold"}
+		"cross":
+			p.intent.action_down = true
+			plan[p] = {"kind": "hold"}
+		"jab":
+			_go(p, pl["to"], 0.8, 99.0)
+		_:
+			p.intent.move = Vector2.ZERO
+			p.intent.face = Vector2(-p.position.x, -p.position.z)
+
+func _decide(p) -> Dictionary:
+	var rules = game.rules
+	if rules.need_clear and not Court.outside_arc(p.position, 0.6):
+		return {"kind": "clear"}
+	var clock: float = rules.shot_clock
+	var info: Dictionary = game.shot_chance(p, 0.0, Vector2(p.vel.x, p.vel.z).length())
+	var my_p: float = info["p"]
+	var d: float = p.dist_rim()
+	var open: float = game.openness(p)
+	var pts := 3.0 if info["three"] else 2.0
+	# compañero que pidió el balón
+	if called != null and called != p and called.team == team and game.sim_time - called_t < 2.0 and game.openness(called) > 1.3:
+		var c = called
+		called = null
+		return {"kind": "pass", "to": c}
+	if clock < 2.2:
+		return {"kind": "drive"} if d < 4.0 and game.lane_open(p, 1.0) else {"kind": "shoot"}
+	if d < 3.2:
+		return {"kind": "drive"}
+	if game.lane_open(p, 1.1) and p.a("finish") + p.a("dunk") > 1.2 and d < 9.0:
+		return {"kind": "drive"}
+	if my_p * pts >= 1.05 and open > 1.7:
+		return {"kind": "shoot"}
+	# ¿un compañero tiene mejor tiro?
+	var best = null
+	var best_v := my_p * pts + 0.25
+	for m in mine():
+		if m == p or m.busy():
+			continue
+		var mi: Dictionary = game.shot_chance(m, 0.0, 0.0)
+		var v: float = float(mi["p"]) * (3.0 if mi["three"] else 2.0) * clampf(game.openness(m) / 2.0, 0.3, 1.2)
+		if m.dist_rim() < 2.5 and game.openness(m) > 1.2:
+			v += 0.5
+		if v > best_v:
+			best_v = v
+			best = m
+	if best != null and game.rng.f() < 0.85:
+		return {"kind": "pass", "to": best}
+	var near = null
+	for o in rivals():
+		if o.dist_to(p) < 1.4:
+			near = o
+	if near != null and game.rng.f() < 0.35 * p.a("handling") + 0.1:
+		return {"kind": "cross"}
+	if game.rng.f() < 0.35:
+		var side := 1.0 if game.rng.f() < 0.5 else -1.0
+		return {"kind": "jab", "to": p.position + Vector3(side * 1.8, 0, -1.2)}
+	return {"kind": "hold"}
+
+func _off_ball(p) -> void:
+	if p.busy():
+		return
+	var b: Ball = game.ball
+	var handler = b.holder
+	# cortes de vez en cuando
+	var ct: float = cut_t.get(p, game.rng.range_f(2.0, 5.0))
+	ct -= 1.0 / 60.0
+	cut_t[p] = ct
+	if ct < 0.0 and ct > -1.4:
+		_go(p, Vector3(signf(p.position.x) * 0.8, 0, 1.0), 0.6, 2.0)
+		p.intent.sprint = true
+		if ct < -1.2 and game.openness(p) > 1.4 and handler != null and not handler.human:
+			call_for_ball(p)
+		return
+	if ct <= -1.4:
+		cut_t[p] = game.rng.range_f(3.0, 7.0)
+	var spot := _spot_for(p, handler)
+	_go(p, spot, 1.2, 4.0)
+	if p.intent.move.length() < 0.1:
+		p.intent.face = Vector2(b.position.x - p.position.x, b.position.z - p.position.z)
+
+func _spot_for(p, handler) -> Vector3:
+	var taken := []
+	for m in mine():
+		if m != p and m.has_ball:
+			taken.append(m.position)
+	var prefs: Array = PREF.get(p.cid, ["wing_l", "wing_r", "corner_l", "corner_r"])
+	var best: Vector3 = SPOTS[prefs[0]]
+	var bs := -1e9
+	for k in prefs:
+		var s: Vector3 = SPOTS[k]
+		var sc := 0.0
+		for q in taken:
+			sc += minf(s.distance_to(q), 6.0)
+		for m in mine():
+			if m != p and not m.has_ball and m.position.distance_to(s) < 2.0 and _owns(m, k):
+				sc -= 8.0
+		sc -= prefs.find(k) * 0.6
+		if sc > bs:
+			bs = sc
+			best = s
+	return best
+
+func _owns(m, k: String) -> bool:
+	return PREF.get(m.cid, []).find(k) == 0
+
+# ------------------------------------------------------------------ defensa
+
+func _defend(p, b: Ball) -> void:
+	if p.busy():
+		return
+	var man = marks.get(p)
+	if man == null:
+		_assign_marks()
+		man = marks.get(p)
+		if man == null:
+			return
+	var rim := Court.rim()
+	rim.y = 0
+	var handler = b.holder
+	var to_rim : Vector3 = rim - man.position
+	to_rim.y = 0
+	var dir : Vector3 = to_rim.normalized() if to_rim.length() > 0.1 else Vector3(0, 0, -1)
+	var target: Vector3
+	if man == handler:
+		var gap := 1.05 if p.intent.sprint else 1.25
+		target = man.position + dir * gap
+		# robo
+		if p.dist_to(man) < 1.35 and p.steal_cd <= 0.0 and game.rng.f() < steal_rate / 60.0 * (0.5 + p.a("steal")):
+			p.intent.action_down = true
+		# disputar el tiro / bandeja / mate
+		if man.state in [Player.SHOOT, Player.LAYUP, Player.DUNK] and p.dist_to(man) < 2.1:
+			_maybe_contest_jump(p, man)
+	else:
+		var sag := 1.6
+		if handler != null:
+			sag += clampf(man.dist_to(handler) / 4.0, 0.0, 1.4)
+		target = man.position + dir * minf(sag, to_rim.length() * 0.6)
+		if handler != null:
+			var to_ball : Vector3 = handler.position - target
+			to_ball.y = 0
+			target += to_ball.normalized() * 0.6
+		# ayuda: el atacante con balón ha superado a su defensor y va al aro
+		if help and handler != null and handler.dist_rim() < 4.2:
+			var his_def = null
+			for q in mine():
+				if marks.get(q) == handler:
+					his_def = q
+			if his_def != null and his_def.dist_rim() > handler.dist_rim() + 0.4 and _closest_helper(handler) == p:
+				target = handler.position + (rim - handler.position) * 0.45
+				if handler.state in [Player.LAYUP, Player.DUNK] and p.dist_to(handler) < 1.8:
+					_maybe_contest_jump(p, handler)
+	_go(p, target, 0.8, 3.0)
+	p.intent.face = Vector2(man.position.x - p.position.x, man.position.z - p.position.z)
+
+## Decide una vez por tiro si el defensor salta y cuándo. No sabe si el tiro entrará: solo ve que
+## el rival ha empezado a tirar. El momento lleva error según la dificultad (react, timing_sd).
+var jump_plan := {}
+func _maybe_contest_jump(p, shooter) -> void:
+	var plan_j0 = jump_plan.get(p)
+	if plan_j0 == null or plan_j0["shooter"] != shooter or shooter.t < plan_j0["last_t"]:
+		var rate: float = block_rate * (0.6 + 0.6 * p.a("block"))
+		var ideal: float = Db.ev("shoot", "release") - Db.ev_window("block", "window").x if shooter.state == Player.SHOOT else 0.12
+		jump_plan[p] = {"shooter": shooter, "last_t": shooter.t, "jump": game.rng.f() < rate,
+			"at": ideal + react * 0.35 + game.rng.range_f(-1.0, 1.0) * timing_sd * 2.5}
+	var plan_j: Dictionary = jump_plan[p]
+	plan_j["last_t"] = shooter.t
+	if plan_j["jump"] and shooter.t >= plan_j["at"]:
+		p.intent.shoot_down = true
+		plan_j["jump"] = false
+
+func _closest_helper(handler):
+	var best = null
+	var bd := 1e9
+	for q in mine():
+		if marks.get(q) == handler:
+			continue
+		var d: float = q.dist_to(handler)
+		if d < bd:
+			bd = d
+			best = q
+	return best
+
+# ------------------------------------------------------------------ balón libre y rebote
+
+func _loose(p, b: Ball) -> void:
+	if p.busy():
+		return
+	var bp := b.position
+	var flat := Vector3(bp.x, 0, bp.z)
+	# predicción sencilla: dónde estará el balón en 0,4 s
+	var fut := flat + Vector3(b.vel.x, 0, b.vel.z) * 0.4
+	var shot_live: bool = b.state == Ball.S.SHOT and b.shot.get("live", false)
+	var rank := 0
+	for q in mine():
+		if q != p and q.dist_to_point(fut) < p.dist_to_point(fut):
+			rank += 1
+	var big : bool = p.a("rebound") > 0.7
+	if shot_live and b.vel.y > 0.0:
+		# tiro subiendo: bloquear el rebote o colocarse
+		var man = marks.get(p)
+		if man != null and (big or rank == 0):
+			var rim := Court.rim()
+			rim.y = 0
+			var box : Vector3 = man.position + (rim - man.position).normalized() * 0.8
+			_go(p, box, 0.6, 3.0)
+		elif big or rank == 0:
+			_go(p, Vector3(signf(p.position.x) * 1.4, 0, 1.4), 0.6, 3.0)
+		else:
+			_go(p, Vector3(p.position.x * 0.8, 0, 7.0), 1.0, 5.0)
+		return
+	if rank <= 1 or big:
+		_go(p, fut, 0.3, 2.0)
+		p.intent.sprint = true
+		var horiz : float = p.dist_to_point(bp)
+		if horiz < 1.3 and bp.y > p.H * 0.85 and bp.y < p.H * 1.25 + 0.9 and b.vel.y < 1.0:
+			p.intent.shoot_down = true
+	else:
+		_go(p, Vector3(p.position.x * 0.7, 0, 6.5), 1.0, 5.0)

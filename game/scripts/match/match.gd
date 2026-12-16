@@ -303,7 +303,7 @@ func contest(shooter) -> float:
 		var dist: float = shooter.dist_to(d)
 		var to_d: Vector3 = (d.position - shooter.position)
 		to_d.y = 0
-		var to_rim := (Court.rim() - shooter.position)
+		var to_rim : Vector3 = (Court.rim() - shooter.position)
 		to_rim.y = 0
 		var front := to_d.normalized().dot(to_rim.normalized()) if to_d.length() > 0.01 else 1.0
 		var k := clampf((1.9 - dist) / 1.3, 0.0, 1.0) * clampf(0.45 + 0.55 * front, 0.0, 1.0)
@@ -342,14 +342,14 @@ func shot_chance(p, timing: float, speed0: float, kind := "jump") -> Dictionary:
 		tm = 1.0
 	elif at > 0.18:
 		tm = 0.3
-	var fatigue := 0.85 + 0.15 * p.energy
+	var fatigue : float = 0.85 + 0.15 * p.energy
 	var balance := 0.85 if speed0 > 3.0 and kind == "jump" else 1.0
 	var spec := 1.0
 	if p.cid == "nova" and three and c < 0.3:
 		spec = 1.08
 	if p.cid == "rocco" and d < 2.4:
 		spec = 1.06
-	var prob := base * tm * (1.0 - 0.55 * c) * fatigue * balance * spec
+	var prob : float = base * tm * (1.0 - 0.55 * c) * fatigue * balance * spec
 	# Reglas explícitas del tiro perfecto:
 	#  - perfecto y presión < 0,35: entra siempre ("verde").
 	#  - perfecto con mucha presión (>= 0,85): como mucho 35 %.
@@ -397,6 +397,8 @@ func _launch(p, from: Vector3, make: bool, info: Dictionary, arc: float) -> void
 	var shot := {"shooter": p, "team": p.team, "points": 3 if three else 2, "cleared": not rules.need_clear,
 		"make_planned": make, "info": info, "t": sim_time}
 	p.stats["fga"] += 1
+	if training:
+		Save.data["training"]["attempts"] += 1
 	if three:
 		p.stats["tpa"] += 1
 	ball.launch_shot(from, target, arc, shot)
@@ -412,7 +414,7 @@ func dunk_slam(p) -> void:
 	# un defensor en el aire junto al aro puede taponar el mate
 	for d in teams[1 - p.team]:
 		if d.state == Player.BLOCK and d.airborne() and d.dist_to(p) < 1.3:
-			var chance := 0.15 + 0.4 * d.a("block") - 0.25 * p.a("strength") - 0.15 * p.a("dunk")
+			var chance : float = 0.15 + 0.4 * d.a("block") - 0.25 * p.a("strength") - 0.15 * p.a("dunk")
 			if rng.f() < chance:
 				_blocked(d, p)
 				p.st["blocked"] = true
@@ -421,6 +423,8 @@ func dunk_slam(p) -> void:
 	var shot := {"shooter": p, "team": p.team, "points": 2, "cleared": not rules.need_clear, "make_planned": true,
 		"info": {"timing": "dunk"}, "t": sim_time, "dunk": true}
 	p.stats["fga"] += 1
+	if training:
+		Save.data["training"]["attempts"] += 1
 	ball.launch_shot(rim + Vector3(0, 0.3, 0.02), rim + Vector3(0, -0.5, 0.02), 0.05, shot)
 	ball.vel = Vector3(0, -6.0, 0)
 	rules.shot_released()
@@ -495,9 +499,9 @@ func release_pass(p, target) -> void:
 		if u < 0.15 or u > 0.92:
 			continue
 		var miss := (a2 + ab * u).distance_to(q)
-		var reach := 0.55 + 0.4 * d.a("steal")
+		var reach : float = 0.55 + 0.4 * d.a("steal")
 		if miss < reach:
-			var chance := (0.3 + 0.45 * d.a("steal") - 0.3 * p.a("passing")) * (1.0 - miss / reach)
+			var chance : float = (0.3 + 0.45 * d.a("steal") - 0.3 * p.a("passing")) * (1.0 - miss / reach)
 			if p.cid == "kai":
 				chance *= 0.75
 			if rng.f() < chance:
@@ -544,7 +548,7 @@ func try_steal(d) -> int:
 	# lado del bote: si la mano del balón está hacia el defensor es más fácil
 	var hand_side: Vector3 = h.right() * (1.0 if h.hand == "R" else -1.0)
 	var exposed := Vector2(hand_side.x, hand_side.z).dot(-to.normalized()) > 0.2
-	var chance := 0.16 + 0.32 * d.a("steal") - 0.24 * h.a("handling") + (0.12 if exposed else -0.05)
+	var chance : float = 0.16 + 0.32 * d.a("steal") - 0.24 * h.a("handling") + (0.12 if exposed else -0.05)
 	if h.state in [Player.SHOOT, Player.PASS]:
 		chance += 0.1
 	if h.state == Player.CROSS:
@@ -576,18 +580,21 @@ func try_block(b) -> bool:
 				_toast("INTERFERENCIA", Color("#ff6a1a"))
 				_on_scored(s)
 				return true
-			if ball.air_time < 0.75:
+			# Tapón limpio: solo justo después de soltar (0,35 s) y con la mano cerca del balón.
+			# La probabilidad baja con la distancia mano-balón; el salto mal medido casi nunca tapona.
+			if ball.air_time < 0.35 and ball.position.distance_to(reach) < 0.6:
 				var shooter = ball.shot["shooter"]
-				var chance := 0.45 + 0.4 * b.a("block") + (b.H - shooter.H) * 0.6
-				if rng.f() < clampf(chance, 0.1, 0.92):
+				var closeness: float = 1.0 - ball.position.distance_to(reach) / 0.6
+				var chance : float = (0.12 + 0.38 * b.a("block") + (b.H - shooter.H) * 0.4) * (0.4 + 0.6 * closeness)
+				if rng.f() < clampf(chance, 0.03, 0.65):
 					_blocked(b, shooter)
 					return true
 	# bandeja o mate antes de soltar
 	var h = ball.holder
 	if h != null and h.team != b.team and h.state in [Player.LAYUP, Player.DUNK] and b.airborne():
 		if b.dist_to(h) < 1.35 and reach.y > ball.position.y - 0.35:
-			var chance2 := 0.2 + 0.45 * b.a("block") - 0.25 * h.a("strength") + (b.H - h.H) * 0.5
-			if rng.f() < clampf(chance2, 0.05, 0.8):
+			var chance2 : float = 0.1 + 0.35 * b.a("block") - 0.25 * h.a("strength") + (b.H - h.H) * 0.4
+			if rng.f() < clampf(chance2, 0.03, 0.6):
 				if h.state == Player.DUNK:
 					h.st["blocked"] = true
 				else:
@@ -620,7 +627,7 @@ func try_grab(p, high: bool) -> bool:
 		if horiz < Court.rim_radius() + 0.2 and ball.position.y > rim.y - 0.3:
 			return false
 	var reach: Vector3 = p.reach_point()
-	var r := 0.55 + (0.25 * p.a("rebound") if high else 0.0)
+	var r : float = 0.55 + (0.25 * p.a("rebound") if high else 0.0)
 	if ball.position.distance_to(reach) < r or (not high and _low_reach(p)):
 		var was_shot := not ball.shot.is_empty()
 		var shooter_team: int = int(ball.shot.get("team", -1))
@@ -646,7 +653,7 @@ func _auto_pickup() -> void:
 		if p.state in [Player.STUN, Player.DUNK, Player.CELEBRATE]:
 			continue
 		if _low_reach(p):
-			var d := Vector2(ball.position.x - p.position.x, ball.position.z - p.position.z).length() - p.a("rebound") * 0.2
+			var d : float = Vector2(ball.position.x - p.position.x, ball.position.z - p.position.z).length() - p.a("rebound") * 0.2
 			if d < bd:
 				bd = d
 				best = p
@@ -680,7 +687,7 @@ func on_crossover(p) -> void:
 	# un defensor justo delante puede perder el paso ("tobillos rotos")
 	for d in teams[1 - p.team]:
 		if d.dist_to(p) < 1.6 and not d.busy():
-			var chance := 0.1 + 0.35 * p.a("handling") - 0.3 * d.a("steal")
+			var chance : float = 0.1 + 0.35 * p.a("handling") - 0.3 * d.a("steal")
 			if rng.f() < chance:
 				d.stun(0.45)
 				_toast("¡CAMBIO DE MANO!", Color("#f2ede4"), 0.8)

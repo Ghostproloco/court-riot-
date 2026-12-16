@@ -1,0 +1,389 @@
+## Interfaz del partido: marcador, tiempo, reloj de posesión, posesión, regla de sacar el balón,
+## avisos breves, medidor de tiro, energía, pausa y pantalla de resultados.
+class_name Hud
+extends CanvasLayer
+
+const ORANGE := Color("#ff6a1a")
+const CYAN := Color("#16c6d8")
+const WHITE := Color("#f2ede4")
+const ASPHALT := Color("#1d1f24")
+
+var game
+var root: Control
+var f_big: Font
+var f_txt: Font
+var score_l := []
+var clock_l: Label
+var shot_l: Label
+var poss_l := []
+var clear_l: Label
+var toast_l: Label
+var banner_l: Label
+var train_l: Label
+var draw_layer: Control
+var pause_panel: Control
+var results_panel: Control
+var fb_text := ""
+var fb_col := WHITE
+var fb_t := 0.0
+var toast_tw: Tween
+var banner_tw: Tween
+
+func setup(g) -> void:
+	game = g
+	layer = 4
+	f_big = load("res://assets/fonts/Anton-Regular.ttf")
+	f_txt = load("res://assets/fonts/BarlowCondensed-Bold.ttf")
+	root = Control.new()
+	root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(root)
+	var s := float(Save.setting("ui_scale"))
+	root.scale = Vector2(s, s)
+	root.size = root.get_viewport_rect().size / s
+	draw_layer = Control.new()
+	draw_layer.set_anchors_preset(Control.PRESET_FULL_RECT)
+	draw_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	draw_layer.draw.connect(_draw_overlay)
+	add_child(draw_layer)
+	_scoreboard()
+	clear_l = _label("", 22, ORANGE, f_big)
+	clear_l.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	clear_l.position = Vector2(-200, 96)
+	clear_l.size = Vector2(400, 30)
+	clear_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	root.add_child(clear_l)
+	toast_l = _label("", 40, WHITE, f_big)
+	toast_l.set_anchors_preset(Control.PRESET_CENTER)
+	toast_l.position = Vector2(-400, -170)
+	toast_l.size = Vector2(800, 60)
+	toast_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	toast_l.add_theme_constant_override("outline_size", 10)
+	toast_l.add_theme_color_override("font_outline_color", ASPHALT)
+	toast_l.modulate.a = 0.0
+	root.add_child(toast_l)
+	banner_l = _label("", 64, WHITE, f_big)
+	banner_l.set_anchors_preset(Control.PRESET_CENTER)
+	banner_l.position = Vector2(-500, -60)
+	banner_l.size = Vector2(1000, 100)
+	banner_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	banner_l.add_theme_constant_override("outline_size", 14)
+	banner_l.add_theme_color_override("font_outline_color", ASPHALT)
+	banner_l.modulate.a = 0.0
+	root.add_child(banner_l)
+	train_l = _label("", 22, WHITE, f_txt)
+	train_l.position = Vector2(24, 20)
+	train_l.visible = game.training
+	root.add_child(train_l)
+	var pb := Button.new()
+	pb.text = "II"
+	pb.add_theme_font_override("font", f_big)
+	pb.add_theme_font_size_override("font_size", 28)
+	pb.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	pb.position = Vector2(-96, 16)
+	pb.size = Vector2(72, 60)
+	pb.focus_mode = Control.FOCUS_NONE
+	_style_button(pb, Color(ASPHALT, 0.8))
+	pb.pressed.connect(toggle_pause)
+	root.add_child(pb)
+
+func _label(t: String, size: int, col: Color, font: Font) -> Label:
+	var l := Label.new()
+	l.text = t
+	l.add_theme_font_override("font", font)
+	l.add_theme_font_size_override("font_size", size)
+	l.add_theme_color_override("font_color", col)
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return l
+
+func _style_button(b: Button, bg: Color, fg := WHITE) -> void:
+	for st in ["normal", "hover", "pressed", "focus", "disabled"]:
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = bg if st != "pressed" else bg.lightened(0.2)
+		if st == "hover":
+			sb.bg_color = bg.lightened(0.08)
+		sb.corner_radius_top_left = 6
+		sb.corner_radius_top_right = 6
+		sb.corner_radius_bottom_left = 6
+		sb.corner_radius_bottom_right = 6
+		sb.content_margin_left = 18
+		sb.content_margin_right = 18
+		sb.content_margin_top = 8
+		sb.content_margin_bottom = 8
+		b.add_theme_stylebox_override(st, sb)
+	b.add_theme_color_override("font_color", fg)
+	b.add_theme_color_override("font_hover_color", fg)
+	b.add_theme_color_override("font_pressed_color", fg)
+
+func _scoreboard() -> void:
+	var panel := PanelContainer.new()
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(ASPHALT, 0.88)
+	sb.corner_radius_bottom_left = 10
+	sb.corner_radius_bottom_right = 10
+	sb.content_margin_left = 16
+	sb.content_margin_right = 16
+	sb.content_margin_top = 6
+	sb.content_margin_bottom = 6
+	sb.border_width_bottom = 4
+	sb.border_color = ORANGE
+	panel.add_theme_stylebox_override("panel", sb)
+	panel.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	panel.position = Vector2(-260, 0)
+	panel.custom_minimum_size = Vector2(520, 84)
+	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(panel)
+	var hb := HBoxContainer.new()
+	hb.alignment = BoxContainer.ALIGNMENT_CENTER
+	hb.add_theme_constant_override("separation", 14)
+	panel.add_child(hb)
+	for t in 2:
+		var vb := VBoxContainer.new()
+		vb.add_theme_constant_override("separation", -8)
+		var n := _label(Match.TEAM_NAMES[t], 18, ORANGE if t == 0 else CYAN, f_txt)
+		n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		var sc := _label("0", 44, WHITE, f_big)
+		sc.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		sc.custom_minimum_size = Vector2(110, 0)
+		vb.add_child(n)
+		vb.add_child(sc)
+		score_l.append(sc)
+		var pl := _label("●", 20, ORANGE if t == 0 else CYAN, f_txt)
+		poss_l.append(pl)
+		if t == 0:
+			hb.add_child(vb)
+			hb.add_child(pl)
+			var mid := VBoxContainer.new()
+			mid.add_theme_constant_override("separation", -6)
+			clock_l = _label("3:00", 30, WHITE, f_big)
+			clock_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			shot_l = _label("12", 26, ORANGE, f_big)
+			shot_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			mid.add_child(clock_l)
+			mid.add_child(shot_l)
+			mid.custom_minimum_size = Vector2(90, 0)
+			hb.add_child(mid)
+		else:
+			hb.add_child(pl)
+			hb.add_child(vb)
+	panel.visible = not game.training
+
+func _process(dt: float) -> void:
+	var r = game.rules
+	score_l[0].text = str(r.score[0])
+	score_l[1].text = str(r.score[1])
+	var tl := maxf(r.time_left, 0.0)
+	clock_l.text = "PRÓRROGA" if r.overtime else "%d:%02d" % [int(tl) / 60, int(tl) % 60]
+	shot_l.text = str(int(ceil(r.shot_clock)))
+	shot_l.add_theme_color_override("font_color", Color("#ff3b3b") if r.shot_clock <= 3.0 else WHITE)
+	poss_l[0].modulate.a = 1.0 if r.possession == 0 else 0.12
+	poss_l[1].modulate.a = 1.0 if r.possession == 1 else 0.12
+	if r.need_clear and game.phase == "live":
+		clear_l.text = "SACA EL BALÓN FUERA DEL ARCO" if r.possession == 0 else "EL RIVAL DEBE SACAR EL BALÓN"
+		clear_l.add_theme_color_override("font_color", ORANGE if r.possession == 0 else CYAN)
+		clear_l.modulate.a = 0.6 + 0.4 * sin(Time.get_ticks_msec() / 120.0)
+	else:
+		clear_l.text = ""
+	if game.training:
+		var tr: Dictionary = Save.data["training"]
+		train_l.text = "ENTRENAMIENTO  ·  ACIERTOS %d / %d  ·  PERFECTOS %d" % [tr["makes"], tr["attempts"], tr["perfects"]]
+	fb_t = maxf(0.0, fb_t - dt)
+	draw_layer.queue_redraw()
+
+func toast(text: String, col: Color, dur := 1.0) -> void:
+	toast_l.text = text
+	toast_l.add_theme_color_override("font_color", col)
+	if toast_tw:
+		toast_tw.kill()
+	toast_l.modulate.a = 1.0
+	toast_l.scale = Vector2(1.15, 1.15)
+	toast_l.pivot_offset = toast_l.size / 2
+	toast_tw = create_tween()
+	toast_tw.tween_property(toast_l, "scale", Vector2.ONE, 0.12)
+	toast_tw.tween_interval(dur)
+	toast_tw.tween_property(toast_l, "modulate:a", 0.0, 0.25)
+
+func banner(text: String, dur := 1.0) -> void:
+	banner_l.text = text
+	if banner_tw:
+		banner_tw.kill()
+	banner_l.modulate.a = 1.0
+	banner_tw = create_tween()
+	banner_tw.tween_interval(dur)
+	banner_tw.tween_property(banner_l, "modulate:a", 0.0, 0.3)
+
+func shot_feedback(timing: String, make: bool) -> void:
+	var m := {"perfect": ["¡PERFECTO!", Color("#4be37a")], "good": ["BIEN", WHITE], "early": ["PRONTO", ORANGE], "late": ["TARDE", ORANGE]}
+	var e: Array = m.get(timing, ["", WHITE])
+	fb_text = e[0]
+	fb_col = e[1]
+	fb_t = 0.9
+	if game.training and timing == "perfect":
+		Save.data["training"]["perfects"] += 1
+
+## Medidor de tiro junto al jugador controlado (breve y claro) y barra de energía.
+func _draw_overlay() -> void:
+	var p = game.controlled
+	if p == null or game.cam == null or game.phase == "over":
+		return
+	var head: Vector3 = p.global_position + Vector3.UP * (p.H + 0.55 + p.air)
+	if game.cam.is_position_behind(head):
+		return
+	var sp: Vector2 = game.cam.unproject_position(head)
+	var x := sp.x + 46.0
+	var y := sp.y - 20.0
+	if p.state == Player.SHOOT and not p.st.get("released", true) and Save.setting("meter"):
+		# barra vertical: abajo = inicio del tiro, arriba = último momento posible; franja verde = perfecto
+		var rel := Db.ev("shoot", "release")
+		var t0 := 0.1
+		var t1 := rel + 0.24
+		var hgt := 110.0
+		var pw := 0.035 + (0.015 if p.cid == "nova" else 0.0)
+		var fy := func(tt: float) -> float: return y + hgt * (1.0 - clampf((tt - t0) / (t1 - t0), 0.0, 1.0))
+		draw_layer.draw_rect(Rect2(x - 3, y - 3, 20, hgt + 6), Color(ASPHALT, 0.85))
+		var gy0: float = fy.call(rel + pw)
+		var gy1: float = fy.call(rel - pw)
+		draw_layer.draw_rect(Rect2(x, gy0, 14, gy1 - gy0), Color("#4be37a", 0.45))
+		var cy: float = fy.call(p.t)
+		var col := ORANGE
+		if absf(p.t - rel) <= pw:
+			col = Color("#4be37a")
+		elif p.t > rel + pw:
+			col = Color("#ff3b3b")
+		draw_layer.draw_rect(Rect2(x, cy, 14, y + hgt - cy), Color(col, 0.95))
+		draw_layer.draw_rect(Rect2(x - 5, cy - 2, 24, 4), WHITE)
+	if fb_t > 0.0:
+		var fs := 30
+		draw_layer.draw_string(f_big, Vector2(x - 40, y - 12), fb_text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(fb_col, minf(1.0, fb_t * 2.5)))
+	# energía
+	var vs := draw_layer.get_viewport_rect().size
+	var ex := 40.0
+	var ey := vs.y - 330.0 * float(Save.setting("ui_scale"))
+	draw_layer.draw_rect(Rect2(ex, ey, 160, 10), Color(ASPHALT, 0.7))
+	draw_layer.draw_rect(Rect2(ex, ey, 160 * p.energy, 10), CYAN if p.energy > 0.25 else ORANGE)
+	draw_layer.draw_string(f_txt, Vector2(ex, ey - 6), "ENERGÍA · " + Db.chars[p.cid]["name"], HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(WHITE, 0.8))
+
+# ------------------------------------------------------------------ pausa
+
+func toggle_pause() -> void:
+	if game.phase == "over":
+		return
+	game.paused = not game.paused
+	if game.paused:
+		VInput.clear()
+		pause_panel = _menu_panel("PAUSA", [["CONTINUAR", toggle_pause], ["REINICIAR", _restart], ["SALIR AL MENÚ", _to_menu]])
+	elif pause_panel != null:
+		pause_panel.queue_free()
+		pause_panel = null
+	Sfx.play("ui_click", -6.0)
+
+func _unhandled_input(e: InputEvent) -> void:
+	if e.is_action_pressed("pause"):
+		toggle_pause()
+
+func _menu_panel(title: String, items: Array) -> Control:
+	var bg := ColorRect.new()
+	bg.color = Color(0.05, 0.05, 0.06, 0.75)
+	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(bg)
+	var vb := VBoxContainer.new()
+	vb.set_anchors_preset(Control.PRESET_CENTER)
+	vb.position = Vector2(-180, -150)
+	vb.custom_minimum_size = Vector2(360, 300)
+	vb.add_theme_constant_override("separation", 14)
+	bg.add_child(vb)
+	var t := _label(title, 56, WHITE, f_big)
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	vb.add_child(t)
+	for it in items:
+		var b := Button.new()
+		b.text = it[0]
+		b.add_theme_font_override("font", f_big)
+		b.add_theme_font_size_override("font_size", 30)
+		b.custom_minimum_size = Vector2(360, 64)
+		_style_button(b, ORANGE if it == items[0] else Color("#2a2d33"))
+		b.pressed.connect(it[1])
+		vb.add_child(b)
+	return bg
+
+func _restart() -> void:
+	get_tree().get_first_node_in_group("app").start_match(game.cfg)
+
+func _to_menu() -> void:
+	get_tree().get_first_node_in_group("app").show_menu()
+
+# ------------------------------------------------------------------ resultados
+
+## XP: 100 por jugar, +150 si ganas, +5 por punto, +8 por asistencia, +4 por rebote, +10 por robo o tapón.
+static func xp_for(result: Dictionary) -> int:
+	var xp := 100
+	for p in result["players"]:
+		if p["human"]:
+			var s: Dictionary = p["stats"]
+			xp += s["pts"] * 5 + s["ast"] * 8 + s["reb"] * 4 + (s["stl"] + s["blk"]) * 10
+			if p["team"] == result["winner"]:
+				xp += 150
+	return xp
+
+func show_results(result: Dictionary) -> void:
+	VInput.clear()
+	var won: bool = result["winner"] == 0
+	var xp := xp_for(result)
+	var prof: Dictionary = Save.data["profile"]
+	prof["games"] += 1
+	if won:
+		prof["wins"] += 1
+	for p in result["players"]:
+		if p["human"]:
+			for k in ["pts", "ast", "reb", "stl", "blk", "fgm", "fga"]:
+				var key: String = {"pts": "points", "ast": "assists", "reb": "rebounds", "stl": "steals", "blk": "blocks", "fgm": "fgm", "fga": "fga"}[k]
+				prof[key] += p["stats"][k]
+	var lv := Save.add_xp(xp)
+	var bg := ColorRect.new()
+	bg.color = Color(0.05, 0.05, 0.06, 0.82)
+	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(bg)
+	results_panel = bg
+	var vb := VBoxContainer.new()
+	vb.set_anchors_preset(Control.PRESET_CENTER)
+	vb.position = Vector2(-430, -320)
+	vb.custom_minimum_size = Vector2(860, 640)
+	vb.add_theme_constant_override("separation", 6)
+	bg.add_child(vb)
+	var t := _label("VICTORIA" if won else "DERROTA", 76, ORANGE if won else CYAN, f_big)
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	vb.add_child(t)
+	var sc := _label("RIOT  %d  —  %d  BLOCK 7" % [result["score"][0], result["score"][1]], 34, WHITE, f_big)
+	sc.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	vb.add_child(sc)
+	var grid := GridContainer.new()
+	grid.columns = 8
+	grid.add_theme_constant_override("h_separation", 26)
+	vb.add_child(grid)
+	for h in ["JUGADOR", "PTS", "AST", "REB", "ROB", "TAP", "TC", "%"]:
+		grid.add_child(_label(h, 20, Color(WHITE, 0.6), f_txt))
+	for p in result["players"]:
+		var s: Dictionary = p["stats"]
+		var nm: String = ("▶ " if p["human"] else "") + Db.chars[p["cid"]]["name"] + (" (R)" if p["team"] == 0 else " (B7)")
+		var col := ORANGE if p["team"] == 0 else CYAN
+		var pct := "—" if s["fga"] == 0 else "%d%%" % int(round(100.0 * s["fgm"] / s["fga"]))
+		for v in [nm, s["pts"], s["ast"], s["reb"], s["stl"], s["blk"], "%d/%d" % [s["fgm"], s["fga"]], pct]:
+			grid.add_child(_label(str(v), 22, col if v == nm else WHITE, f_txt))
+	var xl := _label("+%d XP   ·   NIVEL %d   (%d / %d)" % [xp, lv["level"], lv["xp"], lv["next"]], 28, WHITE, f_big)
+	if lv["level"] > lv["level_before"]:
+		xl.text += "   ¡SUBES DE NIVEL!"
+	xl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	vb.add_child(xl)
+	var hb := HBoxContainer.new()
+	hb.alignment = BoxContainer.ALIGNMENT_CENTER
+	hb.add_theme_constant_override("separation", 20)
+	vb.add_child(hb)
+	for it in [["REPETIR", _restart], ["MENÚ", _to_menu]]:
+		var b := Button.new()
+		b.text = it[0]
+		b.add_theme_font_override("font", f_big)
+		b.add_theme_font_size_override("font_size", 30)
+		b.custom_minimum_size = Vector2(240, 64)
+		_style_button(b, ORANGE if it[0] == "REPETIR" else Color("#2a2d33"))
+		b.pressed.connect(it[1])
+		hb.add_child(b)

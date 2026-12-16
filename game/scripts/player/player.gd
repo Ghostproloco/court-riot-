@@ -68,6 +68,9 @@ func flat_pos() -> Vector3:
 func dist_to(p) -> float:
 	return Vector2(position.x - p.position.x, position.z - p.position.z).length()
 
+func dist_to_point(v: Vector3) -> float:
+	return Vector2(position.x - v.x, position.z - v.z).length()
+
 func dist_rim() -> float:
 	return Court.floor_dist_to_rim(position)
 
@@ -113,7 +116,7 @@ func step(dt: float) -> void:
 		STUN:
 			_move(dt, 0.0, 6.0)
 			if t >= st.get("dur", 0.4):
-				_set(FREE)
+				_set_state(FREE)
 		SHOOT:
 			_shoot(dt)
 		LAYUP:
@@ -125,10 +128,10 @@ func step(dt: float) -> void:
 		CATCH:
 			_move(dt, _max_speed() * 0.5, 20.0)
 			if t >= 0.12 and (intent.shoot_down or intent.pass_down or intent.action_down):
-				_set(FREE)
+				_set_state(FREE)
 				_free(dt)
 			elif t >= Db.anim_info("catch")["length"] * 0.9:
-				_set(FREE)
+				_set_state(FREE)
 		STEAL:
 			_steal(dt)
 		BLOCK, REBOUND:
@@ -138,10 +141,10 @@ func step(dt: float) -> void:
 		CELEBRATE:
 			_move(dt, 0.0, 10.0)
 			if t >= Db.anim_info("celebrate")["length"]:
-				_set(FREE)
+				_set_state(FREE)
 	position = Court.clamp_player(position)
 
-func _set(s: String, data := {}) -> void:
+func _set_state(s: String, data := {}) -> void:
 	state = s
 	t = 0.0
 	st = data
@@ -229,7 +232,7 @@ func begin_shot() -> void:
 		else:
 			_start_layup()
 		return
-	_set(SHOOT, {"released": false, "rel_t": 0.0, "delay": 0.0, "press_up": -1.0, "speed0": vel.length()})
+	_set_state(SHOOT, {"released": false, "rel_t": 0.0, "delay": 0.0, "press_up": -1.0, "speed0": vel.length()})
 	vel *= 0.25
 	game.on_shot_start(self)
 
@@ -263,14 +266,14 @@ func _shoot(dt: float) -> void:
 	var h := lerpf(0.42, 0.72, a("jump"))
 	air = _arc(tt, ev_to, ev_land, h)
 	if st["released"] and t - float(st["delay"]) >= length * 0.82:
-		_set(FREE)
+		_set_state(FREE)
 	elif st["released"] and t - float(st["delay"]) >= ev_land + 0.08 and intent.move.length() > 0.3:
-		_set(FREE)  # cancelar la recuperación para responder rápido
+		_set_state(FREE)  # cancelar la recuperación para responder rápido
 
 func _start_layup() -> void:
 	var to_rim := Court.rim() - position
 	to_rim.y = 0
-	_set(LAYUP, {"from": flat_pos(), "dir": to_rim.normalized(), "released": false})
+	_set_state(LAYUP, {"from": flat_pos(), "dir": to_rim.normalized(), "released": false})
 	game.on_shot_start(self)
 
 func _layup(dt: float) -> void:
@@ -294,13 +297,13 @@ func _layup(dt: float) -> void:
 		st["released"] = true
 		game.release_layup(self)
 	if t >= Db.anim_info("layup")["length"] * 0.85:
-		_set(FREE)
+		_set_state(FREE)
 
 func _start_dunk() -> void:
 	var to_rim := Court.rim() - position
 	to_rim.y = 0
 	var dir := to_rim.normalized()
-	_set(DUNK, {"from": flat_pos(), "dir": dir, "slammed": false, "blocked": false})
+	_set_state(DUNK, {"from": flat_pos(), "dir": dir, "slammed": false, "blocked": false})
 	game.on_shot_start(self)
 
 ## Altura del salto necesaria para que el balón quede sobre el aro en el fotograma del mate.
@@ -343,10 +346,10 @@ func _dunk(dt: float) -> void:
 		st["slammed"] = true
 		game.dunk_slam(self)
 	if t >= Db.anim_info("dunk")["length"]:
-		_set(FREE)
+		_set_state(FREE)
 
 func begin_pass(target) -> void:
-	_set(PASS, {"target": target, "released": false})
+	_set_state(PASS, {"target": target, "released": false})
 	vel *= 0.4
 
 func _pass(dt: float) -> void:
@@ -358,17 +361,17 @@ func _pass(dt: float) -> void:
 		st["released"] = true
 		game.release_pass(self, tg)
 	if t >= Db.anim_info("pass")["length"] * 0.8:
-		_set(FREE)
+		_set_state(FREE)
 
 func begin_catch() -> void:
-	_set(CATCH)
+	_set_state(CATCH)
 
 func begin_crossover() -> void:
 	if energy < 0.08:
 		return
 	energy -= 0.08
 	var from := hand
-	_set(CROSS, {"from": from, "switched": false})
+	_set_state(CROSS, {"from": from, "switched": false})
 	var side := right() * (-1.0 if from == "R" else 1.0)  # el balón cruza hacia la otra mano
 	vel += side * 3.2
 	boost_t = 0.55
@@ -382,7 +385,7 @@ func _cross(dt: float) -> void:
 		st["switched"] = true
 		hand = "L" if st["from"] == "R" else "R"
 	if t >= Db.anim_info("crossover")["length"]:
-		_set(FREE)
+		_set_state(FREE)
 
 # ------------------------------------------------------------------ defensa
 
@@ -390,7 +393,7 @@ func begin_steal() -> void:
 	if steal_cd > 0.0:
 		return
 	steal_cd = 0.9
-	_set(STEAL, {"tried": false})
+	_set_state(STEAL, {"tried": false})
 	if mark != null:
 		_face(mark.position - position, 1.0, 100.0)
 	vel += forward() * 2.0
@@ -406,12 +409,12 @@ func _steal(dt: float) -> void:
 				st["fail"] = true
 	if t >= Db.anim_info("steal")["length"]:
 		if st.get("fail", false):
-			_set(STUN, {"dur": 0.32})   # recuperación si falla: el atacante puede irse
+			_set_state(STUN, {"dur": 0.32})   # recuperación si falla: el atacante puede irse
 		else:
-			_set(FREE)
+			_set_state(FREE)
 
 func begin_jump(kind: String) -> void:
-	_set(kind, {"done": false})
+	_set_state(kind, {"done": false})
 	vel *= 0.5
 
 func _jump_action(dt: float) -> void:
@@ -431,16 +434,16 @@ func _jump_action(dt: float) -> void:
 			if game.try_grab(self, true):
 				st["done"] = true
 	if t >= Db.anim_info(anim)["length"] * 0.85:
-		_set(FREE)
+		_set_state(FREE)
 
 func celebrate() -> void:
-	_set(CELEBRATE)
+	_set_state(CELEBRATE)
 
 func stun(dur: float) -> void:
-	_set(STUN, {"dur": dur})
+	_set_state(STUN, {"dur": dur})
 
 func cancel_to_free() -> void:
-	_set(FREE)
+	_set_state(FREE)
 
 ## Parábola de salto entre despegue y aterrizaje.
 func _arc(tt: float, t0: float, t1: float, h: float) -> float:
