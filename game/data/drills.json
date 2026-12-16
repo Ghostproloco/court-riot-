@@ -21,6 +21,20 @@
    "detail": "Pulsa lo siguiente durante el final del regate: se guarda y sale en cuanto se puede."
   },
   {
+   "id": "defensa",
+   "title": "DEFENSA: ARCO",
+   "goal": 3,
+   "what": "Defiende al rival con balón 5 s. Mantén su arco en VERDE (entre él y el aro, a 0,8–1,7 m) al menos el 60 % del tiempo y que no llegue al aro.",
+   "detail": "El arco del suelo se pone verde cuando estás bien colocado. Verde: más presión en su tiro, más robos, te desequilibra menos y frenas su penetración. Rojo: todo lo contrario."
+  },
+  {
+   "id": "alley",
+   "title": "ALLEY-OOP",
+   "goal": 3,
+   "what": "Tu compañero corta hacia el aro. Cuando lleve el aro blanco, pulsa PASAR con el joystick hacia él: pase alto, lo coge en el aire y machaca.",
+   "detail": "El alley-oop sale si tu compañero machaca bien (GHOST, BRICK, ROCCO), está cortando hacia el aro, a 1,6–5,2 m de él, y tú estás a más de 3 m. Con un defensor cerca de la recepción se le puede escapar."
+  },
+  {
    "id": "finta",
    "title": "FINTA",
    "goal": 3,

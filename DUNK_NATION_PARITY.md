@@ -75,7 +75,7 @@ capturas en Linux; **nada se ha probado aún en un iPhone real**.
 | Pedir balón (evaluado, no forzado) | implementado y probado | Pruebas: solo → me pasan; cubierto → «TE CUBREN» |
 | Pantalla, corte, defensa intensa | sin probar | Hechas y usadas por la IA (pantallas en las simulaciones); sin prueba dedicada |
 | Peso del timing reducido, sin «verde» | implementado y probado | Modelo nuevo en GAMEPLAY.md; simulaciones 27 pts / 49 % |
-| Arco de defensa | pendiente | P4 |
+| Arco de defensa | implementado y probado (v0.7) | Arco verde/rojo con efecto en tiro, robo, desequilibrio y penetración; ejercicio DEFENSA: ARCO; 18 pruebas en `tests_v07.gd`; capturas en `docs/media/v0.7/`. Sin probar en un móvil |
 | Cinco posiciones | implementado y probado | GHOST y BRICK con modelo propio; prueba de diferencias de perfil, giro (SF) y juego de espaldas (C) |
 | Habilidades (10, 2+ por posición) | implementado y probado | Catálogo en datos; pruebas de efecto (mate, rebote, tiro en carrera); se activan en partido |
 | Pantalla de habilidades | implementado (captura) | Equipar/quitar/comprar/mejorar y vista previa; sin prueba de toque en móvil |
@@ -131,3 +131,11 @@ La persona pidió que el menú, los regates y todo lo demás sean iguales a Dunk
   sigue siendo propio de COURT RIOT.
 - La captura del menú que mandó la persona **no está en el contexto de esta sesión**: hace falta que la
   vuelva a enviar para comparar el flujo pantalla por pantalla.
+
+## v0.7: más sistemas de la referencia
+
+| Sistema | Referencia | Tipo | Estado | Evidencia / qué falta |
+|---|---|---|---|---|
+| Arco de defensa | Arco delante del rival marcado, verde si estás bien colocado, rojo si no | V (guías) | ✅ implementado | Regla, números y efectos propios (`GAMEPLAY.md`). Falta probarlo con personas y en un móvil |
+| Alley-oop | Las guías encontradas no lo describen | ? / P | ✅ implementado | Decisión propia: pase a un compañero que machaca y corta; animación propia; IA y ejercicio. Falta probarlo en un móvil |
+| Menú | Captura que mandó la persona | — | ⬜ pendiente | No está en el contexto de esta sesión: hace falta que la reenvíe |

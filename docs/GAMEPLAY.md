@@ -231,6 +231,59 @@ de 2,6 m). El mate se cuelga del aro y puede taponarse si un defensor ya está e
 - **Regates** (v0.5, `DRIBBLES.md`): un defensor que va hacia el lado equivocado más rápido que un umbral pierde el equilibrio 0,55 s; sin azar.
 - **Rebote:** gana quien llega con la mano al balón; el salto de rebote da más alcance según el atributo.
 
+### Arco de defensa (v0.7)
+
+La referencia tiene un arco delante del rival que marcas, verde si estás bien colocado y rojo si no
+(confirmado en guías; ver `DUNK_NATION_PARITY.md`). La regla y los números de COURT RIOT son propios
+(`data/rules.json`, «guard_arc»; código en `match.gd`, `guard_q`).
+
+- **Calidad del arco (0 a 1)** = distancia × línea:
+  - **distancia:** vale 1 entre 0,8 y 1,7 m del atacante; baja a 0 en 0,35 m (pegado: te supera con un
+    paso) y en 2,7 m (demasiado lejos);
+  - **línea:** el coseno entre «atacante → tú» y «atacante → aro». Vale 0 por debajo de 0,3 (más de 72°) y 1
+    desde 0,85 (menos de 32°). A menos de 0,9 m del aro solo cuenta la distancia.
+  - Desequilibrado o en el aire: 0.
+- **Verde** desde 0,55 (unos ±53° delante del atacante, hacia el aro). El dibujo es un arco de 120° a 1,1–1,25 m
+  del atacante, orientado al aro, alrededor del que tiene el balón si está a menos de 3,5 m (si no, de tu marca).
+  Se puede ocultar en Ajustes (ARCO DE DEFENSA); el efecto sigue.
+- **Efectos** (iguales para ti y para la IA):
+  - **Tiro:** la presión de cada defensor se multiplica por `1 − 0,6·k + k·calidad`, con k = 0,2. Bien
+    colocado ×1,08; de lado o detrás ×0,88.
+  - **Robo:** +6 puntos de probabilidad con el arco verde; −4 con el rojo.
+  - **Regate:** el umbral para desequilibrarte sube `0,5·(calidad − 0,5)` m/s. Bien colocado aguantas mejor el
+    amago; mal colocado caes antes.
+  - **Penetración:** si el atacante corre hacia el aro a más de 2 m/s y un defensor con el arco verde está en
+    su camino (a menos de 1,15 m, delante), corre a ×0,8: choque de cuerpos.
+
+### Alley-oop (v0.7)
+
+Decisión propia (`data/rules.json`, «alley»; `match.gd`, `alley_ok`, `_launch_alley`; animación «alley»).
+- **Cuándo sale:** al PASAR a un compañero que:
+  - machaca bien (mate ≥ 60: GHOST, BRICK, ROCCO);
+  - está **cortando** (pulsó CORTE o hace un corte de la IA) y sigue yendo hacia el aro;
+  - está a 1,6–5,2 m del aro y delante de él;
+  - y tú estás a más de 3 m.
+
+  Si no se cumple todo, es un pase normal: un pase a un compañero que solo se mueve no se convierte en
+  alley-oop por sorpresa. Mientras se cumple, el compañero lleva el **aro blanco** en el ejercicio ALLEY-OOP.
+- **Cómo va:**
+  1. Pase alto (0,62–1,2 s de vuelo) al punto donde estarán sus manos.
+  2. El receptor corre y salta en el momento justo para recibir en el fotograma de recepción (desfase
+     medido: 0,017 s, un fotograma).
+  3. Lo arma detrás de la cabeza y machaca en el fotograma del mate.
+- **Fallo:** el balón se escapa con probabilidad `0,32 − 0,14·pase − 0,1·mate + 0,4·presión`, entre 4 % y 65 %.
+  La presión mide a los defensores cerca de la recepción, contando lo que se acercan durante el vuelo (3 m/s
+  tras 0,4 s de reacción). El mate se puede taponar como cualquier mate.
+- **IA:** busca el alley-oop si un compañero corta y la recepción está libre (presión < 0,4). Lo ve más quien
+  pasa mejor.
+
+### Azar reproducible (arreglo v0.7)
+
+El generador (xorshift32) daba números casi 0 en las primeras tiradas con semillas pequeñas: la primera
+tirada valía de media 0,003 en las semillas 1–100. Ahora la semilla se mezcla y se descartan 8 tiradas
+(media 0,51). Cambian todas las secuencias, así que las cifras de simulación de antes de la v0.7 no se
+pueden comparar una a una con las nuevas.
+
 ## IA
 
 La IA usa exactamente las mismas entradas que el jugador humano (`Intent`): no se teletransporta, no sabe si un

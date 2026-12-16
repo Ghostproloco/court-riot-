@@ -58,6 +58,8 @@ Leyenda: ✅ hecho y probado · 🟡 hecho sin probar del todo · ⬜ pendiente 
 - ⬜ Entrega 4: vestuario (más ranuras), talentos, progresión (misiones, retos, logros) y capítulo de carrera.
 - ⬜ Entrega 5: diez personajes, desafíos y canchas (azotea, pabellón).
 - ⬜ Entrega 6: multijugador local (servidor local, varios clientes, validación en servidor).
+- ✅ v0.7: arco de defensa (sistema confirmado en la referencia) y alley-oop, con ejercicios. 🟡 Sin probar
+  en un móvil.
 - ⬜ Regates 7-9 y 11-14 del catálogo (el 10, amago de crossover, hecho en v0.6).
 
 ## Hito 4 · Contenido

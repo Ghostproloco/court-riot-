@@ -255,6 +255,21 @@ def definitions(rig):
         [(0, HOLD), (8, d_g), (10, d_to), (17, d_cock), (22, d_slam), (25, d_hang), (31, d_hang2), (36, d_land), (40, STANCE)], 40),
         ev={"takeoff": 10 / FPS, "slam": 22 / FPS, "release_rim": 31 / FPS, "land": 36 / FPS}, two_hand_until="slam")
 
+    # ALLEY-OOP (v0.7): llega corriendo sin balón, salta con los brazos estirados hacia el pase, lo atrapa
+    # arriba con las dos manos (fotograma 15), lo arma detrás de la cabeza y machaca como el mate.
+    al_run = over(STANCE, drop=0.08, lean=14, head_x=-18, af_=20, ao_=-10, el_=60, fyL=0.14, fyR=-0.1)
+    al_g = over(STANCE, drop=0.2, lean=20, head_x=-26, af_=-30, ao_=-14, el_=30, fyL=0.12, fyR=-0.12)
+    ALTO = over(DTO, head_x=-34, lean=-2)
+    al_to = S(ALTO, **two((0, -0.34, 2.02), 0.24))
+    al_reach = S(over(ALTO, lean=-6, fz_=0.2, fyL=-0.08, fyR=-0.02, head_x=-38, fing_=10, wf_=-12), **two((0, -0.34, 2.42), 0.24))
+    al_catch = S(over(ALTO, lean=-10, fz_=0.24, fyL=-0.1, fyR=-0.05, head_x=-30), **two((0, -0.28, 2.38)))
+    al_cock = S(over(DTO, lean=-14, fz_=0.26, fyL=-0.12, fyR=-0.08, head_x=-12), **two((0, 0.06, 2.22)))
+    A["alley"] = dict(len=40, loop=False, f=keys_anim(
+        [(0, al_run), (6, al_g), (9, al_to), (13, al_reach), (15, al_catch), (18, al_cock), (22, d_slam), (25, d_hang),
+         (31, d_hang2), (36, d_land), (40, STANCE)], 40),
+        ev={"takeoff": 9 / FPS, "catch": 15 / FPS, "slam": 22 / FPS, "release_rim": 31 / FPS, "land": 36 / FPS},
+        two_hand_until="slam")
+
     # PASE DE PECHO
     p_push = S(over(HOLDB, drop=0.07, lean=16, fyL=0.12, wf_=30), **two((0, -0.62, 1.2)))
     A["pass"] = dict(len=14, loop=False, f=keys_anim([(0, HOLD), (5, p_push), (8, p_push), (14, STANCE)], 14),

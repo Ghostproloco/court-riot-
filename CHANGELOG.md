@@ -1,5 +1,26 @@
 # Cambios
 
+## v0.7 · 2026-12-16 · Más streetball: arco de defensa y alley-oop
+- **Arco de defensa** (la referencia lo tiene; confirmado en guías). En defensa, un arco en el suelo delante
+  del rival que marcas, orientado al aro: **verde** si estás bien colocado (entre él y el aro, a 0,8–1,7 m),
+  **rojo** si no.
+  - Tiene efecto real, igual para ti que para la IA: más presión en su tiro, más robos, cuesta más
+    desequilibrarte y frenas su penetración si estás en su camino. En rojo, todo lo contrario.
+  - Se puede ocultar en Ajustes (ARCO DE DEFENSA); el efecto sigue.
+- **Alley-oop:** pasa a un compañero que machaca (GHOST, BRICK, ROCCO) mientras corta hacia el aro.
+  - Pase alto; salta a tiempo, lo coge arriba con las dos manos y machaca.
+  - Animación propia en los 5 personajes.
+  - Con un defensor cerca de la recepción se le puede escapar.
+  - La IA también lo busca.
+  - Al encestar: «¡ALLEY-OOP!».
+- **Ejercicios nuevos:**
+  - DEFENSA: ARCO: aguanta 5 s con el arco verde al menos el 60 % del tiempo. Si fallas, te dice si estabas
+    lejos, pegado o de lado.
+  - ALLEY-OOP: pasa cuando tu compañero lleva el aro blanco. Si pasas antes o después, te lo explica.
+- La lista de ejercicios se desliza con el dedo (con 10 ya no cabía).
+- **Arreglo del azar:** con semillas pequeñas, las primeras tiradas salían casi 0 (media 0,003). Lo que se
+  decidía al empezar un partido o un ejercicio salía casi siempre igual. Ahora la semilla se mezcla.
+
 ## v0.6 · 2026-12-16 · Entrega 2 (primera parte): cuerpos con articulaciones y amago de crossover
 - **Modelos rehechos** (los 5 personajes, generados en Blender con Python):
   - Brazos y piernas con forma anatómica: deltoides, bíceps, **codo con su punta (olécranon)**,

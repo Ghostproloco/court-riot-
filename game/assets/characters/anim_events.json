@@ -1,6 +1,18 @@
 {
  "brick": {
   "anims": {
+   "alley": {
+    "events": {
+     "catch": 0.5,
+     "land": 1.2,
+     "release_rim": 1.0333333333333334,
+     "slam": 0.7333333333333333,
+     "takeoff": 0.3
+    },
+    "length": 1.3333333333333333,
+    "loop": false,
+    "two_hand_until": "slam"
+   },
    "behind": {
     "ball": [
      {
@@ -554,6 +566,18 @@
  },
  "ghost": {
   "anims": {
+   "alley": {
+    "events": {
+     "catch": 0.5,
+     "land": 1.2,
+     "release_rim": 1.0333333333333334,
+     "slam": 0.7333333333333333,
+     "takeoff": 0.3
+    },
+    "length": 1.3333333333333333,
+    "loop": false,
+    "two_hand_until": "slam"
+   },
    "behind": {
     "ball": [
      {
@@ -1107,6 +1131,18 @@
  },
  "kai": {
   "anims": {
+   "alley": {
+    "events": {
+     "catch": 0.5,
+     "land": 1.2,
+     "release_rim": 1.0333333333333334,
+     "slam": 0.7333333333333333,
+     "takeoff": 0.3
+    },
+    "length": 1.3333333333333333,
+    "loop": false,
+    "two_hand_until": "slam"
+   },
    "behind": {
     "ball": [
      {
@@ -1646,7 +1682,7 @@
    "parts": {
     "acc_alt": 268,
     "acc_base": 56,
-    "body": 17108,
+    "body": 17171,
     "bottom_alt": 4660,
     "bottom_base": 4060,
     "shoes_alt": 5000,
@@ -1654,12 +1690,24 @@
     "top_alt": 5784,
     "top_base": 6792
    },
-   "tris": 33016,
-   "verts": 8807
+   "tris": 33079,
+   "verts": 8843
   }
  },
  "nova": {
   "anims": {
+   "alley": {
+    "events": {
+     "catch": 0.5,
+     "land": 1.2,
+     "release_rim": 1.0333333333333334,
+     "slam": 0.7333333333333333,
+     "takeoff": 0.3
+    },
+    "length": 1.3333333333333333,
+    "loop": false,
+    "two_hand_until": "slam"
+   },
    "behind": {
     "ball": [
      {
@@ -2213,6 +2261,18 @@
  },
  "rocco": {
   "anims": {
+   "alley": {
+    "events": {
+     "catch": 0.5,
+     "land": 1.2,
+     "release_rim": 1.0333333333333334,
+     "slam": 0.7333333333333333,
+     "takeoff": 0.3
+    },
+    "length": 1.3333333333333333,
+    "loop": false,
+    "two_hand_until": "slam"
+   },
    "behind": {
     "ball": [
      {

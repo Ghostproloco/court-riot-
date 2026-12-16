@@ -2,6 +2,72 @@
 
 Qué se hizo, cómo se comprobó y qué no se comprobó. Lo más reciente arriba.
 
+## 2026-12-16 · v0.7 · Más streetball: arco de defensa y alley-oop
+
+Petición de la persona: «más cosas como Dunk Nation». Se eligió primero el **arco de defensa** porque es
+de los pocos sistemas de la referencia confirmados en guías, y el **alley-oop** porque es de lo más
+reconocible del streetball (este es propuesta propia: las guías no lo describen).
+
+### Hecho
+- **Arco de defensa** (`match.gd`: `guard_q`, `guard_green`, `best_guard`, `drive_wall`, `_update_arc`;
+  `rules.json` «guard_arc»):
+  - calidad por distancia (0,8–1,7 m) y línea con el aro;
+  - efectos en presión de tiro, robo, umbral de desequilibrio y velocidad de penetración;
+  - dibujo verde/rojo con histéresis; ajuste ARCO DE DEFENSA en Ajustes (`save_game.gd`, `menu.gd`).
+- **Alley-oop:**
+  - Blender: animación `alley` (40 fotogramas: recepción en el 15, mate en el 22) en los 5 personajes.
+  - Juego: estado `ALLEY_RUN` y mate con `an = "alley"` (`player.gd`); `alley_ok`, `alley_catch_point`,
+    `alley_pressure`, `_launch_alley`, `_alley_arrived` (`match.gd`).
+  - IA: busca el alley-oop y marca a sus cortadores (`cutting_t`).
+  - Ejercicio ALLEY-OOP con su papel `alley_cut` en la IA.
+- **Ejercicio DEFENSA: ARCO** (`drill.gd`: `_tick_defense`, `_defense_event`, `_def_txt`).
+- La lista de ejercicios va en un `ScrollContainer` (con 10 no cabía).
+- Rótulo «¡ALLEY-OOP! +2 …» al encestar.
+- **Arreglo del generador aleatorio** (`rng.gd`): semilla mezclada y 8 tiradas descartadas.
+- Pruebas nuevas en `game/tests/tests_v07.gd` (`--solo-v07`).
+- Recuento de mates y alley-oops en la simulación.
+- Capturas en `game/tools/shots_v07.gd`.
+
+### Problemas encontrados y arreglados
+- **Generador aleatorio sesgado:** en la captura, el alley-oop se escapaba siempre con las semillas 3 y 5, con
+  una probabilidad del 10 %. Con xorshift32 y semilla pequeña, la primera tirada valía de media 0,003 (semillas
+  1–100). Arreglado: media 0,512. Cambia todas las secuencias del juego.
+- El alley-oop salía en un pase normal a un compañero que solo se movía (fallaban 4 pruebas antiguas) → ahora
+  exige que esté cortando.
+- Primera versión demasiado fuerte: 31,4 puntos por partido, 5 alley-oops por partido y 85 % de acierto →
+  presión con acercamiento del defensor, la IA lo busca menos y la recepción falla algo más.
+- El arco en el tiro subía el tiro tras regate al 45–48 % → peso k de 0,3 a 0,2 (40 % con 60 partidos).
+- El compañero del ejercicio ALLEY-OOP no cortaba: la IA mandaba a su sitio a quien tenía un papel → el
+  corte se atiende antes.
+- La captura del arco salía con el rótulo de la cancha encima → se espera a que desaparezca.
+
+### Cómo se comprobó
+- `res://tools/check.tscn`: 0 errores.
+- `res://tests/tests.tscn -- --sims=60` → **592 bien, 0 fallos** (antes de los últimos retoques de interfaz).
+  Pasada final con todo: `--sims=12` → **352 bien, 0 fallos**.
+- `--solo-v07` (34 pruebas):
+  - el arco verde/rojo en 7 posiciones;
+  - efecto en tiro, robo, desequilibrio y penetración;
+  - dibujo y ajuste;
+  - alley-oop sin defensa: 11 de 12 en mate, desfase de recepción 0,017 s;
+  - con un defensor saltando junto a la recepción: 9 de 24 fallan;
+  - cuándo no sale (parado, sin cortar, lejos, KAI receptor);
+  - ejercicios DEFENSA: ARCO y ALLEY-OOP con acierto y fallo explicado.
+- Simulación (60 partidos IA contra IA): 26,4 puntos y 41 %; 205 mates, 44 de alley-oop (69 intentados). Sin
+  arco ni alley-oop (30 partidos, mismo generador): 25,5 y 38 %.
+- Blender: poses de la animación `alley` revisadas en Cycles (despegue, brazos arriba, recepción, armado y mate).
+- Capturas reales (render por software, 1280×592) y vídeo en `docs/media/v0.7/`.
+
+- Web exportada y abierta en Chromium (Playwright, 844×390, toques reales):
+  - ENTRENAMIENTO → ALLEY-OOP → EMPEZAR;
+  - pulsar PASAR sin mirar el momento da fallos explicados («pasaste pronto: estaba a 6,3 m», «tarde: a 1,2 m»);
+  - pulsar PASAR al encenderse el aro blanco (el ejercicio lo anota como `alley_window`): 2 alley-oops de 2;
+  - sin errores en la consola.
+
+### No comprobado
+- **Nada en un móvil real**, ni con personas jugando.
+- El arco de defensa jugado con toques en la web (solo en pruebas automáticas y capturas).
+
 ## 2026-12-16 · v0.6 · Entrega 2 (primera parte): cuerpos con articulaciones y amago de crossover
 
 Petición de la persona: «haz los modelos bien, que tengan codos, mejores regates y animaciones», y «todo

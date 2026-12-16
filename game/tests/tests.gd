@@ -19,6 +19,11 @@ func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--sims="):
 			sims = int(a.split("=")[1])
+	if "--solo-v07" in OS.get_cmdline_user_args():
+		await _v07()
+		print("RESULTADO: %d bien, %d fallos" % [passes, fails])
+		get_tree().quit(1 if fails > 0 else 0)
+		return
 	if "--solo-v05" in OS.get_cmdline_user_args():
 		await _v05()
 		print("RESULTADO: %d bien, %d fallos" % [passes, fails])
@@ -63,8 +68,15 @@ func _ready() -> void:
 	test_input_e2e()
 	await _v04()
 	await _v05()
+	await _v07()
 	print("RESULTADO: %d bien, %d fallos" % [passes, fails])
 	get_tree().quit(1 if fails > 0 else 0)
+
+func _v07() -> void:
+	var t7 = load("res://tests/tests_v07.gd").new()
+	add_child(t7)
+	await t7.run(self)
+	t7.queue_free()
 
 func _v05() -> void:
 	var t5 = load("res://tests/tests_v05.gd").new()
@@ -271,6 +283,11 @@ func test_sims(n: int) -> void:
 					if e[2]["move"] == "spin":
 						total["spins"] += 1
 				"ankle": total["ankles"] += 1
+				"dunk":
+					total["dunks"] = int(total.get("dunks", 0)) + 1
+					if e[2].get("alley", false):
+						total["alley_dunks"] = int(total.get("alley_dunks", 0)) + 1
+				"alley_pass": total["alleys"] = int(total.get("alleys", 0)) + 1
 				"shot":
 					if e[2].get("kind", "") == "hook":
 						total["hooks"] += 1
@@ -288,6 +305,8 @@ func test_sims(n: int) -> void:
 			float(total["pts"]) / total["games"], 100.0 * total["makes"] / maxf(1, total["shots"]), total["steals"], total["blocks"]])
 		print("  movimientos: %d juegos de espaldas, %d ganchos (%d dentro), %d pantallas (%d frenan a un defensor), %d regates (%d giros), %d desequilibrios" % [
 			total["posts"], total["hooks"], total["hook_makes"], total["screens"], total["screen_hits"], total["dribs"], total["spins"], total["ankles"]])
+		print("  mates: %d (%d de alley-oop; %d alley-oops intentados)" % [int(total.get("dunks", 0)), int(total.get("alley_dunks", 0)), int(total.get("alleys", 0))])
+		ok(int(total.get("alleys", 0)) > 0, "la IA busca alley-oops (%d en %d partidos)" % [int(total.get("alleys", 0)), total["games"]])
 		var kt := []
 		for kk in total["kinds"]:
 			var row: Array = total["kinds"][kk]

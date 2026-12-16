@@ -166,6 +166,13 @@ func think(dt: float) -> void:
 			# ejercicios: quieto, mirando al balón (reacciona cuando el ejercicio lo suelta)
 			p.intent.face = Vector2(b.position.x - p.position.x, b.position.z - p.position.z)
 			continue
+		if p.role == "alley_cut" and not p.has_ball:
+			# ejercicio ALLEY-OOP (v0.7): corta al aro a toda velocidad
+			if not p.busy():
+				_go(p, Vector3(signf(p.position.x) * 0.6, 0, 1.0), 0.4, 99.0)
+				p.intent.sprint = true
+				p.cutting_t = 0.3
+			continue
 		if p.role != "" and not p.has_ball:
 			# ejercicios: sin balón se queda en su sitio mirando al balón
 			if b.is_free() and p.role == "hold":
@@ -376,6 +383,13 @@ func _decide(p) -> Dictionary:
 			return {"kind": "pass", "to": c}
 	if clock < 2.2:
 		return {"kind": "drive"} if d < 4.0 and game.lane_open(p, 1.0) else {"kind": "shoot"}
+	# (v0.7) alley-oop: un compañero que machaca corre hacia el aro y la recepción está libre. Lo ve más
+	# quien pasa mejor; con un defensor junto a la recepción casi nunca se arriesga.
+	for q in game.teams[team]:
+		if q != p and game.alley_ok(p, q):
+			var press: float = game.alley_pressure(p, game.alley_catch_point(q))
+			if press < 0.4 and game.rng.f() < (0.2 + 0.3 * p.a("passing")) * (1.0 - press):
+				return {"kind": "pass", "to": q}
 	# pívot: con un defensor pegado cerca de la zona, juego de espaldas y gancho (antes que penetrar:
 	# un pívot lento encarando de frente pierde contra su marca)
 	if p.can_post() and d > 1.8 and game.nearest_rival_dist(p) < 2.3 and game.rng.f() < _aip(p, "post") * 1.3:
@@ -471,6 +485,7 @@ func _off_ball(p) -> void:
 	if ct < 0.0 and ct > -1.4:
 		_go(p, Vector3(signf(p.position.x) * 0.8, 0, 1.0), 0.6, 2.0)
 		p.intent.sprint = true
+		p.cutting_t = 0.3      # (v0.7) cortando: puede recibir un alley-oop
 		if ct < -1.2 and game.openness(p) > 1.4 and handler != null and not handler.human:
 			call_for_ball(p)
 		return

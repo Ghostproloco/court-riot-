@@ -20,6 +20,7 @@ const FAKE := "fake"          # finta de tiro (toque breve en TIRAR)
 const SCREEN := "screen"      # pantalla
 const POST := "post"          # de espaldas al aro (pívot)
 const SPIN := "spin"          # (v0.3) giro automático del alero; desde v0.5 el giro es un regate más (DRIB)
+const ALLEY_RUN := "alley_run"  # (v0.7) corre al aro esperando el pase alto del alley-oop
 const DRIB := "dribble"       # regate (v0.5): crossover, entre piernas, por detrás, hesitación, giro, retroceso
 
 const FAKE_WINDOW := 0.17     # soltar TIRAR antes de esto = finta (antes del despegue a 0,33 s: no hay espera)
@@ -64,6 +65,7 @@ var skill_cd := {}             # id -> segundos de recarga
 var caught_t := -99.0          # momento en que recibió el último pase (recibir y tirar)
 var screened_t := 0.0          # desequilibrio tras chocar con una pantalla (acelera menos)
 var cut_t := 0.0               # corte hacia el aro en curso
+var cutting_t := 0.0           # (v0.7) está cortando (CORTE o corte de la IA) en los últimos segundos: puede recibir un alley-oop
 var called_t := -99.0          # último momento en que pidió el balón
 var buf := {}                  # pulsación humana guardada mientras está ocupado {f, pid, age, tap, dir}
 var drib_log: Array = []       # momentos de los últimos regates (fatiga por abuso)
@@ -181,6 +183,7 @@ func step(dt: float) -> void:
 	brake_t = maxf(0.0, brake_t - dt)
 	screened_t = maxf(0.0, screened_t - dt)
 	cut_t = maxf(0.0, cut_t - dt)
+	cutting_t = maxf(0.0, cutting_t - dt)
 	for k in skill_cd.keys():
 		skill_cd[k] = maxf(0.0, skill_cd[k] - dt)
 	if human:
@@ -209,6 +212,8 @@ func step(dt: float) -> void:
 			_layup(dt)
 		DUNK:
 			_dunk(dt)
+		ALLEY_RUN:
+			_alley_run(dt)
 		PASS:
 			_pass(dt)
 		CATCH:
@@ -301,6 +306,8 @@ func _max_speed() -> float:
 		v *= 1.2
 	if has_ball:
 		v *= 0.86 + 0.08 * a("handling")
+		if game != null and game.drive_wall(self):
+			v *= float(Db.rules["guard_arc"]["drive_slow"])   # arco (v0.7): defensor bien colocado en tu camino
 	if intent.sprint and energy > 0.04:
 		v *= 1.22
 	elif defending and mark != null and dist_to(mark) < 3.0:
@@ -563,11 +570,33 @@ func _start_dunk() -> void:
 func dunk_height() -> float:
 	return maxf(0.6, Court.rim().y + 0.22 - H * (2.02 / 1.85))
 
+## Alley-oop (v0.7): corre hacia el aro sin balón; al llegar la hora salta (animación «alley») para que
+## el pase le llegue a las manos en el fotograma de recepción («catch») y machaca en el del mate.
+func begin_alley(jump_at: float) -> void:
+	var to_rim := Court.rim() - position
+	to_rim.y = 0
+	_set_state(ALLEY_RUN, {"jump_at": jump_at, "dir": to_rim.normalized()})
+
+func _alley_run(dt: float) -> void:
+	var dir: Vector3 = st["dir"]
+	var spot: Vector3 = Court.rim() - dir * 1.7
+	spot.y = 0
+	var d := spot - flat_pos()
+	var want := d.normalized() * minf(_max_speed() * 1.15, d.length() / maxf(float(st["jump_at"]) - game.sim_time, 0.1)) if d.length() > 0.1 else Vector3.ZERO
+	vel = vel.lerp(want, clampf(dt * 10.0, 0.0, 1.0))
+	position += vel * dt
+	face_rim(dt, 14.0)
+	if game.sim_time >= float(st["jump_at"]):
+		_set_state(DUNK, {"from": flat_pos(), "dir": dir, "slammed": false, "blocked": false, "an": "alley"})
+	elif t > 2.5:
+		_set_state(FREE)
+
 func _dunk(dt: float) -> void:
-	var ev_to := Db.ev("dunk", "takeoff")
-	var ev_slam := Db.ev("dunk", "slam")
-	var ev_off := Db.ev("dunk", "release_rim")
-	var ev_land := Db.ev("dunk", "land")
+	var an: String = str(st.get("an", "dunk"))
+	var ev_to := Db.ev(an, "takeoff")
+	var ev_slam := Db.ev(an, "slam")
+	var ev_off := Db.ev(an, "release_rim")
+	var ev_land := Db.ev(an, "land")
 	var dir: Vector3 = st["dir"]
 	face_rim(dt, 18.0)
 	var spot: Vector3 = Court.rim() - dir * 0.5
@@ -598,7 +627,7 @@ func _dunk(dt: float) -> void:
 	if not st["slammed"] and not st["blocked"] and t >= ev_slam:
 		st["slammed"] = true
 		game.dunk_slam(self)
-	if t >= Db.anim_info("dunk")["length"]:
+	if t >= Db.anim_info(an)["length"]:
 		_set_state(FREE)
 
 func begin_pass(target) -> void:
@@ -886,6 +915,7 @@ func begin_cut() -> void:
 		return
 	energy -= 0.05
 	cut_t = 0.8
+	cutting_t = 1.8
 	boost_t = 0.5
 	var to_rim := Court.rim() - position
 	to_rim.y = 0

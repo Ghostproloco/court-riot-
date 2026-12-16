@@ -243,7 +243,7 @@ func _page_main() -> void:
 	var pos: Dictionary = Db.pos_profile(Save.data["selected"])
 	cv.add_child(_label("%s · NIVEL %d" % [str(pos.get("name", c["role"])).to_upper(), Save.char_level(Save.data["selected"])], 22, WHITE, f_semi))
 	cv.add_child(_label("MONEDAS %d · CUENTA NIVEL %d" % [int(Save.data["coins"]), prof["level"]], 18, CYAN, f_semi))
-	var ver := _label("v0.6 · prototipo", 16, Color(WHITE, 0.5), f_semi)
+	var ver := _label("v0.7 · prototipo", 16, Color(WHITE, 0.5), f_semi)
 	ver.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
 	ver.position = Vector2(58, -34)
 	p.add_child(ver)
@@ -392,7 +392,13 @@ func _page_train() -> void:
 	grid.columns = 2
 	grid.add_theme_constant_override("h_separation", 12)
 	grid.add_theme_constant_override("v_separation", 6)
-	c2.add_child(grid)
+	# (v0.7) 10 ejercicios no caben en la pantalla: lista con desplazamiento (arrastrar con el dedo)
+	var sc := ScrollContainer.new()
+	sc.custom_minimum_size = Vector2(668, 372)
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	sc.scroll_deadzone = 12
+	sc.add_child(grid)
+	c2.add_child(sc)
 	for d in Db.drills_doc.get("list", []):
 		var id: String = d["id"]
 		var title: String = d["title"]
@@ -895,6 +901,8 @@ func _page_settings() -> void:
 	vb.add_child(_choice("MEDIDOR DE TIRO", "meter", [[true, "SÍ"], [false, "NO"]]))
 	vb.add_child(_choice("RUEDA DE REGATES", "drib_wheel", [["always", "SIEMPRE"], ["training", "ENTRENAMIENTO"], ["never", "NUNCA"]]))
 	vb.add_child(_label("Con balón, los iconos alrededor del joystick dicen qué regate sale en cada dirección; bajo REGATE se ve el que saldría ahora.", 17, Color(WHITE, 0.65), f_semi))
+	vb.add_child(_choice("ARCO DE DEFENSA", "guard_arc", [[true, "SÍ"], [false, "NO"]]))
+	vb.add_child(_label("En defensa, un arco delante del rival que marcas: verde si estás bien colocado (entre él y el aro, a 0,8–1,7 m), rojo si no. Solo se oculta el dibujo: el efecto sigue.", 17, Color(WHITE, 0.65), f_semi))
 	vb.add_child(_choice("SACUDIDA CÁMARA", "shake", [[true, "SÍ"], [false, "NO"]]))
 	vb.add_child(_choice("CALIDAD", "quality", [["low", "BAJA"], ["medium", "MEDIA"], ["high", "ALTA"]]))
 	vb.add_child(_slider("VOLUMEN", "sfx", 0.0, 1.0, 0.05))

@@ -43,6 +43,8 @@ static func roster(drill_id: String, cid: String) -> Array:
 		"corte": return [[cid, other], ["ghost" if cid != "ghost" else "nova"]]
 		"rebote": return [[cid, other], ["brick" if cid != "brick" else "rocco"]]
 		"regates": return [[cid], ["nova" if cid != "nova" else "ghost"]]
+		"defensa": return [[cid], ["kai" if cid != "kai" else "nova"]]
+		"alley": return [[cid, "brick" if cid != "brick" else "rocco"], ["nova" if cid != "nova" else "kai"]]
 		"enlaces": return [[cid, other], ["nova" if cid != "nova" else "ghost"]]
 		"posicion":
 			if pos == "SG":
@@ -157,6 +159,26 @@ func _reset() -> void:
 			game.ball.give(mate)
 		"regates", "enlaces":
 			_reset_dribble(side)
+		"alley":
+			# (v0.7) tú con balón en lo alto; tu compañero (machaca) espera en el ala y corta al aro
+			_put(me, Vector3(side * 1.2, 0, 8.4))
+			_put(mate, Vector3(-side * 5.0, 0, 5.0), me.position)
+			_put(rival, me.position + Vector3(0, 0, -1.4), me.position)
+			rival.frozen = true
+			mate.role = "wait"
+			game.ball.give(me)
+		"defensa":
+			# (v0.7) un rival con balón ataca el aro; tú empiezas delante de él, algo ladeado
+			_put(rival, Vector3(side * 1.6, 0, 8.6))
+			_put(me, rival.position + Vector3(-side * 0.6, 0, -1.2), rival.position)
+			game.ball.give(rival)
+			_mark(me, rival)
+			game.ai[1].steal_rate = 0.0
+			s["green_t"] = 0.0
+			s["seen_t"] = 0.0
+			s["near"] = 0.0
+			s["far"] = 0.0
+			s["side"] = 0.0
 		"posicion":
 			_reset_position(side)
 	game.phase = "live"
@@ -318,6 +340,10 @@ func tick(dt: float) -> void:
 				_fail("Cortaste, pero el pase no llegó a tiempo: corta en línea recta hacia el aro, con SPRINT.")
 		"posicion":
 			_tick_position()
+		"defensa":
+			_tick_defense(dt)
+		"alley":
+			_tick_alley()
 		"enlaces":
 			if s.has("d_t"):
 				var c: Array = steps[ok_count % steps.size()]
@@ -342,6 +368,78 @@ func _beat_txt() -> String:
 func _bit_txt() -> String:
 	return " (el defensor picó y saltó)" if s.get("bit", false) else " (el defensor no picó)"
 
+## Alley-oop (v0.7): el compañero corta al segundo; el aro blanco marca cuándo el pase sería alley-oop.
+func _tick_alley() -> void:
+	if rep_t >= 1.0 and mate.role == "wait":
+		mate.role = "alley_cut"
+		s["cut_t"] = game.sim_time
+	var window: bool = game.ball.holder == me and game.alley_ok(me, mate)
+	mate.visual_hint(window)
+	if window and not s.has("win_t"):
+		s["win_t"] = game.sim_time
+		game._log("alley_window", {"d": snappedf(mate.dist_rim(), 0.1)})   # se enciende el aro blanco
+	if s.has("cut_t") and not s.has("passed") and game.sim_time - float(s["cut_t"]) > 2.8:
+		_fail("No pasaste: pulsa PASAR (joystick hacia él) mientras corta hacia el aro y lleva el aro blanco.")
+
+func _alley_event(k: String, info: Dictionary) -> void:
+	if k == "alley_pass" and str(info.get("p", "")) == str(me.name):
+		s["passed"] = true
+		s["press"] = float(info.get("press", 0.0))
+	elif k == "pass" and str(info.get("p", "")) == str(me.name):
+		s["passed"] = true
+		mate.visual_hint(false)
+		if not s.has("cut_t"):
+			_fail("Pasaste antes de que cortara: fue un pase normal. Espera a que salga corriendo hacia el aro.")
+		elif mate.dist_rim() > float(Db.rules["alley"]["max_rim"]):
+			_fail("Pasaste pronto: estaba a %.1f m del aro (el alley-oop sale a menos de %.1f m)." % [mate.dist_rim(), float(Db.rules["alley"]["max_rim"])])
+		else:
+			_fail("Pasaste tarde: estaba a %.1f m del aro, ya sin sitio para saltar (hace falta más de %.1f m)." % [mate.dist_rim(), float(Db.rules["alley"]["min_rim"])])
+	elif k == "dunk" and info.get("alley", false):
+		_ok("¡Alley-oop! Pase alto y mate en el aire.")
+	elif k == "alley_fail":
+		_fail("Se le escapó el balón en el aire%s." % (": había un defensor cerca de la recepción" if float(s.get("press", 0.0)) > 0.2 else " (pasa con el aro blanco recién encendido para darle más margen)"))
+
+## Defensa (v0.7): cuenta el tiempo con el arco verde y por qué no lo estaba (lejos, pegado o fuera de línea).
+const DEF_TIME := 5.0
+const DEF_GREEN := 0.6
+func _tick_defense(dt: float) -> void:
+	if rep_t < 0.4:
+		return
+	var q: float = game.guard_q(me, rival)
+	s["seen_t"] = float(s["seen_t"]) + dt
+	if game.guard_green(q):
+		s["green_t"] = float(s["green_t"]) + dt
+	else:
+		var g: Dictionary = Db.rules["guard_arc"]
+		var d: float = me.dist_to(rival)
+		var why := "side"
+		if d > float(g["ideal_max"]) + 0.3:
+			why = "far"
+		elif d < float(g["ideal_min"]) - 0.15:
+			why = "near"
+		s[why] = float(s[why]) + dt
+	if rival.dist_rim() < 1.8 and rival.has_ball:
+		_fail("Te ganó la penetración: llegó a %.1f m del aro. %s" % [rival.dist_rim(), _def_txt()])
+	elif rep_t >= DEF_TIME + 0.4:
+		if _green_frac() >= DEF_GREEN:
+			_ok("Defensa aguantada %d s con el arco verde el %d %% del tiempo." % [int(DEF_TIME), roundi(_green_frac() * 100.0)])
+		else:
+			_fail("Aguantaste, pero con el arco verde solo el %d %% del tiempo (hace falta el %d %%). %s" % [roundi(_green_frac() * 100.0), roundi(DEF_GREEN * 100.0), _def_txt()])
+
+func _green_frac() -> float:
+	return float(s["green_t"]) / maxf(float(s["seen_t"]), 0.01)
+
+func _def_txt() -> String:
+	var w := "side"
+	for k in ["far", "near"]:
+		if float(s[k]) > float(s[w]):
+			w = k
+	if float(s[w]) < 0.2:
+		return "Arco verde el %d %% del tiempo." % roundi(_green_frac() * 100.0)
+	return {"far": "Casi siempre estabas demasiado lejos (más de 1,7 m): acércate.",
+		"near": "Casi siempre estabas pegado (menos de 0,8 m): con un paso te supera; deja algo de espacio.",
+		"side": "Casi siempre estabas de lado: ponte entre él y el aro."}[w]
+
 func _tick_position() -> void:
 	match Db.position_of(me.cid):
 		"PG":
@@ -364,6 +462,12 @@ func on_event(k: String, info: Dictionary) -> void:
 	var who := str(info.get("p", ""))
 	var mine := who == str(me.name)
 	# perder el balón contra el rival termina la repetición (salvo en el rebote, que se analiza aparte)
+	if id == "defensa":
+		_defense_event(k, info, mine)
+		return
+	if id == "alley":
+		_alley_event(k, info)
+		return
 	if k == "gain" and id != "rebote":
 		var gp = game.get_node_or_null(NodePath(who))
 		if gp != null and gp.team != me.team:
@@ -452,6 +556,20 @@ func on_event(k: String, info: Dictionary) -> void:
 		_fail("El balón salió fuera.")
 
 ## Explica por qué salió otro regate: ángulo usado y el que hacía falta.
+func _defense_event(k: String, info: Dictionary, mine: bool) -> void:
+	if k == "steal" and str(info.get("d", "")) == str(me.name):
+		_ok("¡Robo! Con el arco %s." % ("verde" if game.guard_green(game.guard_q(me, rival)) else "rojo (has tenido suerte)"))
+	elif k == "gain" and mine:
+		_ok("Balón recuperado.")
+	elif k == "block" and str(info.get("b", "")) == str(me.name):
+		_ok("¡Tapón!")
+	elif k == "shot_start" and str(info.get("p", "")) == str(rival.name):
+		var q: float = game.guard_q(me, rival)
+		if game.guard_green(q):
+			_ok("Tiro defendido: tiró con tu arco verde (presión %d %%)." % roundi(game.contest(rival) * 100.0))
+		else:
+			_fail("Le dejaste tirar con el arco rojo (presión %d %%). %s" % [roundi(game.contest(rival) * 100.0), _def_txt()])
+
 func _wrong_dir_txt(info: Dictionary, want: String) -> String:
 	var mv := str(info.get("move", ""))
 	var a := float(info.get("ang", -1.0))

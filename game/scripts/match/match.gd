@@ -277,6 +277,84 @@ func _process(dt: float) -> void:
 	else:
 		ball.use_visual_override = false
 	ball.update_visual(dt)
+	_update_arc()
+
+# ------------------------------------------------------------------ arco de defensa (v0.7)
+
+var arc_node: MeshInstance3D
+var arc_mat: StandardMaterial3D
+var arc_green := false            # con histéresis, para que no parpadee en el borde
+var arc_target = null             # atacante alrededor del que se dibuja
+var arc_q := 0.0
+const ARC_GREEN := Color(0.24, 0.86, 0.47, 0.85)
+const ARC_RED := Color(1.0, 0.3, 0.27, 0.85)
+
+## A quién se marca para el arco: el que tiene el balón si está a menos de 3,5 m; si no, tu marca.
+func arc_for(d):
+	if d == null or not d.defending:
+		return null
+	var h = ball.holder if ball.state == Ball.S.HELD else null
+	if h != null and h.team != d.team and d.dist_to(h) < 3.5:
+		return h
+	if d.mark != null and d.mark.team != d.team:
+		return d.mark
+	return null
+
+func _build_arc() -> void:
+	arc_node = MeshInstance3D.new()
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var r0 := 1.08
+	var r1 := 1.24
+	var n := 24
+	var span := deg_to_rad(120.0)
+	for i in n:
+		var a0 := -span / 2.0 + span * float(i) / n
+		var a1 := -span / 2.0 + span * float(i + 1) / n
+		var p00 := Vector3(sin(a0) * r0, 0, cos(a0) * r0)
+		var p01 := Vector3(sin(a0) * r1, 0, cos(a0) * r1)
+		var p10 := Vector3(sin(a1) * r0, 0, cos(a1) * r0)
+		var p11 := Vector3(sin(a1) * r1, 0, cos(a1) * r1)
+		for q in [p00, p01, p11, p00, p11, p10]:
+			st.set_normal(Vector3.UP)
+			st.add_vertex(q)
+	arc_node.mesh = st.commit()
+	arc_mat = StandardMaterial3D.new()
+	arc_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	arc_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	arc_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	arc_mat.no_depth_test = false
+	arc_node.material_override = arc_mat
+	arc_node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	arc_node.visible = false
+	add_child(arc_node)
+
+## Arco delante del rival que marcas, orientado hacia el aro: verde si estás bien colocado, rojo si no.
+func _update_arc() -> void:
+	if arc_node == null:
+		_build_arc()
+	var me = controlled
+	var att = arc_for(me) if phase in ["live", "check"] and me != null and not me.has_ball else null
+	if att == null or not bool(Save.setting("guard_arc")):
+		arc_node.visible = false
+		arc_target = null
+		return
+	arc_q = guard_q(me, att)
+	var g: float = float(Db.rules["guard_arc"]["green"])
+	if att != arc_target:
+		arc_green = arc_q >= g
+	elif arc_green and arc_q < g - 0.1:
+		arc_green = false
+	elif not arc_green and arc_q >= g:
+		arc_green = true
+	arc_target = att
+	var r: Vector3 = Court.rim() - att.position
+	r.y = 0
+	var yaw := atan2(r.x, r.z) if r.length() > 0.3 else atan2(me.position.x - att.position.x, me.position.z - att.position.z)
+	arc_node.position = Vector3(att.position.x, 0.025, att.position.z)
+	arc_node.rotation = Vector3(0, yaw, 0)
+	arc_mat.albedo_color = ARC_GREEN if arc_green else ARC_RED
+	arc_node.visible = true
 
 # ------------------------------------------------------------------ saques y fases
 
@@ -449,6 +527,60 @@ func on_shot_start(p) -> void:
 	var after := str(ld.get("move", "")) if not ld.is_empty() and sim_time - float(ld.get("t", -9.0)) < 0.6 else ""
 	_log("shot_start", {"p": p.name, "kind": p.state, "from_drib": str(p.st.get("mods", {}).get("from_drib", "")), "after": after})
 
+## Arco de defensa (v0.7): lo bien colocado que está el defensor d frente al atacante att, de 0 a 1.
+## Bien = entre el atacante y el aro, a una distancia de 0,8 a 1,7 m. Desequilibrado o en el aire = 0.
+## Datos en rules.json («guard_arc»); diseño en docs/GAMEPLAY.md.
+func guard_q(d, att) -> float:
+	var g: Dictionary = Db.rules["guard_arc"]
+	if d == null or att == null or d.airborne() or (d.state == Player.STUN and d.st.get("stumble", false)):
+		return 0.0
+	var v := Vector3(d.position.x - att.position.x, 0, d.position.z - att.position.z)
+	var dist := v.length()
+	if dist < 0.01:
+		return 0.0
+	var ds := 1.0
+	if dist < float(g["ideal_min"]):
+		ds = clampf((dist - float(g["zero_near"])) / (float(g["ideal_min"]) - float(g["zero_near"])), 0.0, 1.0)
+	elif dist > float(g["ideal_max"]):
+		ds = clampf((float(g["zero_far"]) - dist) / (float(g["zero_far"]) - float(g["ideal_max"])), 0.0, 1.0)
+	var r: Vector3 = Court.rim() - att.position
+	r.y = 0
+	var ls := 1.0
+	if r.length() > float(g["near_rim"]):
+		var line := v.normalized().dot(r.normalized())
+		ls = clampf((line - float(g["line_min"])) / (float(g["line_full"]) - float(g["line_min"])), 0.0, 1.0)
+	return ds * ls
+
+func guard_green(q: float) -> bool:
+	return q >= float(Db.rules["guard_arc"]["green"])
+
+## El mejor arco de los rivales de att (el defensor mejor colocado y su calidad).
+func best_guard(att) -> Array:
+	var best = null
+	var bq := 0.0
+	for d in teams[1 - att.team]:
+		var q := guard_q(d, att)
+		if q > bq:
+			bq = q
+			best = d
+	return [best, bq]
+
+## Penetración contra un defensor con el arco verde en tu camino: corres más despacio (choque de cuerpos).
+func drive_wall(att) -> bool:
+	var g: Dictionary = Db.rules["guard_arc"]
+	var hv := Vector3(att.vel.x, 0, att.vel.z)
+	if hv.length() < 2.0:
+		return false
+	var r: Vector3 = Court.rim() - att.position
+	r.y = 0
+	if hv.normalized().dot(r.normalized()) < 0.5:
+		return false
+	for d in teams[1 - att.team]:
+		var v := Vector3(d.position.x - att.position.x, 0, d.position.z - att.position.z)
+		if v.length() <= float(g["drive_dist"]) and v.length() > 0.01 and v.normalized().dot(hv.normalized()) > 0.6 and guard_green(guard_q(d, att)):
+			return true
+	return false
+
 ## Presión defensiva sobre un tirador: 0 (solo) .. 1 (encima con la mano arriba).
 func contest(shooter) -> float:
 	var c := _raw_contest(shooter)
@@ -475,6 +607,8 @@ func _raw_contest(shooter) -> float:
 		if d.state in [Player.BLOCK, Player.REBOUND] and d.airborne():
 			k *= 1.35
 		k *= 0.85 + 0.3 * (d.H - shooter.H + 0.1) / 0.3 if d.H > shooter.H else 0.85
+		var ck: float = float(Db.rules["guard_arc"]["contest_k"])
+		k *= 1.0 - ck * 0.6 + ck * guard_q(d, shooter)    # arco (v0.7): mal colocado, la mano llega tarde (con contest_k 0,2: bien ×1,08; mal ×0,88)
 		c = maxf(c, clampf(k, 0.0, 1.0))
 	return c
 
@@ -592,8 +726,9 @@ func dunk_slam(p) -> void:
 				p.st["blocked"] = true
 				return
 	var rim := Court.rim()
+	var alley: bool = str(p.st.get("an", "")) == "alley"
 	var shot := {"shooter": p, "team": p.team, "points": 2, "cleared": not rules.need_clear, "make_planned": true,
-		"info": {"timing": "dunk"}, "t": sim_time, "dunk": true}
+		"info": {"timing": "alley" if alley else "dunk"}, "t": sim_time, "dunk": true, "alley": alley}
 	p.stats["fga"] += 1
 	if training:
 		Save.data["training"]["attempts"] += 1
@@ -614,7 +749,7 @@ func dunk_slam(p) -> void:
 		Sfx.play("slam", 0.0)
 		cam.shake(0.35)
 		p.visual.flash_t = 0.25
-	_log("dunk", {"p": p.name})
+	_log("dunk", {"p": p.name, "alley": alley})
 
 func lane_open(p, width: float) -> bool:
 	var a := Vector2(p.position.x, p.position.z)
@@ -659,8 +794,100 @@ func openness(p) -> float:
 		best = minf(best, p.dist_to(d))
 	return best
 
+# ------------------------------------------------------------------ alley-oop (v0.7)
+
+## ¿Este pase puede ser un alley-oop? (receptor que machaca, corriendo al aro, a 1,6–5,2 m, delante del aro)
+func alley_ok(p, target) -> bool:
+	if target == null or p == null or target == p or target.has_ball or target.airborne():
+		return false
+	if not target.state in [Player.FREE]:
+		return false
+	var g: Dictionary = Db.rules["alley"]
+	if target.a("dunk") < float(g["min_dunk"]):
+		return false
+	var dr: float = target.dist_rim()
+	if dr < float(g["min_rim"]) or dr > float(g["max_rim"]) or target.position.z < 0.4:
+		return false
+	if p.dist_to(target) < float(g["min_pass"]):
+		return false
+	var r: Vector3 = Court.rim() - target.position
+	r.y = 0
+	var run: float = Vector3(target.vel.x, 0, target.vel.z).dot(r.normalized())
+	# solo si está cortando (CORTE o corte de la IA) y sigue yendo hacia el aro: un pase normal a un compañero
+	# que simplemente se mueve no se convierte en alley-oop por sorpresa
+	return target.cutting_t > 0.0 and (run >= float(g["min_run"]) or target.cut_t > 0.0)
+
+## Punto donde el receptor tendrá las manos en el fotograma «catch» de la animación «alley».
+func alley_catch_point(target) -> Vector3:
+	var r: Vector3 = Court.rim() - target.position
+	r.y = 0
+	var dir := r.normalized()
+	var an := "alley"
+	var u: float = (Db.ev(an, "catch") - Db.ev(an, "takeoff")) / maxf(Db.ev(an, "slam") - Db.ev(an, "takeoff"), 0.01)
+	var air: float = target.dunk_height() * (1.0 - (1.0 - u) * (1.0 - u))
+	var at: Vector3 = Court.rim() - dir * 0.95
+	at.y = target.H * (2.38 / 1.85) + air
+	return at
+
+## Presión de los defensores sobre el punto de recepción (0 = nadie, 1 = uno encima), contando lo que
+## pueden acercarse mientras vuela el balón (T s).
+func alley_pressure(p, at: Vector3, T := 0.8) -> float:
+	var g: Dictionary = Db.rules["alley"]
+	var close: float = float(g["close_speed"]) * maxf(T - float(g["react"]), 0.0)
+	var c := 0.0
+	for d in teams[1 - p.team]:
+		var dd := maxf(Vector2(d.position.x - at.x, d.position.z - at.z).length() - close, 0.0)
+		var k := clampf((1.7 - dd) / 1.2, 0.0, 1.0)
+		if d.airborne():
+			k *= 1.3
+		c = maxf(c, clampf(k, 0.0, 1.0))
+	return c
+
+func _launch_alley(p, target) -> void:
+	var g: Dictionary = Db.rules["alley"]
+	var from: Vector3 = p.flat_pos() + p.forward() * 0.4 + Vector3.UP * (p.H * 0.85)
+	var at := alley_catch_point(target)
+	var dist := Vector2(at.x - from.x, at.z - from.z).length()
+	var ev_c := Db.ev("alley", "catch")
+	var T := clampf(dist / float(g["speed"]), maxf(float(g["t_min"]), ev_c), float(g["t_max"]))
+	var press := alley_pressure(p, at, T)
+	var fumble_p := clampf(float(g["fumble_base"]) - float(g["k_pass"]) * p.a("passing") - float(g["k_dunk"]) * target.a("dunk")
+		+ float(g["k_def"]) * press, float(g["fumble_min"]), float(g["fumble_max"]))
+	var fumble: bool = rng.f() < fumble_p
+	var to := at
+	if fumble:
+		var side := Vector3(-(at - from).z, 0, (at - from).x).normalized()
+		to += side * (0.55 if rng.f() < 0.5 else -0.55) + Vector3.UP * 0.35
+	last_pass = {"passer": p, "t": sim_time, "to": target}
+	ball.launch_pass(from, to, target, T, 1.1 + dist * 0.06, p)
+	ball.pass_info["alley"] = true
+	ball.pass_info["fumble"] = fumble
+	target.begin_alley(sim_time + T - ev_c)
+	_log("alley_pass", {"p": p.name, "to": target.name, "T": snappedf(T, 0.01), "fumble_p": snappedf(fumble_p, 0.01),
+		"press": snappedf(press, 0.01), "fumble": fumble})
+	if not headless:
+		Sfx.play("whoosh", -10.0, 0.9)
+
+func _alley_arrived(target) -> void:
+	var fumble: bool = ball.pass_info.get("fumble", false)
+	var hand: Vector3 = target.position + Vector3.UP * (target.H * (2.38 / 1.85) + target.air)
+	if fumble or target.state != Player.DUNK or hand.distance_to(ball.position) > 1.0:
+		var v: Vector3 = ball.vel * 0.35
+		v.y = absf(v.y) * 0.2 + 0.8
+		ball.make_loose(ball.position, v, target.team)
+		_log("alley_fail", {"p": target.name, "fumble": fumble, "state": target.state})
+		_toast("SE LE ESCAPA", Color("#f2ede4"), 0.8)
+		return
+	ball.give(target)
+	target.caught_t = sim_time
+	_gain(target, "pass")
+	_log("alley_catch", {"p": target.name})
+
 func release_pass(p, target) -> void:
 	if ball.holder != p or target == null:
+		return
+	if alley_ok(p, target):
+		_launch_alley(p, target)
 		return
 	var from: Vector3 = p.flat_pos() + p.forward() * 0.4 + Vector3.UP * (p.H * 0.7)
 	var dist: float = p.dist_to(target)
@@ -703,6 +930,9 @@ func release_pass(p, target) -> void:
 	_log("pass", {"p": p.name, "to": target.name, "intercept": interceptor != null})
 
 func _on_pass_arrived(target) -> void:
+	if ball.state == Ball.S.PASS and ball.pass_info.get("alley", false) and target != null:
+		_alley_arrived(target)
+		return
 	if target != null and ball.state == Ball.S.PASS and target.dist_to_point(ball.position) < 1.4 and not target.state in [Player.DUNK, Player.STUN]:
 		var intercepted: bool = target.team != ball.last_touch_team
 		ball.give(target)
@@ -823,6 +1053,8 @@ func try_steal(d) -> int:
 		if str(h.st.get("move", "")) == "cross" and ex > 0.6 and to.length() < 1.0:
 			chance += 0.12      # crossover pegado al defensor: el balón le pasa por delante de las manos
 		_log("steal_read", {"d": d.name, "h": h.name, "move": h.st.get("move", ""), "exposure": snappedf(ex, 0.01)})
+	var gq := guard_q(d, h)
+	chance += float(Db.rules["guard_arc"]["steal_green" if guard_green(gq) else "steal_red"])   # arco (v0.7)
 	chance = clampf(chance, 0.03, 0.6)
 	if rng.f() < chance:
 		var dir := Vector3(-to.x, 0, -to.y).normalized()
@@ -1030,8 +1262,10 @@ func on_drib_cut(p, mv: String, exit_dir: Vector3) -> void:
 			continue
 		var wrong: float = -Vector3(d.vel.x, 0, d.vel.z).dot(exit_dir)
 		var cool: bool = sim_time - d.broke_t < float(br["cooldown"])
-		var broke: bool = mv != "retreat" and wrong > need and not cool and not d.busy()
-		_log("drib_read", {"p": p.name, "d": d.name, "move": mv, "wrong": snappedf(wrong, 0.01), "need": snappedf(need, 0.01),
+		var gq := guard_q(d, p)
+		var need_d: float = need + float(Db.rules["guard_arc"]["break_k"]) * (gq - 0.5)   # arco (v0.7)
+		var broke: bool = mv != "retreat" and wrong > need_d and not cool and not d.busy()
+		_log("drib_read", {"p": p.name, "d": d.name, "move": mv, "wrong": snappedf(wrong, 0.01), "need": snappedf(need_d, 0.01), "arc": snappedf(gq, 0.01),
 			"dist": snappedf(dist, 0.01), "broke": broke})
 		if broke:
 			d.lose_balance(float(br["dur"]), -exit_dir)
@@ -1071,7 +1305,9 @@ func _on_scored(shot: Dictionary) -> void:
 			last_pass["passer"].stats["ast"] += 1
 		last_pass = {}
 		var txt := "+%d %s" % [pts, Db.chars[p.cid]["name"]]
-		if shot.get("dunk", false):
+		if shot.get("alley", false):
+			txt = "¡ALLEY-OOP! " + txt
+		elif shot.get("dunk", false):
 			txt = "¡MATE! " + txt
 		_toast(txt, Color("#ff6a1a") if team == 0 else Color("#16c6d8"), 1.2)
 		if not headless:

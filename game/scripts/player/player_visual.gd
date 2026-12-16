@@ -176,6 +176,8 @@ func update(dt: float) -> void:
 			model.rotation.y = (-TAU if right_turn else TAU) * u_s
 		play(an, 0.05)
 		ap.seek(clampf(p.t, 0.0, ap.current_animation_length - 0.001), true)
+	elif p.state == Player.ALLEY_RUN:
+		play("run", 0.12, clampf(speed / 5.4, 0.75, 1.45))
 	elif p.state == Player.FAKE:
 		# finta: arranca el gesto de tiro y vuelve
 		play("shoot", 0.06)
@@ -203,6 +205,8 @@ func update(dt: float) -> void:
 		model.rotation.y = (-TAU if right_turn else TAU) * u_s
 	else:
 		var n: String = p.state
+		if n == "dunk" and str(p.st.get("an", "")) == "alley":
+			n = "alley"
 		if n == "crossover" and p.st.get("from", "R") == "L":
 			n = "crossover_L"
 		if n == "layup" and p.st.get("hook", false):

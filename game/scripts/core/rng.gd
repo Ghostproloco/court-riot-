@@ -11,9 +11,20 @@ func _init(seed: int = 1) -> void:
 
 func reseed(seed: int) -> void:
 	seed_value = seed
-	state = seed & 0xffffffff
+	# (v0.7) la semilla se mezcla (hash de 32 bits) y se descartan 8 tiradas: con xorshift32 y una semilla
+	# pequeña (3, 5, 7…) las primeras tiradas salían casi 0 (media 0,003 en las semillas 1-100), y lo que se
+	# decidía al empezar un partido o un ejercicio salía casi siempre igual.
+	var x := (seed * 0x9E3779B1 + 0x7F4A7C15) & 0xffffffff
+	x ^= x >> 16
+	x = (x * 0x85EBCA6B) & 0xffffffff
+	x ^= x >> 13
+	x = (x * 0xC2B2AE35) & 0xffffffff
+	x ^= x >> 16
+	state = x
 	if state == 0:
 		state = 0x9e3779b9
+	for i in 8:
+		next_u32()
 
 func next_u32() -> int:
 	var x := state

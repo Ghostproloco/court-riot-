@@ -64,6 +64,22 @@
 - Economía local: monedas, prendas, talentos y recompensas se guardan en el dispositivo y se pueden manipular
   editando el guardado.
 
+## Arco de defensa y alley-oop (v0.7)
+- **Sin probar en un móvil ni con personas.** El arco se ve en capturas a 1280×592; su grosor y sus colores
+  pueden quedar distintos en una pantalla de teléfono.
+- El arco cambia un poco el equilibrio: con 60 partidos IA contra IA salen 26,4 puntos y 41 % de acierto; sin
+  arco ni alley-oop (30 partidos), 25,5 y 38 %. Los tiros tras regate entran al 40 % (sin arco, 37 %): tras un
+  buen regate el defensor queda fuera del arco. Con más peso en el tiro (k 0,3) subían al 45–48 %.
+- La presión del alley-oop es una aproximación: cuenta lo que un defensor puede acercarse durante el vuelo
+  (3 m/s tras 0,4 s), no cómo se mueve de verdad.
+- Antes de coger el balón, el receptor del alley-oop salta con los brazos arriba. Si el pase se escapa, termina
+  el gesto del mate sin balón (no hay animación de fallo propia).
+- Solo GHOST, BRICK y ROCCO rematan alley-oops (mate ≥ 60). KAI y NOVA pueden pasarlos, no recibirlos.
+- Los compañeros de la IA solo cortan de vez en cuando: en partido, el alley-oop sale algo más de una vez
+  por partido (69 en 60 partidos simulados; 44 terminan en mate).
+- **Cifras de antes de la v0.7:** el arreglo del generador aleatorio cambia todas las tiradas. Las cifras de
+  simulación de las versiones anteriores no se pueden comparar una a una con las nuevas.
+
 ## Cuerpos y amago (v0.6)
 - El esqueleto tiene 40 huesos; los de apoyo se animan al exportar (`bake_helpers`), no en el juego. Si una
   animación se cambia en el juego sin pasar por Blender, los codos y rodillas se aplastarían como antes.
