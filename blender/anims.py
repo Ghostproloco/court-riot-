@@ -380,6 +380,7 @@ def definitions(rig):
         [(0, h0), (5, h_g), (8, h_to), (14, h_rel), (19, h_air), (24, h_land), (30, STANCE)], 30),
         ev={"takeoff": 8 / FPS, "release": 14 / FPS, "land": 24 / FPS}, two_hand_until="takeoff", hand="R")
     v09(A, S, HOLD, d_slam, d_hang, d_hang2, d_land, l0, l_to, l_rel, l_land, s_g, s_to, s_set, s_rel, s_land, p_push)
+    v10(A, S, HOLD, d_slam, d_hang, d_land, al_run, al_g, al_to, ALTO, DTO)
     dribbles(A, S, cr0, d_top, d_bot)
     return A
 
@@ -487,6 +488,67 @@ def v09(A, S, HOLD, d_slam, d_hang, d_hang2, d_land, l0, l_to, l_rel, l_land, s_
     cool = S(over(IDLE, drop=0.01, lean=-6, head_x=-6, fing_=80, at_=40, shrug_=4), hL=(-0.1, -0.2, 1.3), hR=(0.12, -0.18, 1.28))
     cool2 = over(cool, head_x=6, head_z=-8, lean=-8)
     A["cel_cool"] = dict(len=40, loop=False, f=keys_anim([(0, STANCE), (8, cool), (16, cool2), (24, cool), (30, cool2), (40, IDLE)], 40), ev={})
+
+
+# ----------------------------------------------------------------- v0.10: alley-oop por tipo y pase por la espalda
+# Los tres alley-oop nuevos comparten despegue (9) y recepción (15) con el «alley» de la v0.7, para que el
+# pase llegue a las manos igual; cambia lo que pasa después de atrapar el balón.
+def v10(A, S, HOLD, d_slam, d_hang, d_land, al_run, al_g, al_to, ALTO, DTO):
+    LBAL = dict(afL=55, aoL=58, elL=25, atL=0, fingL=10)         # brazo izquierdo abierto al costado para equilibrar
+    # ALLEY A UNA MANO: estira solo la derecha, atrapa el balón arriba y lo baja de golpe sin recogerlo.
+    a1_reach = S(over(ALTO, lean=-6, fz_=0.2, fyL=-0.08, fyR=-0.02, head_x=-38, fingR=10, wfR=-12), hR=(-0.10, -0.36, 2.46))
+    a1_reach = over(a1_reach, **LBAL)
+    a1_catch = S(over(ALTO, lean=-8, fz_=0.24, fyL=-0.1, fyR=-0.05, head_x=-30, fingR=30), hR=(-0.08, -0.28, 2.40))
+    a1_catch = over(a1_catch, **LBAL)
+    a1_cock = S(over(DTO, lean=-10, fz_=0.26, fyL=-0.12, fyR=-0.08, head_x=-14, wfR=-30, fingR=30), hR=(-0.08, 0.02, 2.34))
+    a1_cock = over(a1_cock, **LBAL)
+    a1_slam = S(over(DTO, lean=22, fz_=0.12, fyL=0.14, fyR=0.06, head_x=-5, wfR=50), hR=(-0.05, -0.46, 2.02))
+    a1_slam = over(a1_slam, afL=60, aoL=30, elL=40)
+    a1_hang = over(d_hang, afL=50, aoL=36, elL=30, fingL=10)
+    A["alley_one"] = dict(len=40, loop=False, f=keys_anim(
+        [(0, al_run), (6, al_g), (9, al_to), (13, a1_reach), (15, a1_catch), (18, a1_cock), (22, a1_slam), (25, a1_hang),
+         (31, over(a1_hang, fyL=-0.06, fyR=0.08)), (36, d_land), (40, STANCE)], 40),
+        ev={"takeoff": 9 / FPS, "catch": 15 / FPS, "slam": 22 / FPS, "release_rim": 31 / FPS, "land": 36 / FPS},
+        two_hand_until="takeoff", hand="R")
+
+    # ALLEY + MOLINO: atrapa con las dos manos y en el aire la derecha da la vuelta por el costado.
+    al_reach = S(over(ALTO, lean=-6, fz_=0.2, fyL=-0.08, fyR=-0.02, head_x=-38, fing_=10, wf_=-12), **two((0, -0.34, 2.42), 0.24))
+    al_catch = S(over(ALTO, lean=-10, fz_=0.24, fyL=-0.1, fyR=-0.05, head_x=-30), **two((0, -0.28, 2.38)))
+    WB = over(ALTO, lean=2, fz_=0.26, fyL=-0.08, fyR=0.06, head_x=-18, fingR=30)
+    wl = dict(afL=80, aoL=40, elL=20, atL=0)
+    aw1 = over(S(over(WB, wfR=10), hR=(-0.28, -0.46, 1.78)), **wl)
+    aw2 = over(S(over(WB, fz_=0.32), hR=(-0.40, -0.06, 1.52)), **wl)
+    aw3 = over(S(over(WB, wfR=-20, lean=-8, fz_=0.32), hR=(-0.36, 0.32, 1.80)), **wl)
+    aw4 = over(S(over(WB, wfR=-30, lean=-20, fz_=0.3, head_x=-10), hR=(-0.22, 0.22, 2.36)), **wl)
+    aw_slam = over(S(over(DTO, lean=24, fz_=0.14, fyL=0.14, fyR=0.08, head_x=-4, wfR=50), hR=(-0.05, -0.47, 2.02)), afL=60, aoL=30, elL=40)
+    t_hang = over(d_hang, afL=50, aoL=36, elL=30, fingL=10)
+    A["alley_windmill"] = dict(len=46, loop=False, f=keys_anim(
+        [(0, al_run), (6, al_g), (9, al_to), (13, al_reach), (15, al_catch), (18, aw1), (21, aw2), (24, aw3), (27, aw4),
+         (30, aw_slam), (33, t_hang), (38, over(t_hang, fyL=-0.06, fyR=0.08)), (42, d_land), (46, STANCE)], 46),
+        ev={"takeoff": 9 / FPS, "catch": 15 / FPS, "slam": 30 / FPS, "release_rim": 38 / FPS, "land": 42 / FPS},
+        two_hand_until="catch", hand="R")
+
+    # ALLEY + HACHAZO: atrapa con las dos manos, arma el balón con la derecha muy atrás y golpea de arriba abajo.
+    at_cock = S(over(DTO, lean=-24, fz_=0.3, fyL=-0.16, fyR=-0.2, head_x=-14, wfR=-35, fingR=20), hR=(-0.12, 0.30, 2.12))
+    at_cock = over(at_cock, afL=150, aoL=10, elL=12, atL=0, fingL=5)
+    at_slam = over(S(over(DTO, lean=26, fz_=0.14, fyL=0.16, fyR=0.1, head_x=-4, wfR=50), hR=(-0.05, -0.47, 2.0)), afL=60, aoL=26, elL=40)
+    A["alley_tomahawk"] = dict(len=44, loop=False, f=keys_anim(
+        [(0, al_run), (6, al_g), (9, al_to), (13, al_reach), (15, al_catch), (20, at_cock), (25, at_slam), (28, t_hang),
+         (34, over(t_hang, fyL=-0.06, fyR=0.08)), (39, d_land), (44, STANCE)], 44),
+        ev={"takeoff": 9 / FPS, "catch": 15 / FPS, "slam": 25 / FPS, "release_rim": 34 / FPS, "land": 39 / FPS},
+        two_hand_until="catch", hand="R")
+
+    # PASE POR LA ESPALDA: sin frenar, la derecha lleva el balón a la cadera, lo envuelve por detrás de la
+    # espalda y lo suelta hacia la izquierda con un golpe de muñeca. La cabeza sigue mirando al frente.
+    pbb = over(HOLDB, drop=0.1, lean=16, head_x=-12, fyL=0.14, fyR=-0.06, twist=-12)
+    pb1 = S(over(pbb, wfR=10), hR=(-0.34, -0.06, 0.98), hL=(0.30, -0.30, 1.05))
+    pb2 = S(over(pbb, twist=-20, wfR=30, hroll=-4), hR=(-0.22, 0.26, 0.96))
+    pb2 = over(pb2, afL=30, aoL=-10, elL=60)
+    pb3 = S(over(pbb, twist=-6, wfR=60, fingR=0), hR=(0.04, 0.30, 0.94))
+    pb3 = over(pb3, afL=30, aoL=-10, elL=60)
+    A["pass_behind"] = dict(len=14, loop=False, f=keys_anim(
+        [(0, HOLD), (3, pb1), (5, pb2), (7, pb3), (14, STANCE)], 14),
+        ev={"release": 6 / FPS}, hand="R")
 
 
 # ----------------------------------------------------------------- regates (v0.5)

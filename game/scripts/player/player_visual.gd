@@ -9,6 +9,7 @@ const TEAM_COLORS := [
 ]
 const ACTIONS := ["shoot", "layup", "dunk", "pass", "catch", "steal", "block", "rebound", "crossover", "celebrate", "hook", "spin",
 	"dunk_one", "dunk_tomahawk", "dunk_windmill", "euro", "floater", "fadeaway", "pass_bounce", "pass_nolook", "cel_sky", "cel_cool",
+	"alley_one", "alley_windmill", "alley_tomahawk", "pass_behind",
 	"legs", "behind", "hesi", "retreat", "stumble"]
 
 const CHAR_LAYER := 2              # capa de render de los jugadores (luz de jugadores en court_world.gd)

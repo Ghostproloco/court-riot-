@@ -35,6 +35,13 @@
    "detail": "El alley-oop sale si tu compañero machaca bien (GHOST, BRICK, ROCCO), está cortando hacia el aro, a 1,6–5,2 m de él, y tú estás a más de 3 m. Con un defensor cerca de la recepción se le puede escapar."
   },
   {
+   "id": "movimientos",
+   "title": "MOVIMIENTOS",
+   "goal": 5,
+   "what": "Cada movimiento de habilidad por turno (te los presta el ejercicio): paso europeo o molino, bombita o hachazo, fade, pase picado y pase por la espalda.",
+   "detail": "Cada uno sale solo cuando se da su situación: el ejercicio te coloca y te dice cuál es. Si sale otro movimiento, te explica qué faltó (distancia, velocidad o dónde estaba el defensor)."
+  },
+  {
    "id": "finta",
    "title": "FINTA",
    "goal": 3,

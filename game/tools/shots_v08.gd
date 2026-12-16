@@ -24,7 +24,13 @@ func _ready() -> void:
 	add_child(app)
 	await _frames(40)
 	for pg in pages:
-		app.show_menu(pg)
+		if pg == "news":
+			# (v0.10) la ventana de NOVEDADES encima de la portada
+			app.show_menu("main")
+			await _frames(30)
+			app.current._popup("NOVEDADES", app.current.NEWS_V08)
+		else:
+			app.show_menu(pg)
 		await _frames(45)
 		_snap("v08_menu_" + pg)
 	if backup != "":

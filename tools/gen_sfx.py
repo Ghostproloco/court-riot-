@@ -154,6 +154,67 @@ def perfect():
     save("perfect", x * np.minimum(1, tt / 0.004), 0.5)
 
 
+# ---- v0.10: sonidos de los movimientos de habilidad (también sintetizados)
+def slam_big():
+    """Mate fuerte (molino, hachazo): golpe grave + aro que vibra más tiempo + red."""
+    tt = t(1.2)
+    x = np.zeros_like(tt)
+    for f, a, d in ((70, 1.2, 0.25), (440, 0.8, 0.45), (1010, 0.5, 0.35), (1830, 0.25, 0.2)):
+        x += a * np.sin(2 * np.pi * f * tt) * np.exp(-tt / d) * (1 + 0.25 * np.sin(2 * np.pi * 9 * tt))
+    x += lowpass(rng.standard_normal(len(tt)), 0.6) * env(tt, 0.0005, 0.05) * 1.6
+    net = lowpass(rng.standard_normal(len(tt)), 0.2) * np.exp(-((tt - 0.18) / 0.12) ** 2) * 0.5
+    save("slam_big", x + net, 0.98)
+
+
+def crowd_ooh():
+    """Público: «¡uuuh!» que sube (ruido filtrado por dos formantes que se abren)."""
+    tt = t(1.6)
+    n = rng.standard_normal(len(tt))
+    y = np.zeros_like(tt)
+    for fc, w in ((420, 1.0), (850, 0.6)):
+        k = 2 * np.pi * fc * (1 + 0.35 * tt / 1.6) / SR
+        a1, a2 = 0.0, 0.0
+        r = 0.985
+        out = np.zeros_like(tt)
+        for i, v in enumerate(n):
+            o = v * 0.05 + 2 * r * math.cos(k[i]) * a1 - r * r * a2
+            a2, a1 = a1, o
+            out[i] = o
+        y += w * out
+    shape = np.minimum(1, tt / 0.35) * np.exp(-np.maximum(0, tt - 0.6) / 0.45)
+    save("crowd_ooh", y * shape, 0.6)
+
+
+def skill_on():
+    """Habilidad activa: barrido ascendente con brillo (no es un sonido de ninguna app)."""
+    tt = t(0.55)
+    f = 300 + 1500 * (tt / 0.55) ** 1.5
+    ph = 2 * np.pi * np.cumsum(f) / SR
+    x = (np.sin(ph) + 0.4 * np.sin(2 * ph) + 0.2 * np.sin(3.01 * ph)) * env(tt, 0.01, 0.25)
+    x += 0.5 * np.sin(2 * np.pi * 1760 * tt) * np.exp(-np.maximum(0, tt - 0.35) / 0.08) * (tt > 0.35)
+    save("skill_on", x, 0.55)
+
+
+def pass_snap():
+    """Pase con golpe de muñeca (por la espalda, sin mirar): chasquido corto de cuero."""
+    tt = t(0.1)
+    x = lowpass(rng.standard_normal(len(tt)), 0.55) * env(tt, 0.0003, 0.012) + 0.5 * np.sin(2 * np.pi * 240 * tt) * env(tt, 0.0005, 0.02)
+    save("pass_snap", x, 0.7)
+
+
+def spin_whoosh():
+    """Brazo que da la vuelta (molino): soplido largo que sube y baja dos veces."""
+    tt = t(0.6)
+    n = rng.standard_normal(len(tt))
+    k = 0.04 + 0.25 * np.abs(np.sin(2 * np.pi * tt / 0.6))
+    y = np.zeros_like(n)
+    acc = 0.0
+    for i, v in enumerate(n):
+        acc += (v - acc) * k[i]
+        y[i] = acc
+    save("spin_whoosh", y * np.sin(np.pi * tt / 0.6), 0.55)
+
+
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
     bounce("bounce", 95)
@@ -172,4 +233,9 @@ if __name__ == "__main__":
     slam()
     click()
     perfect()
+    slam_big()
+    crowd_ooh()
+    skill_on()
+    pass_snap()
+    spin_whoosh()
     print("sfx ->", os.path.abspath(OUT))

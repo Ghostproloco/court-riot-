@@ -2,7 +2,8 @@
 extends Node
 
 const NAMES := ["bounce", "bounce_soft", "swish", "rim", "board", "squeak1", "squeak2", "cheer", "buzzer",
-	"whistle", "whoosh", "catch", "slam", "ui_click", "perfect"]
+	"whistle", "whoosh", "catch", "slam", "ui_click", "perfect",
+	"slam_big", "crowd_ooh", "skill_on", "pass_snap", "spin_whoosh"]   # (v0.10)
 var streams := {}
 var pool: Array[AudioStreamPlayer] = []
 var crowd: AudioStreamPlayer

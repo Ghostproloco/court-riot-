@@ -1,7 +1,8 @@
 # Para la próxima sesión (continuar exactamente desde aquí)
 
 ## Estado
-- Rama `claude/court-riot-v0-1` del repositorio `Ghostproloco/court-riot-`. Última versión: **v0.9**: mates nuevos (una mano, hachazo, molino), paso europeo,
+- Rama `claude/court-riot-v0-1` del repositorio `Ghostproloco/court-riot-`. Última versión: **v0.10**: alley-oop por tipo (una mano, molino, hachazo), pase por la espalda,
+  gancho en carrera, ejercicio MOVIMIENTOS, sonidos propios (33 habilidades, 54 animaciones). Antes, v0.9: mates nuevos (una mano, hachazo, molino), paso europeo,
   bombita, fade, pase picado y sin mirar; 31 habilidades (contextual, pasiva, activa con botón y estética), 3 ranuras;
   pantalla de PERSONAJES nueva. Antes, v0.8: personajes anime a partir de las muestras CC0 de VRoid
   (`blender/fetch_vroid.sh` → `blender/build_vroid.py <id>`, reparto en `blender/vroid_cast.py`) y portada nueva
@@ -13,9 +14,9 @@
   con codos, mejores regates y animaciones». Se acerca la jugabilidad con aspecto propio (no se copia su
   interfaz ni su arte). La captura del menú llegó y se usó en la v0.8. Última petición: «busca modelos gratis…
   los personajes están feos» → hecho en la v0.8.
-- **Siguiente propuesto:** terminar la Entrega 3 (ejercicios de entrenamiento para cada movimiento nuevo, pase por
-  la espalda, mates de alley-oop por tipo, sonidos propios), más variedad de caras y peinados (hay 6 bases CC0) y
-  retocar las axilas de la camiseta. Después, Entrega 4 (vestuario, misiones, capítulo 2).
+- **Siguiente propuesto:** Entrega 4 (vestuario con más ranuras, misiones/retos/logros y capítulo 2 de la carrera
+  usando los movimientos nuevos), más variedad de caras y peinados (hay 6 bases CC0) y retocar las axilas de la
+  camiseta. Pendiente menor de la Entrega 3: tiro a una pierna.
 - Encargo vigente:
   - entregas 1 a 6 (ver `ROADMAP.md`);
   - criterio de «completo»: control + lógica + animación + balón + defensa + sonido + prueba;
@@ -30,13 +31,15 @@
 | Godot | `/home/user/tools/godot` (4.8); proyecto en `game/` |
 | Comprobar scripts | `godot --headless --path game res://tools/check.tscn` |
 | Pruebas completas | `godot --headless --path game res://tests/tests.tscn -- --sims=12` |
-| Pruebas de una versión | añadir `--solo-v04`, `--solo-v05`, `--solo-v07` o `--solo-v09` (`--verbose` imprime también las que pasan, con sus números) |
+| Pruebas de una versión | añadir `--solo-v04`, `--solo-v05`, `--solo-v07`, `--solo-v09` o `--solo-v10` (`--verbose` imprime también las que pasan, con sus números) |
+| Capturas y vídeo v0.10 (alley-oop por tipo, espalda, gancho, ejercicio) | `xvfb-run … godot --path game --resolution 1280x592 res://tools/shots_v10.tscn -- --out=DIR [--video] [--only=nombre] [--echo]` |
+| Sonidos | `python3 tools/gen_sfx.py` (los anteriores salen idénticos; añadir los nuevos al final) |
 | Capturas y vídeo de los movimientos v0.9 | `xvfb-run … godot --path game --resolution 1280x592 res://tools/shots_v09.tscn -- --out=DIR [--video]` |
 | Revisión de articulaciones | `blender/render_review.py <cid> --detalle [--tag=antes]` (codos, rodillas, manos en poses) |
 | Medida del balón | `godot --headless --path game res://tools/ball_track.tscn -- --out=x.json [--detail=kai,cross,R]` |
 | Personajes (v0.8, anime) | `blender/fetch_vroid.sh` una vez; luego `/home/user/tools/bpyenv/bin/python blender/build_vroid.py <cid>` (1–2 min cada uno), `godot --headless --path game --import` y poner `mipmaps/generate=true` en `assets/characters/*_atlas.png.import` |
 | Retratos de la portada | `xvfb-run … godot --path game res://tools/portraits.tscn` (o `-- --probe=cid:anim:t:giro:dy:dist`) |
-| Capturas de la portada | `xvfb-run … godot --path game --resolution 1557x720 res://tools/shots_v08.tscn -- --out=DIR [--pages=main,chars,wardrobe]` |
+| Capturas de la portada | `xvfb-run … godot --path game --resolution 1557x720 res://tools/shots_v08.tscn -- --out=DIR [--pages=main,chars,skills,wardrobe,train,news]` |
 | Personajes antiguos (hasta v0.7) | `/home/user/tools/bpyenv/bin/python blender/build_character.py <cid>` |
 | Hoja de revisión de regates | `blender/render_review.py <cid> --regates` |
 | Capturas | `VK_ICD_FILENAMES=/opt/lavapipe/lvp_icd.json xvfb-run -a -s "-screen 0 1280x592x24" godot --path game --resolution 1280x592 res://tools/shots_v07.tscn -- --out=DIR [--video] [--solo-menu]` |

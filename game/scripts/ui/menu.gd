@@ -236,14 +236,14 @@ func _app():
 # ------------------------------------------------------------------ páginas
 
 const NEWS_V08 := [
+	"v0.10 · Alley-oop con tipos: a una mano (desde el ala), con MOLINO o con HACHAZO si llevas la habilidad.",
+	"v0.10 · Pase por la espalda en carrera y gancho en carrera: 33 habilidades.",
+	"v0.10 · Entrenamiento MOVIMIENTOS: practica cada movimiento de habilidad y te dice qué faltó si no sale.",
+	"v0.10 · Sonidos nuevos: mate fuerte, «¡uuuh!» del público, habilidad activa y pase con golpe de muñeca.",
 	"v0.9 · Mates nuevos: a una mano en carrera, HACHAZO y MOLINO. Paso europeo, bombita, fade, pase picado y pase sin mirar.",
 	"v0.9 · 31 habilidades: se activan solas, pasivas, ACTIVAS (botón morado o tecla Q) y estéticas (celebraciones). 3 ranuras.",
 	"v0.9 · Pantalla de PERSONAJES nueva: lista con caras, el personaje en grande y su ficha.",
-	"v0.8 · Personajes con estilo anime: caras, ojos y pelo nuevos (bases libres CC0 de VRoid) con nuestro esqueleto y animaciones.",
-	"v0.8 · Sombreado en dos tonos y contorno, como un dibujo. Se quita el contorno con la calidad BAJA.",
-	"v0.8 · Portada nueva: tu personaje en el centro, modos a la derecha y accesos abajo.",
-	"v0.7 · Arco de defensa (verde = bien colocado) y alley-oop.",
-	"v0.6 · Cuerpos con codos y rodillas, esqueleto de 40 huesos y amago de crossover.",
+	"Antes: v0.8 personajes anime y portada nueva · v0.7 arco de defensa y alley-oop · v0.6 cuerpos con codos y rodillas.",
 ]
 const TIPS := [
 	"Defiende con el arco VERDE: entre tu rival y el aro, a un paso.",
@@ -501,7 +501,7 @@ func _page_main() -> void:
 	pl.size = Vector2(500, 30)
 	pl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	p.add_child(pl)
-	var ver := _label("v0.9 · prototipo", 15, Color(WHITE, 0.5), f_semi)
+	var ver := _label("v0.10 · prototipo", 15, Color(WHITE, 0.5), f_semi)
 	ver.position = Vector2(W - 150, H - 26)
 	p.add_child(ver)
 

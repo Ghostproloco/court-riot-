@@ -57,7 +57,9 @@ Leyenda: ✅ hecho y probado · 🟡 hecho sin probar del todo · ⬜ pendiente 
 - ✅ v0.7: arco de defensa y alley-oop.
 - ✅ v0.8: personajes anime (bases CC0 de VRoid, adaptadas con `blender/build_vroid.py`; resuelve «cara y pelo de
   más calidad» de la Entrega 2) y portada con la organización de la captura de la persona. 🟡 Sin probar en un móvil.
-- 🟡 Entrega 3 (v0.9, primera parte): mates a una mano / hachazo / molino, paso europeo, bombita, fade, pase picado
+- ✅ Entrega 3 (v0.9 + v0.10): v0.10 añadió alley-oop por tipo (una mano, molino, hachazo), pase por la espalda,
+  gancho en carrera, ejercicio MOVIMIENTOS y sonidos propios. Pendiente menor: tiro a una pierna. 🟡 Sin probar en un móvil.
+- (v0.9, primera parte): mates a una mano / hachazo / molino, paso europeo, bombita, fade, pase picado
   y sin mirar (animación + lógica + IA + pruebas); 31 habilidades en 4 tipos con 3 ranuras y botón de habilidad
   activa. Falta: más tiros (gancho en carrera, tiro a una pierna), mates en el alley-oop por tipo, pase por
   detrás de la espalda, ejercicios de entrenamiento para cada movimiento nuevo y sonidos propios. 🟡 Sin probar en un móvil.

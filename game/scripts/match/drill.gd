@@ -46,6 +46,7 @@ static func roster(drill_id: String, cid: String) -> Array:
 		"defensa": return [[cid], ["kai" if cid != "kai" else "nova"]]
 		"alley": return [[cid, "brick" if cid != "brick" else "rocco"], ["nova" if cid != "nova" else "kai"]]
 		"enlaces": return [[cid, other], ["nova" if cid != "nova" else "ghost"]]
+		"movimientos": return [[cid, other], ["nova" if cid != "nova" else "ghost"]]
 		"posicion":
 			if pos == "SG":
 				return [[cid, other], ["ghost"]]
@@ -69,6 +70,11 @@ func setup(g, d: Dictionary) -> void:
 		for mv in Db.dribbles_doc["moves"]:
 			if mv in me.drib_allowed():
 				steps.append(mv)
+		goal = steps.size()
+	elif id == "movimientos":
+		# (v0.10) los movimientos de habilidad: quien machaca practica molino y hachazo; quien no, europeo y bombita
+		var dunker: bool = me.can_dunk(2.0)
+		steps = (["molino", "hachazo"] if dunker else ["euro", "bombita"]) + ["fade", "picado", "espalda"]
 		goal = steps.size()
 	elif id == "enlaces":
 		for c in CHAINS:
@@ -159,6 +165,8 @@ func _reset() -> void:
 			game.ball.give(mate)
 		"regates", "enlaces":
 			_reset_dribble(side)
+		"movimientos":
+			_reset_moves(side)
 		"alley":
 			# (v0.7) tú con balón en lo alto; tu compañero (machaca) espera en el ala y corta al aro
 			_put(me, Vector3(side * 1.2, 0, 8.4))
@@ -254,6 +262,139 @@ func _chain_what(c: Array) -> String:
 			return "Haz %s y pulsa TIRAR en cuanto acabe (menos de 0,4 s): parada y tiro sin perder el equilibrio." % first
 	return ""
 
+# ------------------------------------------------------------------ movimientos de habilidad (v0.10)
+
+## [habilidad que se presta, título, qué hacer]
+const MOVES := {
+	"euro": ["lay_euro", "PASO EUROPEO", "Corre hacia el aro y pulsa TIRAR con el defensor delante, a menos de 2,2 m: dos pasos en zigzag y bandeja."],
+	"bombita": ["lay_bombita", "BOMBITA", "Corre hacia el aro y pulsa TIRAR entre 2,4 y 4,8 m del aro, con el defensor a menos de 2 m: tiro alto por encima."],
+	"molino": ["dk_molino", "MOLINO", "Corre hacia el aro sin nadie cerca (más de 2,5 m) y pulsa TIRAR para machacar: vuelta entera al brazo."],
+	"hachazo": ["dk_tomahawk", "HACHAZO", "Corre hacia el aro y machaca (TIRAR) con el defensor cerca, a menos de 2,5 m: el balón armado detrás de la cabeza."],
+	"fade": ["sh_fade", "TIRO EN FADE", "Con el defensor pegado (menos de 1,5 m), mantén TIRAR y suelta en el punto alto: te echas hacia atrás al tirar."],
+	"picado": ["pa_picado", "PASE PICADO", "Pasa a tu compañero (PASAR con el joystick hacia él): con el defensor cerca de la línea, el balón bota por debajo de sus manos."],
+	"espalda": ["pa_espalda", "PASE POR LA ESPALDA", "Corre en horizontal (SPRINT) y, sin frenar, pasa a tu compañero que se queda atrás a tu lado: el balón va por detrás de la espalda."],
+}
+
+func _reset_moves(side: float) -> void:
+	var mv: String = steps[ok_count % steps.size()]
+	var info: Array = MOVES[mv]
+	me.skills = {info[0]: 1}
+	me.skill_cd.clear()
+	title = "MOVIMIENTOS · " + str(info[1])
+	what = str(info[2])
+	s["mv"] = mv
+	var R: Vector3 = Court.rim() * Vector3(1, 0, 1)
+	mate.position = Vector3(30, 0, 30)
+	mate.role = "stay"
+	match mv:
+		"euro", "hachazo":
+			_put(me, R + Vector3(side * 0.4, 0, 6.2))
+			_put(rival, R + Vector3(side * 0.2, 0, 2.7), me.position)
+			rival.frozen = true
+		"bombita":
+			_put(me, R + Vector3(side * 0.6, 0, 7.4))
+			_put(rival, R + Vector3(side * 0.4, 0, 2.6), me.position)
+			rival.frozen = true
+		"molino":
+			_put(me, R + Vector3(side * 1.0, 0, 7.0))
+			_put(rival, R + Vector3(-side * 6.0, 0, 7.5), me.position)
+			rival.frozen = true
+		"fade":
+			_put(me, R + Vector3(side * 3.0, 0, 4.4))
+			_put(rival, me.position + (R - me.position).normalized() * 1.0, me.position)
+			rival.frozen = true
+		"picado":
+			_put(me, R + Vector3(0, 0, 8.0))
+			_put(mate, R + Vector3(side * 4.8, 0, 4.2), me.position)
+			var mid: Vector3 = (me.position + mate.position) * 0.5
+			_put(rival, mid + Vector3(0, 0, 0.5), me.position)
+			rival.frozen = true
+		"espalda":
+			_put(me, R + Vector3(-side * 4.5, 0, 6.4), R + Vector3(side * 6.0, 0, 6.4))
+			_put(mate, R + Vector3(-side * 5.4, 0, 3.0), me.position)
+			_put(rival, R + Vector3(side * 5.0, 0, 9.5), me.position)
+			rival.frozen = true
+	game.ball.give(me)
+
+func _tick_moves() -> void:
+	# lo que pasaba justo antes de la acción, para explicar un fallo
+	if me.state == Player.FREE:
+		s["v"] = Vector2(me.vel.x, me.vel.z).length()
+		s["rd"] = me.dist_to(rival)
+		s["d"] = me.dist_rim()
+	elif not s.has("act"):
+		s["act"] = true
+		s["rd_act"] = float(s.get("rd", me.dist_to(rival)))
+		s["d_act"] = float(s.get("d", me.dist_rim()))
+		s["v_act"] = float(s.get("v", 0.0))
+
+func _moves_event(k: String, info: Dictionary, mine: bool) -> void:
+	if not mine or not k in ["shot", "dunk", "pass"]:
+		return
+	var mv: String = s["mv"]
+	var got := str(info.get("move", ""))
+	var rd := float(s.get("rd_act", me.dist_to(rival)))
+	var d := float(s.get("d_act", me.dist_rim()))
+	var v := float(s.get("v_act", 0.0))
+	match mv:
+		"euro":
+			if got == "euro":
+				_ok("Paso europeo: zigzag con el defensor a %.1f m y bandeja." % rd)
+			elif k == "dunk":
+				_fail("Machacaste: en este paso hay que hacer bandeja.")
+			elif got == "layup":
+				_fail("Bandeja normal: el defensor estaba a %.1f m; tiene que estar delante y a menos de 2,2 m." % rd)
+			else:
+				_fail("Tiraste desde %.1f m: la bandeja sale a menos de 3,4 m del aro, yendo hacia él." % d)
+		"bombita":
+			if got == "floater":
+				_ok("Bombita desde %.1f m, por encima del defensor (a %.1f m)." % [d, rd])
+			elif d < 2.4:
+				_fail("Llegaste demasiado cerca (%.1f m): la bombita sale entre 2,4 y 4,8 m del aro." % d)
+			elif d > 4.8:
+				_fail("Tiraste desde %.1f m: la bombita sale entre 2,4 y 4,8 m del aro." % d)
+			elif rd >= 2.0:
+				_fail("El defensor estaba a %.1f m: la bombita sale con él a menos de 2 m." % rd)
+			else:
+				_fail("Ibas a %.1f m/s: tienes que estar yendo hacia el aro (más de 1,2 m/s)." % v)
+		"molino":
+			if got == "dunk_windmill":
+				_ok("¡Molino! Sin nadie a %.1f m: tu equipo recupera energía." % rd)
+			elif k == "dunk":
+				_fail("Mate normal: había un rival a %.1f m (el molino sale con nadie a menos de 2,5 m)." % rd)
+			else:
+				_fail("No llegaste a machacar desde %.1f m: acércate más corriendo hacia el aro." % d)
+		"hachazo":
+			if got == "dunk_tomahawk":
+				_ok("¡Hachazo! Con el defensor a %.1f m: cuesta mucho taponarlo." % rd)
+			elif k == "dunk":
+				_fail("Mate normal: el defensor estaba a %.1f m (el hachazo sale con él cerca o machacando desde lejos)." % rd)
+			else:
+				_fail("No llegaste a machacar desde %.1f m: acércate más corriendo hacia el aro." % d)
+		"fade":
+			if got == "fadeaway":
+				_ok("Tiro en fade con el defensor a %.1f m: te alejaste al tirar." % rd)
+			elif rd >= 1.5:
+				_fail("El defensor estaba a %.1f m: el fade sale con él a menos de 1,5 m." % rd)
+			else:
+				_fail("Tiro normal: no hagas paso atrás (joystick hacia atrás) y tira a más de 2,2 m del aro.")
+		"picado":
+			if info.get("intercept", false):
+				_fail("Te lo cortaron: pasa con el joystick hacia tu compañero.")
+			elif got == "pass_bounce":
+				_ok("Pase picado: botó por debajo de las manos del defensor.")
+			else:
+				_fail("Pase normal: el defensor tiene que estar a menos de 1,2 m de la línea de pase.")
+		"espalda":
+			if info.get("intercept", false):
+				_fail("Te lo cortaron: pasa con el joystick hacia tu compañero.")
+			elif got == "pass_behind":
+				_ok("Pase por la espalda a %.1f m/s, sin frenar." % v)
+			elif v < 2.2:
+				_fail("Ibas a %.1f m/s: hace falta correr (más de 2,2 m/s) al pasar." % v)
+			else:
+				_fail("Tu compañero estaba delante: el pase por la espalda sale con él a un lado o detrás (más de 70°).")
+
 func _reset_position(side: float) -> void:
 	match Db.position_of(me.cid):
 		"PG":
@@ -344,6 +485,8 @@ func tick(dt: float) -> void:
 			_tick_defense(dt)
 		"alley":
 			_tick_alley()
+		"movimientos":
+			_tick_moves()
 		"enlaces":
 			if s.has("d_t"):
 				var c: Array = steps[ok_count % steps.size()]
@@ -467,6 +610,9 @@ func on_event(k: String, info: Dictionary) -> void:
 		return
 	if id == "alley":
 		_alley_event(k, info)
+		return
+	if id == "movimientos":
+		_moves_event(k, info, mine)
 		return
 	if k == "gain" and id != "rebote":
 		var gp = game.get_node_or_null(NodePath(who))

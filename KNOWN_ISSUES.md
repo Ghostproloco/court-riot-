@@ -16,7 +16,10 @@
 ## Arte
 - **v0.9:** las animaciones nuevas se revisaron en imágenes sueltas y en el vídeo; el molino gira el brazo por el
   costado y el balón puede rozar la cadera desde algunos ángulos. Las celebraciones no tienen balón (se suelta antes).
-  Los mates nuevos usan el mismo sonido que el de dos manos.
+  (Desde la v0.10 el molino y el hachazo tienen su propio sonido de mate.)
+- **v0.10:** los sonidos nuevos no se han escuchado (no hay audio en este entorno); solo se comprobaron sus
+  números. El ejercicio MOVIMIENTOS presta la habilidad durante el ejercicio (no hace falta tenerla).
+  Los alley-oop se ven en las capturas con la cámara de revisión; en el partido la cámara normal está más lejos.
 - **v0.9, cámara:** las capturas de `docs/media/v0.9/` usan una cámara de revisión más cercana que la del partido;
   en el juego los movimientos se ven desde la cámara normal (más lejos).
 - **v0.8, personajes anime:** el contorno negro dibuja cada personaje dos veces (sin medir en un móvil; con

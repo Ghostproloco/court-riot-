@@ -1,5 +1,23 @@
 # Cambios
 
+## v0.10 · 2026-12-16 · Alley-oop por tipo, pase por la espalda, gancho en carrera, ejercicio y sonidos
+- **Alley-oop con tipos** (3 animaciones nuevas, mismo despegue y recepción que el de la v0.7):
+  - a una mano: entra desde el ala (más de 35° respecto al eje del aro) sin defensor cerca;
+  - con **MOLINO** (habilidad) si nadie llega al punto de recepción: atrapa arriba y da la vuelta al brazo;
+  - con **HACHAZO** (habilidad): atrapa y arma el balón detrás de la cabeza;
+  - si no, el de dos manos de siempre. El tipo se decide al lanzar el pase.
+- **Pase por la espalda** (habilidad nueva, animación nueva): corriendo a más de 2,2 m/s hacia un lado con el
+  compañero a más de 70° de tu dirección; no frenas (conservas el 85 %) e intercepción ×0,6.
+- **Gancho en carrera** (habilidad nueva): con un rival pegado (< 1,6 m), la bandeja se convierte en gancho desde
+  1,7 m del aro; presión ×0,8 y +4 % de acierto. El pívot rival la lleva de firma.
+- **Ejercicio MOVIMIENTOS** en ENTRENAMIENTO: cada movimiento de habilidad por turno (europeo y bombita, o molino y
+  hachazo si machacas; fade, pase picado y pase por la espalda). Te presta la habilidad, te coloca y, si sale otro
+  movimiento, te dice qué faltó con números.
+- **Sonidos nuevos** (sintetizados en `tools/gen_sfx.py`, propios): mate fuerte para molino y hachazo, «¡uuuh!» del
+  público en esos mates y en los alley-oop, barrido al lanzar una habilidad activa, chasquido en el pase por la espalda y
+  sin mirar, soplido del brazo en el molino.
+- 33 habilidades. 54 animaciones por personaje.
+
 ## v0.9 · 2026-12-16 · Mates, bandejas, pases y 31 habilidades
 - **10 animaciones nuevas** (para los 5 personajes): mate a una mano, HACHAZO (tomahawk), MOLINO, paso europeo,
   bombita, tiro en fade, pase picado, pase sin mirar y dos celebraciones.

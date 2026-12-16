@@ -356,8 +356,8 @@
    "cooldown": 0.0,
    "unlock": 300,
    "icon": "✸",
-   "desc": "Si machacas sin nadie cerca, lo haces dando la vuelta entera al brazo. El público se viene arriba y tu equipo recupera energía.",
-   "trigger": "Mate sin rivales a menos de 2,5 m.",
+   "desc": "Si machacas sin nadie cerca, lo haces dando la vuelta entera al brazo (también en el alley-oop). El público se viene arriba y tu equipo recupera energía.",
+   "trigger": "Mate o alley-oop sin rivales cerca.",
    "values": {
     "energy": {
      "base": 0.15,
@@ -381,7 +381,7 @@
    "cooldown": 0.0,
    "unlock": 250,
    "icon": "⤓",
-   "desc": "Mate a una mano armado detrás de la cabeza: llegas desde más lejos y cuesta mucho más taponarlo.",
+   "desc": "Mate a una mano armado detrás de la cabeza (también en el alley-oop): llegas desde más lejos y cuesta mucho más taponarlo.",
    "trigger": "Pulsa TIRAR yendo hacia el aro con un rival cerca o desde lejos.",
    "values": {
     "range_bonus": {
@@ -455,6 +455,36 @@
    "show": [
     "+{bonus%} de acierto",
     "presión del defensor ×{contest_mult}"
+   ]
+  },
+  {
+   "id": "lay_gancho",
+   "name": "Gancho en carrera",
+   "activation": "contextual",
+   "positions": [
+    "PF",
+    "C",
+    "SF"
+   ],
+   "anim": "hook",
+   "cooldown": 2.0,
+   "unlock": 200,
+   "icon": "↷",
+   "desc": "Con un defensor pegado, cambias la bandeja por un gancho lanzado desde algo más lejos, con el cuerpo entre el balón y él.",
+   "trigger": "Bandeja con un rival a menos de 1,6 m (si no sale el paso europeo).",
+   "values": {
+    "contest_mult": {
+     "base": 0.8,
+     "per_level": -0.07
+    },
+    "bonus": {
+     "base": 0.04,
+     "per_level": 0.02
+    }
+   },
+   "show": [
+    "presión del defensor ×{contest_mult}",
+    "+{bonus%} de acierto"
    ]
   },
   {
@@ -538,6 +568,36 @@
     }
    },
    "show": [
+    "probabilidad de intercepción ×{chance_mult}"
+   ]
+  },
+  {
+   "id": "pa_espalda",
+   "name": "Pase por la espalda",
+   "activation": "contextual",
+   "positions": [
+    "PG",
+    "SG",
+    "SF"
+   ],
+   "anim": "pass_behind",
+   "cooldown": 1.5,
+   "unlock": 200,
+   "icon": "↺",
+   "desc": "En carrera, el balón pasa por detrás de tu espalda hacia el compañero que queda a un lado: no frenas y el defensor no lo ve venir.",
+   "trigger": "PASAR corriendo a un compañero que queda a un lado o detrás.",
+   "values": {
+    "keep_speed": {
+     "base": 0.85,
+     "per_level": 0.05
+    },
+    "chance_mult": {
+     "base": 0.6,
+     "per_level": -0.1
+    }
+   },
+   "show": [
+    "conservas el {keep_speed%} de tu velocidad",
     "probabilidad de intercepción ×{chance_mult}"
    ]
   },
@@ -902,6 +962,6 @@
   "SG": "sh_fade",
   "SF": "lay_euro",
   "PF": "dk_tomahawk",
-  "C": "dk_tomahawk"
+  "C": "lay_gancho"
  }
 }

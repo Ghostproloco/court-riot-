@@ -609,6 +609,8 @@ func contest(shooter) -> float:
 		c *= shooter.skv("lay_contacto", "contest_mult")
 	if shooter.state == Player.LAYUP and shooter.st.get("hook", false):
 		c *= 0.6   # gancho: el cuerpo de lado y el brazo libre alejan el balón del defensor
+		if shooter.st.get("run_hook", false):
+			c *= shooter.skv("lay_gancho", "contest_mult")
 	elif shooter.state == Player.POST:
 		c *= 0.6
 	return c
@@ -659,6 +661,8 @@ func shot_chance(p, timing: float, speed0: float, kind := "jump") -> Dictionary:
 		tm = 1.0
 		if kind == "hook":
 			base -= 0.05 + 0.06 * maxf(0.0, d - 1.6)
+			if p.st.get("run_hook", false):
+				base += p.skv("lay_gancho", "bonus")
 		elif kind == "floater":
 			# bombita: más difícil que una bandeja, cae con la distancia; la habilidad suma
 			base = 0.42 + 0.3 * p.a("finish") - 0.05 * maxf(0.0, d - 2.4) + p.skv("lay_bombita", "bonus")
@@ -712,7 +716,7 @@ func release_layup(p) -> void:
 	var kind := "hook" if p.st.get("hook", false) else ("floater" if str(p.st.get("an", "")) == "floater" else "layup")
 	var info := shot_chance(p, 0.0, 0.0, kind)
 	info["kind"] = kind
-	info["move"] = str(p.st.get("an", kind))
+	info["move"] = "hook_run" if p.st.get("run_hook", false) else str(p.st.get("an", kind))
 	var make: bool = rng.f() < float(info["p"]) and p != drill_miss
 	var from: Vector3 = p.flat_pos() + p.forward() * 0.3 + Vector3.UP * (p.H * 1.28 + p.air)
 	_launch(p, from, make, info, 1.35 if kind == "floater" else 0.45)
@@ -753,14 +757,14 @@ func dunk_slam(p) -> void:
 			var chance : float = 0.15 + 0.4 * d.a("block") - 0.25 * p.a("strength") - 0.15 * p.a("dunk")
 			if p.sk("pf_potente") > 0:
 				chance *= p.skv("pf_potente", "block_mult")
-			if str(p.st.get("an", "")) == "dunk_tomahawk":
+			if str(p.st.get("an", "")) in ["dunk_tomahawk", "alley_tomahawk"]:
 				chance *= p.skv("dk_tomahawk", "block_mult")
 			if rng.f() < chance:
 				_blocked(d, p)
 				p.st["blocked"] = true
 				return
 	var rim := Court.rim()
-	var alley: bool = str(p.st.get("an", "")) == "alley"
+	var alley: bool = str(p.st.get("an", "")).begins_with("alley")
 	var shot := {"shooter": p, "team": p.team, "points": 2, "cleared": not rules.need_clear, "make_planned": true,
 		"info": {"timing": "alley" if alley else "dunk"}, "t": sim_time, "dunk": true, "alley": alley}
 	p.stats["fga"] += 1
@@ -780,15 +784,18 @@ func dunk_slam(p) -> void:
 			_log("power_dunk", {"p": p.name})
 	last_shot = shot
 	if not headless:
-		Sfx.play("slam", 0.0)
+		var big: bool = str(p.st.get("an", "")) in ["dunk_windmill", "dunk_tomahawk", "alley_windmill", "alley_tomahawk"]
+		Sfx.play("slam_big" if big else "slam", 0.0)
+		if big or alley:
+			Sfx.play("crowd_ooh", -8.0)
 		cam.shake(0.35)
 		p.visual.flash_t = 0.25
 	var dk := str(p.st.get("an", "dunk"))
-	if dk == "dunk_windmill":
+	if dk == "dunk_windmill" or dk == "alley_windmill":
 		for m in teams[p.team]:
 			m.energy = minf(1.0, m.energy + p.skv("dk_molino", "energy"))
 		_toast("¡MOLINO!", Color("#ffb21a"))
-	elif dk == "dunk_tomahawk":
+	elif dk == "dunk_tomahawk" or dk == "alley_tomahawk":
 		_toast("¡HACHAZO!", Color("#ff6a1a"))
 	_log("dunk", {"p": p.name, "alley": alley, "move": dk})
 
@@ -860,11 +867,10 @@ func alley_ok(p, target) -> bool:
 	return target.cutting_t > 0.0 and (run >= float(g["min_run"]) or target.cut_t > 0.0)
 
 ## Punto donde el receptor tendrá las manos en el fotograma «catch» de la animación «alley».
-func alley_catch_point(target) -> Vector3:
+func alley_catch_point(target, an := "alley") -> Vector3:
 	var r: Vector3 = Court.rim() - target.position
 	r.y = 0
 	var dir := r.normalized()
-	var an := "alley"
 	var u: float = (Db.ev(an, "catch") - Db.ev(an, "takeoff")) / maxf(Db.ev(an, "slam") - Db.ev(an, "takeoff"), 0.01)
 	var air: float = target.dunk_height() * (1.0 - (1.0 - u) * (1.0 - u))
 	var at: Vector3 = Court.rim() - dir * 0.95
@@ -888,9 +894,13 @@ func alley_pressure(p, at: Vector3, T := 0.8) -> float:
 func _launch_alley(p, target) -> void:
 	var g: Dictionary = Db.rules["alley"]
 	var from: Vector3 = p.flat_pos() + p.forward() * 0.4 + Vector3.UP * (p.H * 0.85)
-	var at := alley_catch_point(target)
+	# (v0.10) el tipo de alley-oop se decide con la presión sobre el punto de recepción
+	var at0 := alley_catch_point(target)
+	var T0 := clampf(Vector2(at0.x - from.x, at0.z - from.z).length() / float(g["speed"]), float(g["t_min"]), float(g["t_max"]))
+	var an: String = target.pick_alley(alley_pressure(p, at0, T0))
+	var at := alley_catch_point(target, an)
 	var dist := Vector2(at.x - from.x, at.z - from.z).length()
-	var ev_c := Db.ev("alley", "catch")
+	var ev_c := Db.ev(an, "catch")
 	var T := clampf(dist / float(g["speed"]), maxf(float(g["t_min"]), ev_c), float(g["t_max"]))
 	var press := alley_pressure(p, at, T)
 	var fumble_p: float = clampf(float(g["fumble_base"]) - float(g["k_pass"]) * p.a("passing") - float(g["k_dunk"]) * target.a("dunk")
@@ -904,8 +914,8 @@ func _launch_alley(p, target) -> void:
 	ball.launch_pass(from, to, target, T, 1.1 + dist * 0.06, p)
 	ball.pass_info["alley"] = true
 	ball.pass_info["fumble"] = fumble
-	target.begin_alley(sim_time + T - ev_c)
-	_log("alley_pass", {"p": p.name, "to": target.name, "T": snappedf(T, 0.01), "fumble_p": snappedf(fumble_p, 0.01),
+	target.begin_alley(sim_time + T - ev_c, an)
+	_log("alley_pass", {"p": p.name, "to": target.name, "T": snappedf(T, 0.01), "fumble_p": snappedf(fumble_p, 0.01), "move": an,
 		"press": snappedf(press, 0.01), "fumble": fumble})
 	if not headless:
 		Sfx.play("whoosh", -10.0, 0.9)
@@ -933,6 +943,10 @@ func release_pass(p, target) -> void:
 		return
 	var pan := str(p.st.get("an", "pass")) if p.state == Player.PASS else "pass"
 	var from: Vector3 = p.flat_pos() + p.forward() * 0.4 + Vector3.UP * (p.H * (0.5 if pan == "pass_bounce" else 0.7))
+	if pan == "pass_behind":
+		# sale por detrás de la cadera, hacia el lado del compañero
+		var tdir: Vector3 = (target.flat_pos() - p.flat_pos()).normalized()
+		from = p.flat_pos() - p.forward() * 0.25 + tdir * 0.3 + Vector3.UP * (p.H * 0.52)
 	var dist: float = p.dist_to(target)
 	var speed: float = lerpf(10.5, 15.0, p.a("passing")) * p.pv("pass_speed")
 	var T := clampf(dist / speed, 0.18, 1.1)
@@ -963,6 +977,8 @@ func release_pass(p, target) -> void:
 				chance *= 0.75
 			if pan == "pass_nolook":
 				chance *= p.skv("pa_ciego", "chance_mult")
+			elif pan == "pass_behind":
+				chance *= p.skv("pa_espalda", "chance_mult")
 			if rng.f() < chance:
 				interceptor = d
 				if d.sk("pg_lectura") > 0:
@@ -978,6 +994,8 @@ func release_pass(p, target) -> void:
 		ball.pass_info["bounce"] = true
 	if not headless:
 		Sfx.play("whoosh", -12.0, 1.2)
+		if pan in ["pass_behind", "pass_nolook"]:
+			Sfx.play("pass_snap", -6.0)
 	_log("pass", {"p": p.name, "to": target.name, "intercept": interceptor != null, "move": pan})
 
 func _on_pass_arrived(target) -> void:
@@ -1188,7 +1206,7 @@ func try_block(b) -> bool:
 				chance2 *= h.skv("lay_euro", "block_mult")
 			if h.state == Player.LAYUP and str(h.st.get("an", "")) == "floater":
 				chance2 *= 0.5    # bombita: sale antes y más alta
-			if h.state == Player.DUNK and str(h.st.get("an", "")) == "dunk_tomahawk":
+			if h.state == Player.DUNK and str(h.st.get("an", "")) in ["dunk_tomahawk", "alley_tomahawk"]:
 				chance2 *= h.skv("dk_tomahawk", "block_mult")
 			if b.sk("c_tapon") > 0:
 				chance2 *= b.skv("c_tapon", "chance_mult")

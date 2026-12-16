@@ -149,4 +149,8 @@ La persona pidió que el menú, los regates y todo lo demás sean iguales a Dunk
 | Paso europeo, bombita, fade | No verificado | P | ✅ | Habilidades propias con efecto medido (`tests_v09.gd`) |
 | Pase picado y sin mirar | No verificado | P | ✅ | Picado: bota de verdad a medio camino; sin mirar: menos intercepción |
 | Ranuras de habilidad | No encontrado | ? | 3 (antes 2) | Decisión propia |
+| Alley-oop por tipo | No verificado | P | ✅ v0.10 (dos manos, una mano, molino, hachazo) | Decisión propia; medido en `tests_v10.gd` |
+| Pase por la espalda, gancho en carrera | No verificado | P | ✅ v0.10 | Habilidades propias con efecto medido |
+| Entrenamiento de cada movimiento | No verificado | P | ✅ v0.10 (MOVIMIENTOS) | Ejercicio propio con explicación de fallos |
+| Sonidos de los movimientos | No verificado | P | 🟨 v0.10 | Sintetizados y propios; sin escuchar en este entorno |
 

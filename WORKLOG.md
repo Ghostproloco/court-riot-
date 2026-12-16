@@ -2,6 +2,49 @@
 
 Qué se hizo, cómo se comprobó y qué no se comprobó. Lo más reciente arriba.
 
+## 2026-12-16 · v0.10 · Alley-oop por tipo, pase por la espalda, gancho en carrera, ejercicio MOVIMIENTOS y sonidos
+
+Petición de la persona: «Sigue» (tras la v0.9). Se siguió con lo que faltaba de la Entrega 3 del ROADMAP: mates
+de alley-oop por tipo, pase por la espalda, gancho en carrera, ejercicios de entrenamiento de los movimientos
+nuevos y sonidos propios.
+
+### Hecho
+- `blender/anims.py` → `v10()`: `alley_one`, `alley_windmill`, `alley_tomahawk` (despegue 9 y recepción 15, igual
+  que `alley`) y `pass_behind`. Los 5 personajes regenerados: 54 animaciones cada uno.
+- `player.gd`: `pick_alley(press)`, `begin_alley(jump_at, an)`; pase por la espalda (`behind_pass_ok`, no frena,
+  sin girarse hacia el compañero); gancho en carrera en `_start_layup` (`run_hook`).
+- `match.gd`: el tipo de alley-oop se elige al lanzar el pase con la presión sobre el punto de recepción y el punto
+  de recepción se calcula con la animación elegida; tapón ×hachazo, aviso y energía del molino también en el
+  alley-oop; salida e intercepción del pase por la espalda; presión y acierto del gancho en carrera.
+- `skills.json`: `pa_espalda` y `lay_gancho` (33 habilidades); el pívot de la IA lleva `lay_gancho`.
+- `drill.gd` + `drills.json`: ejercicio `movimientos` (5 pasos según el personaje, con explicación de cada fallo).
+- `tools/gen_sfx.py`: `slam_big`, `crowd_ooh`, `skill_on`, `pass_snap`, `spin_whoosh` (los sonidos anteriores
+  salen idénticos, comprobado con md5). Enganchados en el mate, el pase, la activación y el molino.
+- Menú: 4 novedades v0.10, la lista de novedades se acorta para que quepa; etiqueta «v0.10 · prototipo».
+- `tools/shots_v10.tscn`: capturas y vídeo; `tools/shots_v08.tscn` admite `--pages=news,train`.
+
+### Comprobado
+- `tests.tscn --sims=6`: **413 bien, 0 fallos** (34 nuevas en `tests_v10.gd`):
+  - los 4 tipos de alley-oop salen 8 de 8 en su situación, se cogen arriba, se machacan y anotan 8 de 8, y el balón
+    llega a las manos en el fotograma de recepción (desfase máximo 0,017 s);
+  - con un defensor en el punto de recepción no sale el molino;
+  - pase por la espalda: no frena (3,4 m/s frente a 1,6), el compañero lo recibe, no sale con el compañero delante,
+    intercepciones 12 de 120 frente a 17 (al principio la ventaja era casi nula, 12 frente a 13 de 80, y se subió el
+    efecto de ×0,75 a ×0,6);
+  - gancho en carrera: presión 0,19 frente a 0,39 de la bandeja;
+  - el ejercicio MOVIMIENTOS se completa jugándolo con el mando virtual con KAI (europeo, bombita, fade, picado,
+    espalda) y con GHOST (molino, hachazo, fade, picado, espalda); un fallo se explica con la distancia del defensor.
+- `check.tscn`: 0 errores. `ball_track`: 85 de 86 (el caso ya conocido).
+- Capturas y vídeo (render por software, 1280×592): `docs/media/v0.10/`. En la primera tanda la cámara miraba
+  demasiado bajo y el balón quedaba fuera de la imagen en los alley-oop; se subió la cámara y se repitió. También
+  se abrió el brazo libre del alley a una mano (parecía de dos manos).
+- Novedades y ENTRENAMIENTO (1557×720): `v10_menu_news.jpg`, `v10_menu_train.jpg`.
+
+### No comprobado
+- Nada en un iPhone. Los sonidos no se han escuchado: se generaron y se comprobaron sus números (duración, pico,
+  sin valores rotos), pero en este entorno no hay salida de audio.
+- El ejercicio MOVIMIENTOS con el dedo en una pantalla real (solo con el mando virtual de las pruebas).
+
 ## 2026-12-16 · v0.9 · Mates, bandejas, pases y 31 habilidades (Entrega 3, primera parte)
 
 Petición de la persona: «Sigue». Se siguió con la Entrega 3 del ROADMAP (tiros, mates, pases y habilidades,

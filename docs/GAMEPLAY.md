@@ -439,3 +439,18 @@ ejercicios la IA no roba.
   si falta energía, el coste y lo que quedaba.
 - **ENLACES:** hesitación → salida, crossover → penetración, entre piernas → paso atrás, giro → bandeja,
   retroceso → pase y regate → parada y tiro.
+
+### Ampliación v0.10: alley-oop por tipo, pase por la espalda, gancho en carrera
+
+- **Alley-oop:** el tipo se decide al lanzar el pase. Molino (habilidad) si la presión sobre el punto de recepción es
+  < 0,35; hachazo con la habilidad; a una mano si el receptor entra desde el ala (> 35° del eje del aro) con presión
+  < 0,25; si no, a dos manos. Todos atrapan en el mismo fotograma (0,5 s tras el despegue), así que el pase es el mismo.
+  El molino del alley también da energía al equipo y el hachazo también reduce el tapón.
+
+| Habilidad nueva | Tipo | Animación | Efecto a nivel 1 (mejora por nivel) |
+|---|---|---|---|
+| Pase por la espalda | se activa sola (recarga 1,5 s) | pase por la espalda | PASAR corriendo (> 2,2 m/s) a un compañero a > 70° de tu dirección: conservas el 85 % de la velocidad (+5), intercepción ×0,6 (−0,1) |
+| Gancho en carrera | se activa sola (recarga 2 s) | gancho | bandeja con un rival a < 1,6 m (sin europeo): gancho desde 1,7 m del aro, presión ×0,8 (−0,07), +4 % (+2) |
+
+- **Ejercicio MOVIMIENTOS:** quien machaca practica molino y hachazo; quien no, paso europeo y bombita; todos, fade,
+  pase picado y pase por la espalda. El ejercicio presta la habilidad del paso.

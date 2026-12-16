@@ -575,7 +575,19 @@ func _start_layup(hook := false, an := "") -> void:
 			st["euro_side"] = side * sgn
 			use_skill("lay_euro")
 			_res("paso europeo")
-	if hook:
+	# (v0.10) gancho en carrera: con un rival pegado (y sin europeo), la bandeja se convierte en gancho
+	# lanzado desde algo más lejos, con el cuerpo entre el balón y el defensor
+	if not hook and str(st.get("an", "")) != "euro" and skill_ready("lay_gancho") and game.nearest_rival_dist(self) < 1.6 \
+			and to_rim.length() > 2.0:
+		hook = true
+		st["hook"] = true
+		st["run_hook"] = true
+		var g_hook: Vector3 = Court.rim() - to_rim.normalized() * 1.7
+		g_hook.y = 0.0
+		st["goal"] = g_hook
+		use_skill("lay_gancho")
+		_res("gancho en carrera")
+	elif hook:
 		# gancho: medio paso hacia el aro, sin carrera
 		st["goal"] = flat_pos() + to_rim.normalized() * minf(0.6, maxf(0.0, to_rim.length() - 1.0))
 	# bandeja a contramano: con un defensor cerca, protege el balón con el cuerpo
@@ -623,6 +635,7 @@ func _start_dunk() -> void:
 	var dir := to_rim.normalized()
 	_set_state(DUNK, {"from": flat_pos(), "dir": dir, "slammed": false, "blocked": false, "an": pick_dunk()})
 	game.on_shot_start(self)
+	_spin_sfx()
 
 ## (v0.9) Qué mate sale: molino si estás solo (habilidad), hachazo con la habilidad, a una mano lanzado en
 ## carrera, y si no el de dos manos.
@@ -638,16 +651,36 @@ func pick_dunk() -> String:
 		return "dunk_one"
 	return "dunk"
 
+## (v0.10) soplido del brazo en el molino
+func _spin_sfx() -> void:
+	if game != null and not game.headless and str(st.get("an", "")) in ["dunk_windmill", "alley_windmill"]:
+		Sfx.play("spin_whoosh", -6.0)
+
 ## Altura del salto necesaria para que el balón quede sobre el aro en el fotograma del mate.
 func dunk_height() -> float:
 	return maxf(0.6, Court.rim().y + 0.22 - H * (2.02 / 1.85))
 
 ## Alley-oop (v0.7): corre hacia el aro sin balón; al llegar la hora salta (animación «alley») para que
 ## el pase le llegue a las manos en el fotograma de recepción («catch») y machaca en el del mate.
-func begin_alley(jump_at: float) -> void:
+func begin_alley(jump_at: float, an := "alley") -> void:
 	var to_rim := Court.rim() - position
 	to_rim.y = 0
-	_set_state(ALLEY_RUN, {"jump_at": jump_at, "dir": to_rim.normalized()})
+	_set_state(ALLEY_RUN, {"jump_at": jump_at, "dir": to_rim.normalized(), "an": an})
+
+## (v0.10) Qué alley-oop sale (se decide al lanzar el pase, con la presión sobre el punto de recepción):
+## molino si nadie llega (habilidad), hachazo con la habilidad, a una mano si entra desde el ala (más de
+## 35° respecto al eje del aro) sin presión, y si no (de frente o con un defensor cerca) el de dos manos.
+func pick_alley(press: float) -> String:
+	if skill_ready("dk_molino") and press < 0.35:
+		use_skill("dk_molino")
+		return "alley_windmill"
+	if sk("dk_tomahawk") > 0:
+		use_skill("dk_tomahawk")
+		return "alley_tomahawk"
+	var r := position - Court.rim()
+	if press < 0.25 and absf(rad_to_deg(atan2(r.x, r.z))) > 35.0:
+		return "alley_one"
+	return "alley"
 
 func _alley_run(dt: float) -> void:
 	var dir: Vector3 = st["dir"]
@@ -659,7 +692,8 @@ func _alley_run(dt: float) -> void:
 	position += vel * dt
 	face_rim(dt, 14.0)
 	if game.sim_time >= float(st["jump_at"]):
-		_set_state(DUNK, {"from": flat_pos(), "dir": dir, "slammed": false, "blocked": false, "an": "alley"})
+		_set_state(DUNK, {"from": flat_pos(), "dir": dir, "slammed": false, "blocked": false, "an": str(st.get("an", "alley"))})
+		_spin_sfx()
 	elif t > 2.5:
 		_set_state(FREE)
 
@@ -714,12 +748,31 @@ func begin_pass(target) -> void:
 	elif skill_ready("pa_picado") and game.lane_rival_dist(self, target) < 1.2:
 		st["an"] = "pass_bounce"
 		use_skill("pa_picado")
+	elif skill_ready("pa_espalda") and behind_pass_ok(target):
+		# (v0.10) por la espalda: en carrera hacia un compañero que queda a un lado o detrás; no frena
+		st["an"] = "pass_behind"
+		vel = vel / 0.4 * p_espalda_keep()
+		use_skill("pa_espalda")
+
+## (v0.10) Pase por la espalda: vas corriendo (≥ 2,2 m/s) y el compañero queda a más de 70° de tu dirección.
+func behind_pass_ok(target) -> bool:
+	var v := Vector2(vel.x, vel.z) / 0.4
+	if v.length() < 2.2:
+		return false
+	var to := Vector2(target.position.x - position.x, target.position.z - position.z)
+	return to.length() > 1.0 and absf(rad_to_deg(v.angle_to(to))) > 70.0
+
+func p_espalda_keep() -> float:
+	return skv("pa_espalda", "keep_speed")
 
 func _pass(dt: float) -> void:
 	var tg = st["target"]
-	if tg != null:
+	if tg != null and str(st.get("an", "")) != "pass_behind":
 		_face(tg.position - position, dt, 18.0)
-	_move(dt, _max_speed() * 0.3, 12.0)
+	if str(st.get("an", "")) == "pass_behind":
+		position += vel * dt        # sigue corriendo: no se gira hacia el compañero
+	else:
+		_move(dt, _max_speed() * 0.3, 12.0)
 	if not st["released"] and t >= Db.ev(str(st.get("an", "pass")), "release"):
 		st["released"] = true
 		game.release_pass(self, tg)
@@ -1147,6 +1200,8 @@ func activate_skill() -> bool:
 		active_left[id] = skv(id, "duration")
 	use_skill(id)
 	_res(str(Db.skills[id]["name"]).to_lower())
+	if game != null and not game.headless:
+		Sfx.play("skill_on", -4.0 if human else -10.0)
 	return true
 
 ## La IA usa su habilidad activa cuando le conviene.

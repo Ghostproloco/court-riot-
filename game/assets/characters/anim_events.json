@@ -13,6 +13,45 @@
     "loop": false,
     "two_hand_until": "slam"
    },
+   "alley_one": {
+    "events": {
+     "catch": 0.5,
+     "land": 1.2,
+     "release_rim": 1.0333333333333334,
+     "slam": 0.7333333333333333,
+     "takeoff": 0.3
+    },
+    "hand": "R",
+    "length": 1.3333333333333333,
+    "loop": false,
+    "two_hand_until": "takeoff"
+   },
+   "alley_tomahawk": {
+    "events": {
+     "catch": 0.5,
+     "land": 1.3,
+     "release_rim": 1.1333333333333333,
+     "slam": 0.8333333333333334,
+     "takeoff": 0.3
+    },
+    "hand": "R",
+    "length": 1.4666666666666666,
+    "loop": false,
+    "two_hand_until": "catch"
+   },
+   "alley_windmill": {
+    "events": {
+     "catch": 0.5,
+     "land": 1.4,
+     "release_rim": 1.2666666666666666,
+     "slam": 1.0,
+     "takeoff": 0.3
+    },
+    "hand": "R",
+    "length": 1.5333333333333334,
+    "loop": false,
+    "two_hand_until": "catch"
+   },
    "behind": {
     "ball": [
      {
@@ -418,6 +457,14 @@
     "loop": false,
     "two_hand_until": "release"
    },
+   "pass_behind": {
+    "events": {
+     "release": 0.2
+    },
+    "hand": "R",
+    "length": 0.4666666666666667,
+    "loop": false
+   },
    "pass_bounce": {
     "events": {
      "release": 0.2
@@ -674,6 +721,45 @@
     "length": 1.3333333333333333,
     "loop": false,
     "two_hand_until": "slam"
+   },
+   "alley_one": {
+    "events": {
+     "catch": 0.5,
+     "land": 1.2,
+     "release_rim": 1.0333333333333334,
+     "slam": 0.7333333333333333,
+     "takeoff": 0.3
+    },
+    "hand": "R",
+    "length": 1.3333333333333333,
+    "loop": false,
+    "two_hand_until": "takeoff"
+   },
+   "alley_tomahawk": {
+    "events": {
+     "catch": 0.5,
+     "land": 1.3,
+     "release_rim": 1.1333333333333333,
+     "slam": 0.8333333333333334,
+     "takeoff": 0.3
+    },
+    "hand": "R",
+    "length": 1.4666666666666666,
+    "loop": false,
+    "two_hand_until": "catch"
+   },
+   "alley_windmill": {
+    "events": {
+     "catch": 0.5,
+     "land": 1.4,
+     "release_rim": 1.2666666666666666,
+     "slam": 1.0,
+     "takeoff": 0.3
+    },
+    "hand": "R",
+    "length": 1.5333333333333334,
+    "loop": false,
+    "two_hand_until": "catch"
    },
    "behind": {
     "ball": [
@@ -1080,6 +1166,14 @@
     "loop": false,
     "two_hand_until": "release"
    },
+   "pass_behind": {
+    "events": {
+     "release": 0.2
+    },
+    "hand": "R",
+    "length": 0.4666666666666667,
+    "loop": false
+   },
    "pass_bounce": {
     "events": {
      "release": 0.2
@@ -1336,6 +1430,45 @@
     "length": 1.3333333333333333,
     "loop": false,
     "two_hand_until": "slam"
+   },
+   "alley_one": {
+    "events": {
+     "catch": 0.5,
+     "land": 1.2,
+     "release_rim": 1.0333333333333334,
+     "slam": 0.7333333333333333,
+     "takeoff": 0.3
+    },
+    "hand": "R",
+    "length": 1.3333333333333333,
+    "loop": false,
+    "two_hand_until": "takeoff"
+   },
+   "alley_tomahawk": {
+    "events": {
+     "catch": 0.5,
+     "land": 1.3,
+     "release_rim": 1.1333333333333333,
+     "slam": 0.8333333333333334,
+     "takeoff": 0.3
+    },
+    "hand": "R",
+    "length": 1.4666666666666666,
+    "loop": false,
+    "two_hand_until": "catch"
+   },
+   "alley_windmill": {
+    "events": {
+     "catch": 0.5,
+     "land": 1.4,
+     "release_rim": 1.2666666666666666,
+     "slam": 1.0,
+     "takeoff": 0.3
+    },
+    "hand": "R",
+    "length": 1.5333333333333334,
+    "loop": false,
+    "two_hand_until": "catch"
    },
    "behind": {
     "ball": [
@@ -1742,6 +1875,14 @@
     "loop": false,
     "two_hand_until": "release"
    },
+   "pass_behind": {
+    "events": {
+     "release": 0.2
+    },
+    "hand": "R",
+    "length": 0.4666666666666667,
+    "loop": false
+   },
    "pass_bounce": {
     "events": {
      "release": 0.2
@@ -1998,6 +2139,45 @@
     "length": 1.3333333333333333,
     "loop": false,
     "two_hand_until": "slam"
+   },
+   "alley_one": {
+    "events": {
+     "catch": 0.5,
+     "land": 1.2,
+     "release_rim": 1.0333333333333334,
+     "slam": 0.7333333333333333,
+     "takeoff": 0.3
+    },
+    "hand": "R",
+    "length": 1.3333333333333333,
+    "loop": false,
+    "two_hand_until": "takeoff"
+   },
+   "alley_tomahawk": {
+    "events": {
+     "catch": 0.5,
+     "land": 1.3,
+     "release_rim": 1.1333333333333333,
+     "slam": 0.8333333333333334,
+     "takeoff": 0.3
+    },
+    "hand": "R",
+    "length": 1.4666666666666666,
+    "loop": false,
+    "two_hand_until": "catch"
+   },
+   "alley_windmill": {
+    "events": {
+     "catch": 0.5,
+     "land": 1.4,
+     "release_rim": 1.2666666666666666,
+     "slam": 1.0,
+     "takeoff": 0.3
+    },
+    "hand": "R",
+    "length": 1.5333333333333334,
+    "loop": false,
+    "two_hand_until": "catch"
    },
    "behind": {
     "ball": [
@@ -2404,6 +2584,14 @@
     "loop": false,
     "two_hand_until": "release"
    },
+   "pass_behind": {
+    "events": {
+     "release": 0.2
+    },
+    "hand": "R",
+    "length": 0.4666666666666667,
+    "loop": false
+   },
    "pass_bounce": {
     "events": {
      "release": 0.2
@@ -2660,6 +2848,45 @@
     "length": 1.3333333333333333,
     "loop": false,
     "two_hand_until": "slam"
+   },
+   "alley_one": {
+    "events": {
+     "catch": 0.5,
+     "land": 1.2,
+     "release_rim": 1.0333333333333334,
+     "slam": 0.7333333333333333,
+     "takeoff": 0.3
+    },
+    "hand": "R",
+    "length": 1.3333333333333333,
+    "loop": false,
+    "two_hand_until": "takeoff"
+   },
+   "alley_tomahawk": {
+    "events": {
+     "catch": 0.5,
+     "land": 1.3,
+     "release_rim": 1.1333333333333333,
+     "slam": 0.8333333333333334,
+     "takeoff": 0.3
+    },
+    "hand": "R",
+    "length": 1.4666666666666666,
+    "loop": false,
+    "two_hand_until": "catch"
+   },
+   "alley_windmill": {
+    "events": {
+     "catch": 0.5,
+     "land": 1.4,
+     "release_rim": 1.2666666666666666,
+     "slam": 1.0,
+     "takeoff": 0.3
+    },
+    "hand": "R",
+    "length": 1.5333333333333334,
+    "loop": false,
+    "two_hand_until": "catch"
    },
    "behind": {
     "ball": [
@@ -3065,6 +3292,14 @@
     "length": 0.4666666666666667,
     "loop": false,
     "two_hand_until": "release"
+   },
+   "pass_behind": {
+    "events": {
+     "release": 0.2
+    },
+    "hand": "R",
+    "length": 0.4666666666666667,
+    "loop": false
    },
    "pass_bounce": {
     "events": {
