@@ -8,6 +8,7 @@ const TEAM_COLORS := [
 	[Color("#f2ede4"), Color("#16c6d8")],   # BLOCK 7 (blanco cálido y cian)
 ]
 const ACTIONS := ["shoot", "layup", "dunk", "pass", "catch", "steal", "block", "rebound", "crossover", "celebrate", "hook", "spin",
+	"dunk_one", "dunk_tomahawk", "dunk_windmill", "euro", "floater", "fadeaway", "pass_bounce", "pass_nolook", "cel_sky", "cel_cool",
 	"legs", "behind", "hesi", "retreat", "stumble"]
 
 const CHAR_LAYER := 2              # capa de render de los jugadores (luz de jugadores en court_world.gd)
@@ -220,8 +221,11 @@ func update(dt: float) -> void:
 		model.rotation.y = (-TAU if right_turn else TAU) * u_s
 	else:
 		var n: String = p.state
-		if n == "dunk" and str(p.st.get("an", "")) == "alley":
-			n = "alley"
+		# (v0.9) variantes: mate (una mano, hachazo, molino, alley), bandeja (europeo, bombita), tiro (fade),
+		# pase (picado, sin mirar) y celebración estética
+		var an_v := str(p.st.get("an", ""))
+		if an_v != "" and n in ["dunk", "layup", "shoot", "pass", "celebrate"] and Db.anims.get(model_id, {}).get("anims", {}).has(an_v):
+			n = an_v
 		if n == "crossover" and p.st.get("from", "R") == "L":
 			n = "crossover_L"
 		if n == "layup" and p.st.get("hook", false):
@@ -231,7 +235,7 @@ func update(dt: float) -> void:
 			model.rotation.y = -PI * 0.5 * k
 		play(n, 0.08)
 		var want: float = p.t
-		if n == "shoot":
+		if n == "shoot" or n == "fadeaway":
 			var rel := Db.ev("shoot", "release")
 			want = (p.t - float(p.st["delay"])) if p.st["released"] else minf(p.t, rel - 0.02)
 		if absf(ap.current_animation_position - want) > 0.03:

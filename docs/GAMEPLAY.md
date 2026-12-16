@@ -170,6 +170,41 @@ Página **HABILIDADES** del menú: lista (desbloqueadas, bloqueadas con precio, 
 detalle con números del nivel actual y del siguiente, EQUIPAR / QUITAR / COMPRAR / MEJORAR y vista previa
 animada con tu personaje al fondo.
 
+### Ampliación v0.9: 31 habilidades en cuatro tipos
+
+- **Ranuras: 3** (antes 2). Tipos: ◎ **se activa sola** (contextual, 15) · ○ **pasiva** (11) · ✸ **activa** (3):
+  la lanzas con el botón morado junto a PASAR (o la tecla Q) y tiene recarga · ▣ **estética** (2): solo cambia la
+  celebración; no ocupa ranura ni da ventaja.
+- **IA:** además de las gratuitas, cada posición lleva una de firma (`ai_extra` en `skills.json`): base → pase sin
+  mirar, escolta → fade, alero → paso europeo, ala-pívot y pívot → hachazo. Las activas las lanza cuando le
+  convienen (racha con el balón cerca del aro, muro defendiendo al que tiene el balón, segundo aire sin energía).
+
+| Habilidad nueva | Tipo | Animación | Efecto a nivel 1 (mejora por nivel) |
+|---|---|---|---|
+| Molino | se activa sola | molino | mate sin rivales a < 2,5 m: +15 % de energía (+5) para todo tu equipo |
+| Hachazo | se activa sola | hachazo | +0,3 m de rango de mate (+0,1), tapón ×0,7 (−0,1) |
+| Paso europeo | se activa sola | europeo | bandeja con defensor delante a < 2,2 m: zigzag, presión ×0,55 (−0,07), tapón ×0,6 (−0,1); recarga 3 s |
+| Bombita | se activa sola | bombita | TIRAR penetrando a 2,4–4,8 m con defensor a < 2 m: parábola alta, base 0,42 + 0,3·finalización (+4 %), presión ×0,6, tapón ×0,5 |
+| Fade | se activa sola | fade | tiro con defensor a < 1,5 m: te alejas 0,5 m en el aire, presión ×0,65 (−0,07), base ×0,93 (+0,02); recarga 2 s |
+| Pase picado | se activa sola | pase picado | rival a < 1,2 m de la línea: el balón bota, alcance de intercepción ×0,6 (−0,08), pase 15 % más lento |
+| Pase sin mirar | se activa sola | sin mirar | tu defensor a < 2 m: intercepción ×0,5 (−0,1); recarga 2 s |
+| Lanzador | pasiva | — | alley-oop desde +0,8 m más lejos (+0,3), fallos de recepción ×0,7 (−0,1) |
+| En racha | activa (40 s) | — | 6 s (+1): +6 % de acierto (+2), velocidad ×1,06 (+0,02) |
+| Muro | activa (40 s) | — | 6 s (+1): +15 % de presión sobre el tiro (+5), +8 % de robo (+3) |
+| Segundo aire | activa (45 s) | — | +40 % de energía al momento (+10) |
+| Pulmones | pasiva | — | recuperación de energía ×1,25 (+0,1) |
+| Francotirador | pasiva | — | triples sin defensor a < 2,5 m: +5 % (+2) |
+| Media distancia | pasiva | — | tiros de dos en suspensión: +4 % (+2) |
+| Defensa pegajosa | pasiva | — | ±0,3 m (+0,1) de margen en la distancia buena del arco de defensa |
+| Anticipación | pasiva | — | +6 % de robo (+3) |
+| Muelles | pasiva | — | +8 % de alcance en el rebote (+4) |
+| Fuerza en la zona | pasiva | — | bandeja o gancho con defensor a < 1,2 m: presión ×0,8 (−0,05) |
+| Al cielo / Con calma | estética | celebraciones | solo cambian la celebración al encestar |
+
+**Mate a una mano (sin habilidad):** si machacas lanzado (más de 4,2 m/s) sin un rival a menos de 1,6 m, el mate
+es a una mano; si no, a dos manos. El orden de elección es: molino → hachazo → una mano → dos manos.
+Pruebas con números: `tests/tests_v09.gd` (`--solo-v09 --verbose` los imprime).
+
 ## Modelo de tiro
 
 Al pulsar TIRAR empieza el salto. El momento ideal de soltar es el evento `release` de la animación

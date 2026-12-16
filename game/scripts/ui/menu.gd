@@ -109,6 +109,14 @@ func _process(dt: float) -> void:
 		cam.position = Vector3(-1.2 - 0.9, 1.25, 6.0 + 4.6)
 		cam.look_at(Vector3(-1.2 - 1.05, 1.0, 6.0), Vector3.UP)
 		return
+	if cam_mode == "chars" and dummy != null:
+		# (v0.9) PERSONAJES: de frente, cuerpo entero, entre la lista y la ficha; gira despacio
+		dummy.yaw = 0.25 + sin(show_t * 0.5) * 0.6
+		dummy.rotation.y = dummy.yaw
+		var hc2 := dummy.H * 0.52
+		cam.position = Vector3(-1.2 + 0.45, hc2 + 0.2, 6.0 + 4.4)
+		cam.look_at(Vector3(-1.2 + 0.45, hc2 - 0.05, 6.0), Vector3.UP)
+		return
 	if main_view and preview_anim == "":
 		# portada: personaje en el centro (algo a la izquierda: a la derecha van los modos), cámara casi frontal
 		var a0 := sin(show_t * 0.15) * 0.12
@@ -205,7 +213,7 @@ func go(name: String) -> void:
 	main_view = name == "main"
 	if aura != null:
 		aura.visible = main_view
-	if cam_mode == "wardrobe" and name != "wardrobe":
+	if cam_mode == "wardrobe" and name != "wardrobe" or cam_mode == "chars" and name != "chars":
 		cam_mode = ""
 		_build_showcase()
 	match name:
@@ -228,6 +236,9 @@ func _app():
 # ------------------------------------------------------------------ páginas
 
 const NEWS_V08 := [
+	"v0.9 · Mates nuevos: a una mano en carrera, HACHAZO y MOLINO. Paso europeo, bombita, fade, pase picado y pase sin mirar.",
+	"v0.9 · 31 habilidades: se activan solas, pasivas, ACTIVAS (botón morado o tecla Q) y estéticas (celebraciones). 3 ranuras.",
+	"v0.9 · Pantalla de PERSONAJES nueva: lista con caras, el personaje en grande y su ficha.",
 	"v0.8 · Personajes con estilo anime: caras, ojos y pelo nuevos (bases libres CC0 de VRoid) con nuestro esqueleto y animaciones.",
 	"v0.8 · Sombreado en dos tonos y contorno, como un dibujo. Se quita el contorno con la calidad BAJA.",
 	"v0.8 · Portada nueva: tu personaje en el centro, modos a la derecha y accesos abajo.",
@@ -490,7 +501,7 @@ func _page_main() -> void:
 	pl.size = Vector2(500, 30)
 	pl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	p.add_child(pl)
-	var ver := _label("v0.8 · prototipo", 15, Color(WHITE, 0.5), f_semi)
+	var ver := _label("v0.9 · prototipo", 15, Color(WHITE, 0.5), f_semi)
 	ver.position = Vector2(W - 150, H - 26)
 	p.add_child(ver)
 
@@ -594,65 +605,74 @@ func _tint(b: Button, on: bool) -> void:
 			sb.bg_color = sb.bg_color.lightened(0.1)
 		b.add_theme_stylebox_override(st, sb)
 
+var chars_view := ""        # (v0.9) personaje que se mira en PERSONAJES (no tiene por qué ser el elegido)
+
+## (v0.9) PERSONAJES: lista con caras a la izquierda, el personaje en grande en el centro (gira despacio)
+## y su ficha a la derecha. Antes las fichas en fila tapaban el modelo.
 func _page_chars() -> void:
+	if chars_view == "" or not Db.chars.has(chars_view):
+		chars_view = Save.data["selected"]
+	var cid := chars_view
 	var p := _new_page()
 	_header(p, "PERSONAJES")
-	var sc := ScrollContainer.new()
-	sc.position = Vector2(48, 116)
-	sc.set_anchors_preset(Control.PRESET_FULL_RECT)
-	sc.offset_left = 48
-	sc.offset_top = 116
-	sc.offset_right = -48
-	sc.offset_bottom = -20
-	sc.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	p.add_child(sc)
-	var hb := HBoxContainer.new()
-	hb.add_theme_constant_override("separation", 14)
-	sc.add_child(hb)
-	for cid in Db.char_ids():
-		hb.add_child(_char_card(cid))
-
-func _char_card(cid: String) -> Control:
-	var c: Dictionary = Db.chars[cid]
-	var ready: bool = c["ready"]
+	cam_mode = "chars"
+	_build_showcase(cid)
+	# lista (izquierda)
+	var ids: Array = Db.char_ids()
+	for i in ids.size():
+		var id: String = ids[i]
+		var c: Dictionary = Db.chars[id]
+		var b := _ink(p, Rect2(40 + (i % 2) * 8, 112 + i * 92, 300, 80), "%s  #%s" % [c["name"], c["number"]],
+			func(): chars_view = id; go("chars"), ORANGE, 30)
+		if not c["ready"]:
+			b.modulate = Color(1, 1, 1, 0.5)
+		b.subtitle = "%s%s" % [str(Db.pos_profile(id).get("name", c["role"])).to_upper(), "  ·  ELEGIDO" if Save.data["selected"] == id else ""]
+		b.sub_size = 16
+		b.fill = ORANGE if id == cid else Color("#2a2d33")
+		b.fill2 = Color("#c8420a") if id == cid else Color("#1d1f24")
+		b.text_left = 0.34
+		var face := "res://assets/ui/face_%s.png" % id
+		if ResourceLoader.exists(face):
+			b.portrait = load(face)
+			b.portrait_rect = Rect2(10, -8, 86, 88)
+	# ficha (derecha)
+	var c2: Dictionary = Db.chars[cid]
+	var ready: bool = c2["ready"]
 	var sel: bool = Save.data["selected"] == cid
-	var card := PanelContainer.new()
-	var sb := _panel_style(0.9 if ready else 0.6)
-	if sel:
-		sb.border_width_top = 4
-		sb.border_color = ORANGE
-	card.add_theme_stylebox_override("panel", sb)
-	card.custom_minimum_size = Vector2(300, 0)
+	var box := PanelContainer.new()
+	box.add_theme_stylebox_override("panel", _panel_style(0.86))
+	box.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	box.position = Vector2(-470, 104)
+	box.custom_minimum_size = Vector2(430, 0)
+	p.add_child(box)
 	var vb := VBoxContainer.new()
-	vb.add_theme_constant_override("separation", 2)
-	card.add_child(vb)
-	vb.add_child(_label("%s  #%s" % [c["name"], c["number"]], 40, ORANGE if ready else Color(WHITE, 0.5), f_big))
+	vb.add_theme_constant_override("separation", 3)
+	box.add_child(vb)
+	vb.add_child(_label("%s  #%s" % [c2["name"], c2["number"]], 44, ORANGE if ready else Color(WHITE, 0.5), f_big))
 	var pp: Dictionary = Db.pos_profile(cid)
-	vb.add_child(_label("%s · %.2f m · NV %d" % [str(pp.get("name", c["role"])).to_upper(), float(c["height"]), Save.char_level(cid)], 20, CYAN, f_semi))
+	vb.add_child(_label("%s · %.2f m · NV %d" % [str(pp.get("name", c2["role"])).to_upper(), float(c2["height"]), Save.char_level(cid)], 20, CYAN, f_semi))
 	for k in ["speed", "handling", "three", "dunk", "rebound", "block"]:
-		vb.add_child(_attr_bar(ATTR_NAMES[k], int(c["attr"][k]), ready))
-	var spec := _label(c["specialty"], 17, Color(WHITE, 0.8), f_semi)
+		vb.add_child(_attr_bar(ATTR_NAMES[k], int(c2["attr"][k]), ready))
+	var spec := _label(c2["specialty"], 17, Color(WHITE, 0.85), f_semi)
 	spec.autowrap_mode = TextServer.AUTOWRAP_WORD
-	spec.custom_minimum_size = Vector2(256, 70)
+	spec.custom_minimum_size = Vector2(400, 0)
 	vb.add_child(spec)
 	if pp.has("base_move"):
 		var bm := _label(str(pp["base_move"]), 16, CYAN, f_semi)
 		bm.autowrap_mode = TextServer.AUTOWRAP_WORD
-		bm.custom_minimum_size = Vector2(256, 60)
+		bm.custom_minimum_size = Vector2(400, 0)
 		vb.add_child(bm)
 	if not ready:
 		vb.add_child(_label("PRÓXIMAMENTE", 24, Color(WHITE, 0.55), f_big))
 	elif sel:
-		vb.add_child(_label("ELEGIDO", 26, ORANGE, f_big))
+		vb.add_child(_label("ELEGIDO", 28, ORANGE, f_big))
 	else:
-		var b := _button("ELEGIR", func():
+		var b2 := _button("ELEGIR A " + str(c2["name"]), func():
 			Save.data["selected"] = cid
 			Save.save_game()
-			_build_showcase()
-			go("chars"), ORANGE, 24, 256)
-		b.alignment = HORIZONTAL_ALIGNMENT_CENTER
-		vb.add_child(b)
-	return card
+			go("chars"), ORANGE, 26, 400)
+		b2.alignment = HORIZONTAL_ALIGNMENT_CENTER
+		vb.add_child(b2)
 
 func _page_train() -> void:
 	var p := _new_page()
@@ -794,29 +814,49 @@ func _page_skills() -> void:
 	list.add_theme_constant_override("separation", 6)
 	sc.add_child(list)
 	var ids: Array = Db.skills.keys()
+	# (v0.9) orden: de tu posición · equipadas · desbloqueadas · tipo (se activa sola, activa, pasiva, estética)
+	var kind_o := ["contextual", "activa", "pasiva", "estetica"]
 	ids.sort_custom(func(a, b):
 		var ca: bool = pos in Db.skills[a]["positions"]
 		var cb: bool = pos in Db.skills[b]["positions"]
 		if ca != cb:
 			return ca
-		return POS_ORDER.find(Db.skills[a]["positions"][0]) < POS_ORDER.find(Db.skills[b]["positions"][0]))
+		var ea: bool = a in eq
+		var eb: bool = b in eq
+		if ea != eb:
+			return ea
+		var ua: bool = Save.skill_unlocked(a)
+		var ub: bool = Save.skill_unlocked(b)
+		if ua != ub:
+			return ua
+		var ka := kind_o.find(Db.skills[a]["activation"])
+		var kb := kind_o.find(Db.skills[b]["activation"])
+		if ka != kb:
+			return ka < kb
+		return str(Db.skills[a]["name"]) < str(Db.skills[b]["name"]))
 	if skill_sel == "" or not Db.skills.has(skill_sel):
 		skill_sel = eq[0] if not eq.is_empty() else ids[0]
 	for id in ids:
 		var sk: Dictionary = Db.skills[id]
 		var compat: bool = pos in sk["positions"]
 		var lv := Save.skill_level(id)
-		var state := "EQUIPADA" if id in eq else ("BLOQUEADA · %d" % int(sk["unlock"]) if lv == 0 else "NV %d" % lv)
+		var is_cos: bool = sk["activation"] == "estetica"
+		var on_now: bool = id in eq or (is_cos and Save.cosmetic(me) == id)
+		var state := "EQUIPADA" if on_now else ("BLOQUEADA · %d" % int(sk["unlock"]) if lv == 0 else "NV %d" % lv)
 		if not compat:
 			state = "NO ES DE TU POSICIÓN"
 		var bg := ORANGE if id == skill_sel else (Color("#3a2a20") if id in eq else PANEL)
-		var b := _button("%s   ·   %s" % [str(sk["name"]).to_upper(), state], func(): skill_sel = id; go("skills"), bg, 19, 390)
+		var b := _button("%s  %s   ·   %s" % [ACT_TAG.get(sk["activation"], ""), str(sk["name"]).to_upper(), state], func(): skill_sel = id; go("skills"), bg, 19, 390)
 		b.custom_minimum_size = Vector2(390, 52)
 		if not compat or lv == 0:
 			b.modulate = Color(1, 1, 1, 0.6)
 		list.add_child(b)
 	# detalle (derecha)
 	_skill_detail(p, skill_sel, me, pos, eq, slots)
+
+const ACT_NAMES := {"contextual": "SE ACTIVA SOLA", "pasiva": "PASIVA (SIEMPRE)", "activa": "ACTIVA: BOTÓN DE HABILIDAD",
+	"estetica": "ESTÉTICA: NO OCUPA RANURA NI DA VENTAJA"}
+const ACT_TAG := {"contextual": "◎", "pasiva": "○", "activa": "✸", "estetica": "▣"}   # símbolos que tiene la fuente de respaldo
 
 func _skill_detail(p: Control, id: String, me: String, pos: String, eq: Array, slots: int) -> void:
 	var sk: Dictionary = Db.skills[id]
@@ -836,7 +876,7 @@ func _skill_detail(p: Control, id: String, me: String, pos: String, eq: Array, s
 	var posn: Array = []
 	for q in sk["positions"]:
 		posn.append(str(Db.positions[q].get("short", q)) if Db.positions.has(q) else q)
-	vb.add_child(_label(("PASIVA" if sk["activation"] == "pasiva" else "SE ACTIVA SOLA") + "  ·  " + " / ".join(posn), 18, CYAN, f_semi))
+	vb.add_child(_label(ACT_NAMES.get(sk["activation"], "SE ACTIVA SOLA") + "  ·  " + " / ".join(posn), 18, CYAN, f_semi))
 	var d := _label(str(sk["desc"]), 19, WHITE, f_semi)
 	d.autowrap_mode = TextServer.AUTOWRAP_WORD
 	d.custom_minimum_size = Vector2(470, 0)
@@ -867,6 +907,12 @@ func _skill_detail(p: Control, id: String, me: String, pos: String, eq: Array, s
 			go("skills"), ORANGE, 24, 230)
 		b.disabled = int(Save.data["coins"]) < price
 		hb.add_child(b)
+	elif sk["activation"] == "estetica":
+		# (v0.9) estética: no ocupa ranura; se elige una (o ninguna) por personaje
+		if Save.cosmetic(me) == id:
+			hb.add_child(_button("QUITAR", func(): Save.set_cosmetic(me, ""); go("skills"), PANEL, 24, 170))
+		else:
+			hb.add_child(_button("USAR", func(): Save.set_cosmetic(me, id); go("skills"), ORANGE, 24, 170))
 	else:
 		if compat:
 			if id in eq:
@@ -896,7 +942,7 @@ func _skill_detail(p: Control, id: String, me: String, pos: String, eq: Array, s
 			hb.add_child(_label("NIVEL MÁXIMO", 22, CYAN, f_big))
 	if not compat:
 		vb.add_child(_label("Tu personaje es %s: esta habilidad no se puede equipar." % str(Db.pos_profile(me).get("name", pos)), 18, ORANGE, f_semi))
-	elif eq.size() >= slots and not id in eq and lv > 0:
+	elif eq.size() >= slots and not id in eq and lv > 0 and sk["activation"] != "estetica":
 		vb.add_child(_label("Ranuras llenas: al equipar se quita %s." % Db.skills[eq[0]]["name"], 17, Color(WHITE, 0.7), f_semi))
 	vb.add_child(_label("Monedas: se ganan jugando (economía local de prueba, sin dinero real).", 16, Color(WHITE, 0.55), f_semi))
 

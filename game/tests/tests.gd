@@ -10,6 +10,8 @@ var passes := 0
 func ok(cond: bool, what: String) -> void:
 	if cond:
 		passes += 1
+		if "--verbose" in OS.get_cmdline_user_args():
+			print("  bien: ", what)
 	else:
 		fails += 1
 		print("  FALLA: ", what)
@@ -19,6 +21,11 @@ func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--sims="):
 			sims = int(a.split("=")[1])
+	if "--solo-v09" in OS.get_cmdline_user_args():
+		await _v09()
+		print("RESULTADO: %d bien, %d fallos" % [passes, fails])
+		get_tree().quit(1 if fails > 0 else 0)
+		return
 	if "--solo-v07" in OS.get_cmdline_user_args():
 		await _v07()
 		print("RESULTADO: %d bien, %d fallos" % [passes, fails])
@@ -69,8 +76,15 @@ func _ready() -> void:
 	await _v04()
 	await _v05()
 	await _v07()
+	await _v09()
 	print("RESULTADO: %d bien, %d fallos" % [passes, fails])
 	get_tree().quit(1 if fails > 0 else 0)
+
+func _v09() -> void:
+	var t9 = load("res://tests/tests_v09.gd").new()
+	add_child(t9)
+	await t9.run(self)
+	t9.queue_free()
 
 func _v07() -> void:
 	var t7 = load("res://tests/tests_v07.gd").new()

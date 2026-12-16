@@ -50,6 +50,7 @@ func layout() -> Dictionary:
 		"pass": [br + Vector2(-300, -92) * s, 58.0 * s],
 		"action": [br + Vector2(-268, -248) * s, 58.0 * s],
 		"sprint": [br + Vector2(-112, -300) * s, 50.0 * s],
+		"skill": [br + Vector2(-432, -176) * s, 42.0 * s],     # (v0.9) habilidad activa (solo si llevas una)
 		"stick": [Vector2(r.position.x, r.end.y) + Vector2(175, -170) * s, 100.0 * s],
 	}
 
@@ -63,6 +64,8 @@ func labels() -> Dictionary:
 	return HumanInput.labels(game, game.controlled)
 
 func _input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo and (event as InputEventKey).keycode == KEY_Q:
+		_fire_skill()
 	if event is InputEventKey or event is InputEventJoypadButton:
 		if visible_now:
 			visible_now = false
@@ -91,6 +94,10 @@ func _touch_down(idx: int, pos: Vector2) -> void:
 	if pos.y < 90 and pos.x > vs.x - 140:
 		return   # botón de pausa
 	var L := layout()
+	if _skill_id() != "" and pos.distance_to(L["skill"][0]) < L["skill"][1] * 1.2:
+		touches[idx] = "skill_btn"
+		_fire_skill()
+		return
 	for b in BTN:
 		var c: Vector2 = L[b][0]
 		if pos.distance_to(c) < L[b][1] * 1.25:
@@ -117,8 +124,22 @@ func _touch_up(idx: int, pos := Vector2(-1, -1)) -> void:
 	if what == "stick":
 		stick_on = false
 		VInput.stick = Vector2.ZERO
+	elif what == "skill_btn":
+		pass
 	elif what != "":
 		VInput.release(what, real_ms)
+
+## (v0.9) Habilidad activa del jugador controlado ("" si no lleva).
+func _skill_id() -> String:
+	if game == null or game.controlled == null:
+		return ""
+	return game.controlled.active_skill()
+
+func _fire_skill() -> void:
+	if game == null or game.controlled == null or game.paused or game.phase == "over":
+		return
+	if game.controlled.activate_skill():
+		_flash["skill"] = 0.35
 
 func _update_stick() -> void:
 	var R: float = layout()["stick"][1]
@@ -172,6 +193,28 @@ func _draw_pad() -> void:
 		var pw := font.get_string_size(ptxt, HORIZONTAL_ALIGNMENT_CENTER, -1, pfs).x
 		pad.draw_string(font, ac + Vector2(-pw / 2.0, ar + pfs * 1.15), ptxt, HORIZONTAL_ALIGNMENT_LEFT, -1, pfs,
 			Color(c0 if pv["ok"] else Color("#ff8a6a"), 0.8 * op))
+	# (v0.9) botón de habilidad activa: nombre corto y recarga en un arco
+	var sid := _skill_id()
+	if sid != "":
+		var sc: Vector2 = L["skill"][0]
+		var sr: float = L["skill"][1]
+		var pl = game.controlled
+		var cd: float = float(pl.skill_cd.get(sid, 0.0))
+		var cdmax: float = maxf(float(Db.skills[sid].get("cooldown", 1.0)), 0.1)
+		var on: bool = pl.active_on(sid)
+		var ready: bool = cd <= 0.0
+		var scol := Color("#ffb21a") if on else (Color("#8a3cff") if ready else Color(0.2, 0.2, 0.22))
+		pad.draw_circle(sc, sr, Color(scol, 0.75 * op))
+		pad.draw_arc(sc, sr, 0, TAU, 40, Color(c0, 0.6 * op), 3.0)
+		if not ready:
+			pad.draw_arc(sc, sr + 4.0, -PI / 2.0, -PI / 2.0 + TAU * (1.0 - cd / cdmax), 40, Color(Color("#8a3cff"), 0.9 * op), 4.0)
+		var stx: String = str(Db.skills[sid].get("short", "HAB")) if ready or on else "%d" % int(ceil(cd))
+		var sfs := int(sr * (0.42 if stx.length() <= 4 else 0.34))
+		var sw := font.get_string_size(stx, HORIZONTAL_ALIGNMENT_CENTER, -1, sfs).x
+		pad.draw_string(font, sc + Vector2(-sw / 2.0, sfs * 0.36), stx, HORIZONTAL_ALIGNMENT_LEFT, -1, sfs, Color(c0, op))
+		var sfl: float = _flash.get("skill", 0.0)
+		if sfl > 0.0:
+			pad.draw_arc(sc, sr + 6.0 + (0.35 - sfl) * 30.0, 0, TAU, 40, Color(c0, sfl * 2.0 * op), 3.0)
 	# botones
 	for b in BTN:
 		var c: Vector2 = L[b][0]

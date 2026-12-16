@@ -72,6 +72,8 @@ var drib_log: Array = []       # momentos de los últimos regates (fatiga por ab
 var last_drib := {}            # último regate terminado {move, until}: permite enlazar justo al acabar
 var hist: Array = []           # [tiempo, posición, velocidad] de los últimos 0,6 s: lo que ve un defensor con retraso
 var broke_t := -99.0           # último desequilibrio sufrido (defensor)
+var active_left := {}          # (v0.9) habilidades activas en curso: id -> segundos que quedan
+var cosmetic := ""             # (v0.9) habilidad estética (celebración) elegida
 const BUF_MAX := 0.6           # cuánto espera una pulsación hecha durante otra acción
 const DOWN_FIELDS := ["shoot_down", "pass_down", "action_down", "call_down", "screen_down", "cut_down"]
 
@@ -186,6 +188,12 @@ func step(dt: float) -> void:
 	cutting_t = maxf(0.0, cutting_t - dt)
 	for k in skill_cd.keys():
 		skill_cd[k] = maxf(0.0, skill_cd[k] - dt)
+	for k in active_left.keys():
+		active_left[k] = maxf(0.0, active_left[k] - dt)
+	if intent.skill_down:
+		activate_skill()
+	elif not human and game != null and game.phase == "live":
+		ai_actives()
 	if human:
 		_buffer_inputs(dt)
 	if game != null:
@@ -196,7 +204,7 @@ func step(dt: float) -> void:
 	if intent.sprint and vel.length() > 2.0 and state == FREE:
 		energy = maxf(0.0, energy - dt * (0.26 - 0.12 * stam))
 	else:
-		energy = minf(1.0, energy + dt * (0.12 + 0.1 * stam))
+		energy = minf(1.0, energy + dt * (0.12 + 0.1 * stam) * (skv("ps_pulmones", "regen") if sk("ps_pulmones") > 0 else 1.0))
 	# algunas acciones van más rápidas o lentas según la posición o una habilidad (st["tempo"])
 	t += dt * float(st.get("tempo", 1.0))
 	match state:
@@ -231,7 +239,7 @@ func step(dt: float) -> void:
 			_set_state(FREE)     # (v0.4) ya no se usa: el crossover es un regate (DRIB)
 		CELEBRATE:
 			_move(dt, 0.0, 10.0)
-			if t >= Db.anim_info("celebrate")["length"]:
+			if t >= Db.anim_info(str(st.get("an", "celebrate")))["length"]:
 				_set_state(FREE)
 		FAKE:
 			_move(dt, 0.0, 14.0)
@@ -312,6 +320,8 @@ func _max_speed() -> float:
 		v *= 1.22
 	elif defending and mark != null and dist_to(mark) < 3.0:
 		v *= 0.9 if not intent.guard_held else 0.97   # postura defensiva: pasos laterales
+	if active_on("act_racha"):
+		v *= skv("act_racha", "speed")
 	if boost_t > 0.0:
 		v *= 1.18
 	return v
@@ -414,6 +424,13 @@ func begin_shot() -> void:
 	if str(last_drib.get("move", "")) == "spin" and game.sim_time - float(last_drib.get("t", -9.0)) < 0.4 \
 			or state == DRIB and str(st.get("move", "")) == "spin":
 		lay_r += 0.5
+	# (v0.9) bombita: penetrando a media distancia con un defensor encima
+	if skill_ready("lay_bombita") and d >= 2.4 and d <= 4.8 and approaching_rim() and not can_dunk(d) \
+			and game.nearest_rival_dist(self) < 2.0:
+		_start_layup(false, "floater")
+		use_skill("lay_bombita")
+		_res("bombita")
+		return
 	if d < lay_r and approaching_rim() or can_dunk(d) and approaching_rim():
 		if can_dunk(d):
 			_start_dunk()
@@ -454,6 +471,13 @@ func begin_shot() -> void:
 			# «Tiro tras parada» la quita del todo). La ventaja del regate es la separación, no el tiro en sí.
 			mods["half_balance"] = true
 			mods["from_drib"] = "pullup"
+	# (v0.9) Fade: con un defensor pegado, tiras echándote hacia atrás
+	var fade := Vector3.ZERO
+	if skill_ready("sh_fade") and back == Vector3.ZERO and game.nearest_rival_dist(self) < 1.5 and d > 2.2:
+		fade = -to_rim.normalized() * skv("sh_fade", "distance")
+		mods["contest_mult"] = minf(float(mods.get("contest_mult", 1.0)), skv("sh_fade", "contest_mult"))
+		mods["prob_mult"] = float(mods.get("prob_mult", 1.0)) * skv("sh_fade", "prob_mult")
+		use_skill("sh_fade")
 	# Tiro tras parada
 	if skill_ready("sf_parada") and speed0 > 3.0:
 		mods["no_balance"] = true
@@ -461,11 +485,15 @@ func begin_shot() -> void:
 		use_skill("sf_parada")
 	_set_state(SHOOT, {"released": false, "rel_t": 0.0, "delay": 0.0, "press_up": -1.0, "speed0": speed0,
 		"tempo": tempo, "mods": mods, "back": back, "pid": intent.press_id})
+	if fade != Vector3.ZERO:
+		st["fade"] = fade
+		st["an"] = "fadeaway"
 	vel *= 0.25
 	game.on_shot_start(self)
 
 func dunk_range_bonus() -> float:
-	return pv("dunk_range", 0.0) + (skv("pf_potente", "range_bonus") if sk("pf_potente") > 0 else 0.0)
+	return pv("dunk_range", 0.0) + (skv("pf_potente", "range_bonus") if sk("pf_potente") > 0 else 0.0) \
+		+ (skv("dk_tomahawk", "range_bonus") if sk("dk_tomahawk") > 0 else 0.0)
 
 func can_dunk(d: float) -> bool:
 	var dk := a("dunk")
@@ -514,6 +542,10 @@ func _shoot(dt: float) -> void:
 			st["delay"] = maxf(0.0, t - ev_rel)
 			game.release_shot(self, timing, st["speed0"])
 			_res("tiro", int(st.get("pid", -1)))
+	# (v0.9) fade: se aleja del aro durante el salto
+	var fade_v: Vector3 = st.get("fade", Vector3.ZERO)
+	if fade_v.length() > 0.0 and t >= ev_to and t < ev_land:
+		position += fade_v * (dt * float(st.get("tempo", 1.0)) / (ev_land - ev_to))
 	var tt := t - float(st["delay"]) if st["released"] else minf(t, ev_rel)
 	var h := lerpf(0.42, 0.72, a("jump"))
 	air = _arc(tt, ev_to, ev_land, h)
@@ -522,10 +554,27 @@ func _shoot(dt: float) -> void:
 	elif st["released"] and t - float(st["delay"]) >= ev_land + 0.08 and intent.move.length() > 0.3:
 		_set_state(FREE)  # cancelar la recuperación para responder rápido
 
-func _start_layup(hook := false) -> void:
+func _start_layup(hook := false, an := "") -> void:
 	var to_rim := Court.rim() - position
 	to_rim.y = 0
 	_set_state(LAYUP, {"from": flat_pos(), "dir": to_rim.normalized(), "released": false, "hook": hook})
+	if an == "floater":
+		# bombita: medio paso y salto corto; el balón sale desde lejos
+		st["an"] = "floater"
+		st["goal"] = flat_pos() + to_rim.normalized() * 0.45
+		game.on_shot_start(self)
+		return
+	# (v0.9) paso europeo: con un defensor delante, zigzag hacia el lado contrario a él
+	if not hook and skill_ready("lay_euro"):
+		var dd = game.front_defender(self, 2.2)
+		if dd != null:
+			var side := Vector3(-to_rim.z, 0, to_rim.x).normalized()
+			var rel: Vector3 = dd.position - position
+			var sgn := -1.0 if rel.dot(side) > 0.0 else 1.0
+			st["an"] = "euro"
+			st["euro_side"] = side * sgn
+			use_skill("lay_euro")
+			_res("paso europeo")
 	if hook:
 		# gancho: medio paso hacia el aro, sin carrera
 		st["goal"] = flat_pos() + to_rim.normalized() * minf(0.6, maxf(0.0, to_rim.length() - 1.0))
@@ -536,7 +585,7 @@ func _start_layup(hook := false) -> void:
 	game.on_shot_start(self)
 
 func _layup(dt: float) -> void:
-	var an := "hook" if st.get("hook", false) else "layup"
+	var an := "hook" if st.get("hook", false) else str(st.get("an", "layup"))
 	var ev_to := Db.ev(an, "takeoff")
 	var ev_rel := Db.ev(an, "release")
 	var ev_land := Db.ev(an, "land")
@@ -544,7 +593,16 @@ func _layup(dt: float) -> void:
 	# avanza hacia un punto a 0,9 m del aro hasta soltar
 	var goal: Vector3 = st["goal"] if st.has("goal") else Court.rim() - st["dir"] * 0.9
 	goal.y = 0
-	var rem := maxf(ev_rel - t, 0.05)
+	if an == "euro":
+		# zigzag: hasta el primer paso hacia un lado (0,6 m), luego cruza hacia la línea del aro
+		var s1 := Db.ev("euro", "step1")
+		var es: Vector3 = st["euro_side"]
+		if t < s1 + 0.12:
+			goal = flat_pos() + es * 0.6 + st["dir"] * 0.35
+		else:
+			goal = Court.rim() - st["dir"] * 0.9 - es * 0.25
+			goal.y = 0
+	var rem := maxf((Db.ev("euro", "step1") + 0.12 if an == "euro" and t < Db.ev("euro", "step1") + 0.12 else ev_rel) - t, 0.05)
 	var d := goal - flat_pos()
 	if t < ev_rel:
 		vel = d / rem if d.length() > 0.05 else Vector3.ZERO
@@ -552,7 +610,7 @@ func _layup(dt: float) -> void:
 	else:
 		vel = vel.lerp(Vector3.ZERO, clampf(dt * 6.0, 0, 1))
 	position += vel * dt
-	air = _arc(t, ev_to, ev_land, lerpf(0.55, 0.85, a("jump")))
+	air = _arc(t, ev_to, ev_land, lerpf(0.55, 0.85, a("jump")) * (0.75 if an == "floater" else 1.0))
 	if not st["released"] and t >= ev_rel:
 		st["released"] = true
 		game.release_layup(self)
@@ -563,8 +621,22 @@ func _start_dunk() -> void:
 	var to_rim := Court.rim() - position
 	to_rim.y = 0
 	var dir := to_rim.normalized()
-	_set_state(DUNK, {"from": flat_pos(), "dir": dir, "slammed": false, "blocked": false})
+	_set_state(DUNK, {"from": flat_pos(), "dir": dir, "slammed": false, "blocked": false, "an": pick_dunk()})
 	game.on_shot_start(self)
+
+## (v0.9) Qué mate sale: molino si estás solo (habilidad), hachazo con la habilidad, a una mano lanzado en
+## carrera, y si no el de dos manos.
+func pick_dunk() -> String:
+	var near: float = game.nearest_rival_dist(self) if game != null else 9.0
+	if skill_ready("dk_molino") and near > 2.5:
+		use_skill("dk_molino")
+		return "dunk_windmill"
+	if sk("dk_tomahawk") > 0 and (near < 2.5 or dist_rim() > 2.6 + pv("dunk_range", 0.0)):
+		use_skill("dk_tomahawk")
+		return "dunk_tomahawk"
+	if Vector2(vel.x, vel.z).length() > 4.2 and near > 1.6:
+		return "dunk_one"
+	return "dunk"
 
 ## Altura del salto necesaria para que el balón quede sobre el aro en el fotograma del mate.
 func dunk_height() -> float:
@@ -631,15 +703,24 @@ func _dunk(dt: float) -> void:
 		_set_state(FREE)
 
 func begin_pass(target) -> void:
-	_set_state(PASS, {"target": target, "released": false})
+	_set_state(PASS, {"target": target, "released": false, "an": "pass"})
 	vel *= 0.4
+	# (v0.9) pase sin mirar (con tu defensor encima) o picado (con un rival cerca de la línea)
+	if game == null or target == null:
+		return
+	if skill_ready("pa_ciego") and game.nearest_rival_dist(self) < 2.0:
+		st["an"] = "pass_nolook"
+		use_skill("pa_ciego")
+	elif skill_ready("pa_picado") and game.lane_rival_dist(self, target) < 1.2:
+		st["an"] = "pass_bounce"
+		use_skill("pa_picado")
 
 func _pass(dt: float) -> void:
 	var tg = st["target"]
 	if tg != null:
 		_face(tg.position - position, dt, 18.0)
 	_move(dt, _max_speed() * 0.3, 12.0)
-	if not st["released"] and t >= Db.ev("pass", "release"):
+	if not st["released"] and t >= Db.ev(str(st.get("an", "pass")), "release"):
 		st["released"] = true
 		game.release_pass(self, tg)
 	if t >= Db.anim_info("pass")["length"] * 0.8:
@@ -1041,7 +1122,48 @@ func _jump_action(dt: float) -> void:
 		_set_state(FREE)
 
 func celebrate() -> void:
-	_set_state(CELEBRATE)
+	_set_state(CELEBRATE, {"an": str(Db.skills[cosmetic]["anim"]) if cosmetic != "" and Db.skills.has(cosmetic) else "celebrate"})
+
+# ------------------------------------------------------------------ habilidades activas (v0.9)
+
+## Habilidad activa equipada (la primera), o "".
+func active_skill() -> String:
+	for id in skills.keys():
+		if Db.skills.has(id) and Db.skills[id]["activation"] == "activa":
+			return id
+	return ""
+
+func active_on(id: String) -> bool:
+	return float(active_left.get(id, 0.0)) > 0.0
+
+## Lanza la habilidad activa (botón de habilidad o IA). Devuelve si se lanzó.
+func activate_skill() -> bool:
+	var id := active_skill()
+	if id == "" or not skill_ready(id):
+		return false
+	if id == "act_aire":
+		energy = minf(1.0, energy + skv(id, "energy"))
+	else:
+		active_left[id] = skv(id, "duration")
+	use_skill(id)
+	_res(str(Db.skills[id]["name"]).to_lower())
+	return true
+
+## La IA usa su habilidad activa cuando le conviene.
+func ai_actives() -> void:
+	var id := active_skill()
+	if id == "" or not skill_ready(id) or game == null:
+		return
+	match id:
+		"act_racha":
+			if has_ball and dist_rim() < 8.0:
+				activate_skill()
+		"act_muro":
+			if defending and game.ball.holder != null and game.ball.holder == mark and dist_to(mark) < 2.5:
+				activate_skill()
+		"act_aire":
+			if energy < 0.3:
+				activate_skill()
 
 func stun(dur: float) -> void:
 	_set_state(STUN, {"dur": dur})

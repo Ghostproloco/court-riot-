@@ -1,6 +1,6 @@
 {
- "_nota": "Habilidades de COURT RIOT (catálogo propio). activation: 'contextual' = se dispara sola al hacer la acción base en la condición indicada; 'pasiva' = siempre activa mientras está equipada. Valores: base + per_level * (nivel - 1). Nivel máximo 3. Ver docs/GAMEPLAY.md.",
- "slots": 2,
+ "_nota": "Habilidades de COURT RIOT (catálogo propio). activation: 'contextual' = se dispara sola al hacer la acción base en la condición indicada; 'pasiva' = siempre activa mientras está equipada; 'activa' = la lanzas tú con el botón de habilidad (o la IA cuando le conviene) y tiene recarga; 'estetica' = solo cambia cómo se ve (no ocupa ranura, no da ventaja). Valores: base + per_level * (nivel - 1). Nivel máximo 3. Ver docs/GAMEPLAY.md.",
+ "slots": 3,
  "max_level": 3,
  "upgrade_cost": [
   0,
@@ -342,6 +342,566 @@
     "desbloquea ⋈ entre las piernas y ↻ por detrás",
     "coste de los regates ×{cost_mult}"
    ]
+  },
+  {
+   "id": "dk_molino",
+   "name": "Molino",
+   "activation": "contextual",
+   "positions": [
+    "SF",
+    "SG",
+    "PF"
+   ],
+   "anim": "dunk_windmill",
+   "cooldown": 0.0,
+   "unlock": 300,
+   "icon": "✸",
+   "desc": "Si machacas sin nadie cerca, lo haces dando la vuelta entera al brazo. El público se viene arriba y tu equipo recupera energía.",
+   "trigger": "Mate sin rivales a menos de 2,5 m.",
+   "values": {
+    "energy": {
+     "base": 0.15,
+     "per_level": 0.05
+    }
+   },
+   "show": [
+    "+{energy%} de energía para ti y tus compañeros"
+   ]
+  },
+  {
+   "id": "dk_tomahawk",
+   "name": "Hachazo",
+   "activation": "contextual",
+   "positions": [
+    "PF",
+    "C",
+    "SF"
+   ],
+   "anim": "dunk_tomahawk",
+   "cooldown": 0.0,
+   "unlock": 250,
+   "icon": "⤓",
+   "desc": "Mate a una mano armado detrás de la cabeza: llegas desde más lejos y cuesta mucho más taponarlo.",
+   "trigger": "Pulsa TIRAR yendo hacia el aro con un rival cerca o desde lejos.",
+   "values": {
+    "range_bonus": {
+     "base": 0.3,
+     "per_level": 0.1
+    },
+    "block_mult": {
+     "base": 0.7,
+     "per_level": -0.1
+    }
+   },
+   "show": [
+    "+{range_bonus} m de distancia para machacar",
+    "probabilidad de tapón ×{block_mult}"
+   ]
+  },
+  {
+   "id": "lay_euro",
+   "name": "Paso europeo",
+   "activation": "contextual",
+   "positions": [
+    "PG",
+    "SG",
+    "SF"
+   ],
+   "anim": "euro",
+   "cooldown": 3.0,
+   "unlock": 200,
+   "icon": "⋈",
+   "desc": "Dos pasos en zigzag antes de la bandeja: el defensor que te espera delante se queda a un lado.",
+   "trigger": "Bandeja con un defensor delante a menos de 2,2 m.",
+   "values": {
+    "contest_mult": {
+     "base": 0.55,
+     "per_level": -0.07
+    },
+    "block_mult": {
+     "base": 0.6,
+     "per_level": -0.1
+    }
+   },
+   "show": [
+    "presión del defensor ×{contest_mult}",
+    "probabilidad de tapón ×{block_mult}"
+   ]
+  },
+  {
+   "id": "lay_bombita",
+   "name": "Bombita",
+   "activation": "contextual",
+   "positions": [
+    "PG",
+    "SG"
+   ],
+   "anim": "floater",
+   "cooldown": 0.0,
+   "unlock": 150,
+   "icon": "↷",
+   "desc": "Desde media distancia, sin llegar al aro, sueltas pronto una parábola alta que pasa por encima de los grandes.",
+   "trigger": "TIRAR penetrando a 2,4–4,8 m del aro con un defensor a menos de 2 m.",
+   "values": {
+    "bonus": {
+     "base": 0.04,
+     "per_level": 0.02
+    },
+    "contest_mult": {
+     "base": 0.6,
+     "per_level": -0.05
+    }
+   },
+   "show": [
+    "+{bonus%} de acierto",
+    "presión del defensor ×{contest_mult}"
+   ]
+  },
+  {
+   "id": "sh_fade",
+   "name": "Fade",
+   "activation": "contextual",
+   "positions": [
+    "SG",
+    "SF",
+    "PF"
+   ],
+   "anim": "fadeaway",
+   "cooldown": 2.0,
+   "unlock": 200,
+   "icon": "↶",
+   "desc": "Tiras echándote hacia atrás: ganas medio metro de separación en el aire.",
+   "trigger": "TIRAR en suspensión con un defensor pegado (menos de 1,5 m).",
+   "values": {
+    "contest_mult": {
+     "base": 0.65,
+     "per_level": -0.07
+    },
+    "prob_mult": {
+     "base": 0.93,
+     "per_level": 0.02
+    },
+    "distance": {
+     "base": 0.5,
+     "per_level": 0.1
+    }
+   },
+   "show": [
+    "presión del defensor ×{contest_mult}",
+    "acierto base ×{prob_mult}",
+    "te alejas {distance} m"
+   ]
+  },
+  {
+   "id": "pa_picado",
+   "name": "Pase picado",
+   "activation": "contextual",
+   "positions": [
+    "PG",
+    "SF",
+    "C"
+   ],
+   "anim": "pass_bounce",
+   "cooldown": 0.0,
+   "unlock": 100,
+   "icon": "⇩",
+   "desc": "Con un rival cerca de la línea de pase, el balón bota a medio camino, por debajo de sus manos.",
+   "trigger": "PASAR con un rival a menos de 1,2 m de la línea de pase.",
+   "values": {
+    "reach_mult": {
+     "base": 0.6,
+     "per_level": -0.08
+    }
+   },
+   "show": [
+    "alcance de intercepción del rival ×{reach_mult}"
+   ]
+  },
+  {
+   "id": "pa_ciego",
+   "name": "Pase sin mirar",
+   "activation": "contextual",
+   "positions": [
+    "PG",
+    "SG"
+   ],
+   "anim": "pass_nolook",
+   "cooldown": 2.0,
+   "unlock": 200,
+   "icon": "⇆",
+   "desc": "Miras a un lado y pasas al otro: los defensores tardan en reaccionar.",
+   "trigger": "PASAR con tu defensor a menos de 2 m.",
+   "values": {
+    "chance_mult": {
+     "base": 0.5,
+     "per_level": -0.1
+    }
+   },
+   "show": [
+    "probabilidad de intercepción ×{chance_mult}"
+   ]
+  },
+  {
+   "id": "pa_globo",
+   "name": "Lanzador",
+   "activation": "pasiva",
+   "positions": [
+    "PG",
+    "SG",
+    "SF"
+   ],
+   "anim": "pass",
+   "cooldown": 0.0,
+   "unlock": 150,
+   "icon": "↺",
+   "desc": "Tus alley-oops llegan desde más lejos y se escapan menos de las manos.",
+   "trigger": "Siempre: al pasar un alley-oop.",
+   "values": {
+    "range": {
+     "base": 0.8,
+     "per_level": 0.3
+    },
+    "fumble_mult": {
+     "base": 0.7,
+     "per_level": -0.1
+    }
+   },
+   "show": [
+    "+{range} m de distancia para el alley-oop",
+    "fallos de recepción ×{fumble_mult}"
+   ]
+  },
+  {
+   "id": "act_racha",
+   "name": "En racha",
+   "activation": "activa",
+   "positions": [
+    "PG",
+    "SG",
+    "SF",
+    "PF",
+    "C"
+   ],
+   "anim": "celebrate",
+   "cooldown": 40.0,
+   "unlock": 300,
+   "icon": "✸",
+   "desc": "Durante unos segundos todo te sale: tiras mejor y corres más.",
+   "trigger": "Pulsa el botón de habilidad.",
+   "values": {
+    "duration": {
+     "base": 6.0,
+     "per_level": 1.0
+    },
+    "bonus": {
+     "base": 0.06,
+     "per_level": 0.02
+    },
+    "speed": {
+     "base": 1.06,
+     "per_level": 0.02
+    }
+   },
+   "show": [
+    "dura {duration} s",
+    "+{bonus%} de acierto",
+    "velocidad ×{speed}"
+   ],
+   "short": "RACHA"
+  },
+  {
+   "id": "act_muro",
+   "name": "Muro",
+   "activation": "activa",
+   "positions": [
+    "PG",
+    "SG",
+    "SF",
+    "PF",
+    "C"
+   ],
+   "anim": "defense",
+   "cooldown": 40.0,
+   "unlock": 300,
+   "icon": "▣",
+   "desc": "Unos segundos de defensa total: tu presión sobre el tiro y tus robos mejoran mucho.",
+   "trigger": "Pulsa el botón de habilidad.",
+   "values": {
+    "duration": {
+     "base": 6.0,
+     "per_level": 1.0
+    },
+    "contest": {
+     "base": 0.15,
+     "per_level": 0.05
+    },
+    "steal": {
+     "base": 0.08,
+     "per_level": 0.03
+    }
+   },
+   "show": [
+    "dura {duration} s",
+    "+{contest%} de presión sobre el tiro",
+    "+{steal%} de robo"
+   ],
+   "short": "MURO"
+  },
+  {
+   "id": "act_aire",
+   "name": "Segundo aire",
+   "activation": "activa",
+   "positions": [
+    "PG",
+    "SG",
+    "SF",
+    "PF",
+    "C"
+   ],
+   "anim": "idle",
+   "cooldown": 45.0,
+   "unlock": 200,
+   "icon": "↻",
+   "desc": "Respiras hondo y recuperas energía de golpe para regatear y esprintar.",
+   "trigger": "Pulsa el botón de habilidad.",
+   "values": {
+    "energy": {
+     "base": 0.4,
+     "per_level": 0.1
+    }
+   },
+   "show": [
+    "+{energy%} de energía al momento"
+   ],
+   "short": "AIRE"
+  },
+  {
+   "id": "ps_pulmones",
+   "name": "Pulmones",
+   "activation": "pasiva",
+   "positions": [
+    "PG",
+    "SG",
+    "SF",
+    "PF",
+    "C"
+   ],
+   "anim": "run",
+   "cooldown": 0.0,
+   "unlock": 150,
+   "icon": "○",
+   "desc": "Recuperas la energía más deprisa.",
+   "trigger": "Siempre.",
+   "values": {
+    "regen": {
+     "base": 1.25,
+     "per_level": 0.1
+    }
+   },
+   "show": [
+    "recuperación de energía ×{regen}"
+   ]
+  },
+  {
+   "id": "ps_franco",
+   "name": "Francotirador",
+   "activation": "pasiva",
+   "positions": [
+    "SG",
+    "SF",
+    "PG"
+   ],
+   "anim": "shoot",
+   "cooldown": 0.0,
+   "unlock": 200,
+   "icon": "◎",
+   "desc": "Castigas cuando te dejan solo detrás de la línea de tres.",
+   "trigger": "Siempre: triples sin defensor a menos de 2,5 m.",
+   "values": {
+    "bonus": {
+     "base": 0.05,
+     "per_level": 0.02
+    }
+   },
+   "show": [
+    "+{bonus%} de acierto en triples solo"
+   ]
+  },
+  {
+   "id": "ps_media",
+   "name": "Media distancia",
+   "activation": "pasiva",
+   "positions": [
+    "SF",
+    "SG",
+    "PF"
+   ],
+   "anim": "shoot",
+   "cooldown": 0.0,
+   "unlock": 150,
+   "icon": "○",
+   "desc": "Tu tiro de dos en suspensión es más fiable.",
+   "trigger": "Siempre: tiros de dos entre 2,2 m y la línea de tres.",
+   "values": {
+    "bonus": {
+     "base": 0.04,
+     "per_level": 0.02
+    }
+   },
+   "show": [
+    "+{bonus%} de acierto"
+   ]
+  },
+  {
+   "id": "df_pegajoso",
+   "name": "Defensa pegajosa",
+   "activation": "pasiva",
+   "positions": [
+    "PG",
+    "SG",
+    "SF"
+   ],
+   "anim": "defense",
+   "cooldown": 0.0,
+   "unlock": 150,
+   "icon": "⛊",
+   "desc": "Tu arco de defensa se pone verde con más margen de distancia.",
+   "trigger": "Siempre: en defensa.",
+   "values": {
+    "margin": {
+     "base": 0.3,
+     "per_level": 0.1
+    }
+   },
+   "show": [
+    "±{margin} m de margen en la distancia buena"
+   ]
+  },
+  {
+   "id": "df_anticipa",
+   "name": "Anticipación",
+   "activation": "pasiva",
+   "positions": [
+    "PG",
+    "SG"
+   ],
+   "anim": "steal",
+   "cooldown": 0.0,
+   "unlock": 200,
+   "icon": "✋",
+   "desc": "Lees el bote del rival: tus robos salen más.",
+   "trigger": "Siempre: al pulsar ROBAR.",
+   "values": {
+    "bonus": {
+     "base": 0.06,
+     "per_level": 0.03
+    }
+   },
+   "show": [
+    "+{bonus%} de robo"
+   ]
+  },
+  {
+   "id": "rb_muelles",
+   "name": "Muelles",
+   "activation": "pasiva",
+   "positions": [
+    "PF",
+    "C",
+    "SF"
+   ],
+   "anim": "rebound",
+   "cooldown": 0.0,
+   "unlock": 200,
+   "icon": "↻",
+   "desc": "Saltas más en los rebotes y llegas antes al balón.",
+   "trigger": "Siempre: en los rebotes.",
+   "values": {
+    "bonus": {
+     "base": 0.08,
+     "per_level": 0.04
+    }
+   },
+   "show": [
+    "+{bonus%} de alcance en el rebote"
+   ]
+  },
+  {
+   "id": "lay_contacto",
+   "name": "Fuerza en la zona",
+   "activation": "pasiva",
+   "positions": [
+    "PF",
+    "C",
+    "SF"
+   ],
+   "anim": "layup",
+   "cooldown": 0.0,
+   "unlock": 150,
+   "icon": "⛊",
+   "desc": "Terminas bandejas y ganchos aunque te empujen.",
+   "trigger": "Siempre: bandeja o gancho con un defensor a menos de 1,2 m.",
+   "values": {
+    "contest_mult": {
+     "base": 0.8,
+     "per_level": -0.05
+    }
+   },
+   "show": [
+    "presión del defensor ×{contest_mult}"
+   ]
+  },
+  {
+   "id": "cel_cielo",
+   "name": "Al cielo",
+   "activation": "estetica",
+   "positions": [
+    "PG",
+    "SG",
+    "SF",
+    "PF",
+    "C"
+   ],
+   "anim": "cel_sky",
+   "cooldown": 0.0,
+   "unlock": 100,
+   "icon": "✓",
+   "desc": "Celebración: señalas al cielo con los dos brazos. Solo estética.",
+   "trigger": "Al encestar.",
+   "values": {},
+   "show": [
+    "solo estética: no da ventaja"
+   ]
+  },
+  {
+   "id": "cel_calma",
+   "name": "Con calma",
+   "activation": "estetica",
+   "positions": [
+    "PG",
+    "SG",
+    "SF",
+    "PF",
+    "C"
+   ],
+   "anim": "cel_cool",
+   "cooldown": 0.0,
+   "unlock": 100,
+   "icon": "✓",
+   "desc": "Celebración: brazos cruzados y un gesto de «tranquilo». Solo estética.",
+   "trigger": "Al encestar.",
+   "values": {},
+   "show": [
+    "solo estética: no da ventaja"
+   ]
   }
- ]
+ ],
+ "ai_extra": {
+  "_nota": "v0.9: una habilidad de firma por posición para la IA (además de las gratuitas), para que se vean los movimientos nuevos",
+  "PG": "pa_ciego",
+  "SG": "sh_fade",
+  "SF": "lay_euro",
+  "PF": "dk_tomahawk",
+  "C": "dk_tomahawk"
+ }
 }

@@ -2,6 +2,46 @@
 
 Qué se hizo, cómo se comprobó y qué no se comprobó. Lo más reciente arriba.
 
+## 2026-12-16 · v0.9 · Mates, bandejas, pases y 31 habilidades (Entrega 3, primera parte)
+
+Petición de la persona: «Sigue». Se siguió con la Entrega 3 del ROADMAP (tiros, mates, pases y habilidades,
+≥ 30, distinguiendo activa / contextual / pasiva / estética) y con la pantalla de personajes pendiente.
+
+### Hecho
+- `blender/anims.py` → `v09()`: 10 animaciones (`dunk_one`, `dunk_tomahawk`, `dunk_windmill`, `euro`, `floater`,
+  `fadeaway`, `pass_bounce`, `pass_nolook`, `cel_sky`, `cel_cool`), con los mismos nombres de eventos que la acción
+  base. Los 5 personajes regenerados (50 animaciones cada uno).
+- Juego:
+  - `player.gd`: `pick_dunk()`, bombita y fade en `begin_shot`, paso europeo en `_start_layup` (zigzag en
+    `_layup`), pases en `begin_pass`, habilidades activas (`activate_skill`, `ai_actives`, `active_left`),
+    celebración estética;
+  - `match.gd`: efectos (presión, tapón, intercepción, robo, rebote, arco, alley-oop, energía del molino),
+    `front_defender`, `lane_rival_dist`, habilidad de firma de la IA;
+  - `ball.gd`: trayectoria del pase picado (bota al 55 % del camino);
+  - `player_visual.gd`: la variante de animación sale de `st["an"]`;
+  - `touch_controls.gd`: botón de habilidad activa (con recarga) y tecla Q;
+  - `save_game.gd`: `cosmetic` (celebración por personaje), la estética no ocupa ranura.
+- `data/skills.json`: 31 habilidades, 3 ranuras, `ai_extra`.
+- Menú: PERSONAJES rehecha (caras generadas con `tools/portraits.tscn` → `assets/ui/face_*.png`); HABILIDADES
+  ordenada y con el tipo.
+- `tools/shots_v09.tscn`: capturas y vídeo con una cámara de revisión más cercana que la del juego.
+
+### Comprobado
+- `tests.tscn --sims=6`: **379 bien, 0 fallos** (57 nuevas en `tests_v09.gd`). Durante el trabajo apareció un
+  fallo grave (el código del fade dejaba el tiro sin soltar: las simulaciones daban 2–5 tiros por partido) y se
+  corrigió antes de entregar.
+- `check.tscn`: 0 scripts con errores. `ball_track`: 85 de 86 combinaciones dentro del criterio (el caso ya conocido).
+- Capturas y vídeo de los movimientos en el partido (render por software, 1280×592): `docs/media/v0.9/`
+  (molino, hachazo, una mano, paso europeo, bombita, fade, pase picado visto de lado con el bote bajo el
+  defensor; `v09_video_movimientos.mp4`). Portada, PERSONAJES y HABILIDADES: `v09_menu_*.jpg`.
+- Web exportada y abierta en Chromium (Playwright, 844×390, toques por CDP): portada → PARTIDO → EMPEZAR,
+  el partido arranca sin errores en la consola. Artefacto y rama `claude/web` actualizados.
+
+### No comprobado
+- Nada en un iPhone. Ni el botón de habilidad con el dedo en una pantalla real (en la prueba web KAI no
+  llevaba ninguna activa, así que el botón no aparecía).
+- El equilibrio de las 31 habilidades con personas (solo simulaciones IA contra IA y pruebas de efecto).
+
 ## 2026-12-16 · v0.8 · Personajes anime (bases CC0 de VRoid) y portada nueva
 
 Peticiones de la persona: la captura del menú de Dunk Nation con «Sigue», y «busca modelos gratis… que sea

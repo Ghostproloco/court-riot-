@@ -8,6 +8,12 @@ const SHOTS := [
 	["mode_match", "rocco", 0, "dunk", 0.62, 0.55, 0.35, 2.0],
 	["mode_career", "nova", 1, "shoot", 0.3, -0.35, 0.2, 1.8],
 	["mode_train", "kai", 0, "crossover", 0.22, 0.3, 0.1, 1.9],
+	# (v0.9) caras para la lista de PERSONAJES
+	["face_kai", "kai", 0, "idle", 0.3, 0.3, 0.42, 1.25],
+	["face_nova", "nova", 0, "idle", 0.3, 0.3, 0.42, 1.25],
+	["face_ghost", "ghost", 0, "idle", 0.3, 0.3, 0.42, 1.25],
+	["face_brick", "brick", 0, "idle", 0.3, 0.3, 0.42, 1.25],
+	["face_rocco", "rocco", 0, "idle", 0.3, 0.3, 0.42, 1.25],
 ]
 var out := "res://assets/ui"
 var vp: SubViewport

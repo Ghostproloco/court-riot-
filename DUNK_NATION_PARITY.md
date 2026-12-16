@@ -139,3 +139,14 @@ La persona pidió que el menú, los regates y todo lo demás sean iguales a Dunk
 | Alley-oop | Las guías encontradas no lo describen | ? / P | ✅ implementado | Decisión propia: pase a un compañero que machaca y corta; animación propia; IA y ejercicio. Falta probarlo en un móvil |
 | Menú | Captura que mandó la persona | V (captura) | ✅ v0.8 (organización) | Misma colocación: perfil y nivel arriba a la izquierda, monedas arriba a la derecha, iconos plegables a la izquierda, personaje con aura en el centro, modos grandes con personaje a la derecha, accesos abajo. Aspecto propio. Sin LADDER/PVP/club/chat (necesitan servidor) |
 | Personajes | Estilo anime de la referencia | V (captura) | 🟨 v0.8 | Bases CC0 de VRoid, adaptadas. No son sus personajes. Falta más variedad de caras y ropa |
+
+## v0.9: movimientos y habilidades
+
+| Sistema | Referencia | Tipo | Estado | Evidencia / qué falta |
+|---|---|---|---|---|
+| Habilidades como movimientos especiales que se equipan | Guías: «movimientos especiales que se activan en ciertas condiciones; se equipan» | V | ✅ ampliado (31) | Nombres, efectos y animaciones propios. Las activas con botón y las estéticas son decisión propia (P) |
+| Variedad de mates | No verificado en detalle (sin vídeos) | ? / P | ✅ 5 (dos manos, una mano, hachazo, molino, alley-oop) | Elección por situación y habilidad, decisión propia |
+| Paso europeo, bombita, fade | No verificado | P | ✅ | Habilidades propias con efecto medido (`tests_v09.gd`) |
+| Pase picado y sin mirar | No verificado | P | ✅ | Picado: bota de verdad a medio camino; sin mirar: menos intercepción |
+| Ranuras de habilidad | No encontrado | ? | 3 (antes 2) | Decisión propia |
+

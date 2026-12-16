@@ -1,5 +1,22 @@
 # Cambios
 
+## v0.9 · 2026-12-16 · Mates, bandejas, pases y 31 habilidades
+- **10 animaciones nuevas** (para los 5 personajes): mate a una mano, HACHAZO (tomahawk), MOLINO, paso europeo,
+  bombita, tiro en fade, pase picado, pase sin mirar y dos celebraciones.
+- **Cómo salen en el partido:**
+  - mate a una mano cuando llegas lanzado y solo; hachazo y molino con su habilidad (el molino solo si nadie te
+    molesta y recarga energía a tu equipo);
+  - paso europeo: bandeja con un defensor esperando delante → zigzag hacia el otro lado;
+  - bombita: penetrando a 2,4–4,8 m con un defensor encima → parábola alta que pasa por encima;
+  - fade: tiro con un defensor pegado → te alejas medio metro en el aire;
+  - pase picado (bota a medio camino, por debajo de las manos) y pase sin mirar.
+- **31 habilidades** (antes 11) en cuatro tipos: se activan solas, pasivas, **activas** (EN RACHA, MURO, SEGUNDO
+  AIRE: botón morado junto a PASAR o tecla Q, con recarga) y **estéticas** (celebraciones; no dan ventaja).
+  **3 ranuras** (antes 2). La IA lleva una habilidad de firma por posición y usa sus activas.
+- **Pantalla de PERSONAJES** nueva: lista con caras a la izquierda, el personaje en grande en el centro y su ficha a
+  la derecha (antes las fichas tapaban el modelo).
+- Página de HABILIDADES ordenada: de tu posición, equipadas, desbloqueadas y por tipo.
+
 ## v0.8 · 2026-12-16 · Personajes anime y portada nueva
 - **Personajes nuevos con estilo anime** (los 5). Petición: «busca modelos gratis… los personajes están feos».
   - Base: los modelos de muestra de **VRoid Studio** que pixiv publicó en **dominio público (CC0)**

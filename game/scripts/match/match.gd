@@ -199,6 +199,16 @@ func _equip_skills(diff: String) -> void:
 			p.outfit = Save.outfit(human_cid)
 		if cfg.has("outfits") and cfg["outfits"].has(p.name):
 			p.outfit = cfg["outfits"][p.name]
+	# (v0.9) habilidad de firma de la IA (una por posición) y celebración estética del humano
+	var extra: Dictionary = Db.skills_doc.get("ai_extra", {})
+	for p in players:
+		var human_slot: bool = p.team == 0 and p.slot == 0 and not cfg.get("ai_only", false)
+		if human_slot:
+			p.cosmetic = Save.cosmetic(human_cid)
+		elif not cfg.get("no_skills", false) and not cfg.get("no_ai_skills", false) and not cfg.get("no_ai_extra", false):
+			var xid := str(extra.get(p.position_id, ""))
+			if Db.skills.has(xid) and p.position_id in Db.skills[xid]["positions"]:
+				p.skills[xid] = lvl_ai
 	if cfg.has("force_skills"):   # pruebas
 		for p in players:
 			if p.team == 0 and p.slot == 0:
@@ -539,10 +549,13 @@ func guard_q(d, att) -> float:
 	if dist < 0.01:
 		return 0.0
 	var ds := 1.0
-	if dist < float(g["ideal_min"]):
-		ds = clampf((dist - float(g["zero_near"])) / (float(g["ideal_min"]) - float(g["zero_near"])), 0.0, 1.0)
-	elif dist > float(g["ideal_max"]):
-		ds = clampf((float(g["zero_far"]) - dist) / (float(g["zero_far"]) - float(g["ideal_max"])), 0.0, 1.0)
+	var mg: float = d.skv("df_pegajoso", "margin") if d.sk("df_pegajoso") > 0 else 0.0   # (v0.9) Defensa pegajosa
+	var imin := float(g["ideal_min"]) - mg
+	var imax := float(g["ideal_max"]) + mg
+	if dist < imin:
+		ds = clampf((dist - float(g["zero_near"])) / maxf(imin - float(g["zero_near"]), 0.05), 0.0, 1.0)
+	elif dist > imax:
+		ds = clampf((float(g["zero_far"]) + mg - dist) / maxf(float(g["zero_far"]) + mg - imax, 0.05), 0.0, 1.0)
 	var r: Vector3 = Court.rim() - att.position
 	r.y = 0
 	var ls := 1.0
@@ -588,6 +601,12 @@ func contest(shooter) -> float:
 	c *= float(mods.get("contest_mult", 1.0))
 	if shooter.state == Player.LAYUP and shooter.st.get("reverse", false):
 		c *= shooter.skv("sf_reversa", "contest_mult")
+	if shooter.state == Player.LAYUP and str(shooter.st.get("an", "")) == "euro":
+		c *= shooter.skv("lay_euro", "contest_mult")
+	if shooter.state == Player.LAYUP and str(shooter.st.get("an", "")) == "floater":
+		c *= shooter.skv("lay_bombita", "contest_mult")
+	if shooter.state == Player.LAYUP and shooter.sk("lay_contacto") > 0 and nearest_rival_dist(shooter) < 1.2:
+		c *= shooter.skv("lay_contacto", "contest_mult")
 	if shooter.state == Player.LAYUP and shooter.st.get("hook", false):
 		c *= 0.6   # gancho: el cuerpo de lado y el brazo libre alejan el balón del defensor
 	elif shooter.state == Player.POST:
@@ -609,6 +628,8 @@ func _raw_contest(shooter) -> float:
 		k *= 0.85 + 0.3 * (d.H - shooter.H + 0.1) / 0.3 if d.H > shooter.H else 0.85
 		var ck: float = float(Db.rules["guard_arc"]["contest_k"])
 		k *= 1.0 - ck * 0.6 + ck * guard_q(d, shooter)    # arco (v0.7): mal colocado, la mano llega tarde (con contest_k 0,2: bien ×1,08; mal ×0,88)
+		if d.active_on("act_muro"):
+			k *= 1.0 + d.skv("act_muro", "contest")
 		c = maxf(c, clampf(k, 0.0, 1.0))
 	return c
 
@@ -638,6 +659,9 @@ func shot_chance(p, timing: float, speed0: float, kind := "jump") -> Dictionary:
 		tm = 1.0
 		if kind == "hook":
 			base -= 0.05 + 0.06 * maxf(0.0, d - 1.6)
+		elif kind == "floater":
+			# bombita: más difícil que una bandeja, cae con la distancia; la habilidad suma
+			base = 0.42 + 0.3 * p.a("finish") - 0.05 * maxf(0.0, d - 2.4) + p.skv("lay_bombita", "bonus")
 	elif at <= perfect_w:
 		tq = "perfect"
 		tm = 1.12
@@ -651,6 +675,13 @@ func shot_chance(p, timing: float, speed0: float, kind := "jump") -> Dictionary:
 	if balance < 1.0 and mods.get("half_balance", false):
 		balance = 0.925
 	base += float(mods.get("bonus", 0.0))
+	# (v0.9) habilidades pasivas y activas de tiro
+	if p.active_on("act_racha"):
+		base += p.skv("act_racha", "bonus")
+	if kind == "jump" and three and p.sk("ps_franco") > 0 and openness(p) > 2.5:
+		base += p.skv("ps_franco", "bonus")
+	if kind == "jump" and not three and d >= 2.2 and p.sk("ps_media") > 0:
+		base += p.skv("ps_media", "bonus")
 	var spec := 1.0
 	if p.cid == "nova" and three and c < 0.3:
 		spec = 1.08
@@ -678,12 +709,13 @@ func release_shot(p, timing: float, speed0: float) -> void:
 func release_layup(p) -> void:
 	if ball.holder != p:
 		return
-	var kind := "hook" if p.st.get("hook", false) else "layup"
+	var kind := "hook" if p.st.get("hook", false) else ("floater" if str(p.st.get("an", "")) == "floater" else "layup")
 	var info := shot_chance(p, 0.0, 0.0, kind)
 	info["kind"] = kind
+	info["move"] = str(p.st.get("an", kind))
 	var make: bool = rng.f() < float(info["p"]) and p != drill_miss
 	var from: Vector3 = p.flat_pos() + p.forward() * 0.3 + Vector3.UP * (p.H * 1.28 + p.air)
-	_launch(p, from, make, info, 0.45)
+	_launch(p, from, make, info, 1.35 if kind == "floater" else 0.45)
 
 func _launch(p, from: Vector3, make: bool, info: Dictionary, arc: float) -> void:
 	var rim := Court.rim()
@@ -708,7 +740,7 @@ func _launch(p, from: Vector3, make: bool, info: Dictionary, arc: float) -> void
 	rules.shot_released()
 	last_shot = shot
 	_log("shot", {"p": p.name, "make": make, "prob": info["p"], "timing": info["timing"], "contest": info["contest"],
-		"kind": info.get("kind", "jump"), "tap": float(p.st.get("press_up", -1.0)) if p.state == Player.SHOOT else -1.0})
+		"kind": info.get("kind", "jump"), "move": info.get("move", p.st.get("an", "")), "tap": float(p.st.get("press_up", -1.0)) if p.state == Player.SHOOT else -1.0})
 	if not headless:
 		Sfx.play("whoosh", -14.0)
 
@@ -721,6 +753,8 @@ func dunk_slam(p) -> void:
 			var chance : float = 0.15 + 0.4 * d.a("block") - 0.25 * p.a("strength") - 0.15 * p.a("dunk")
 			if p.sk("pf_potente") > 0:
 				chance *= p.skv("pf_potente", "block_mult")
+			if str(p.st.get("an", "")) == "dunk_tomahawk":
+				chance *= p.skv("dk_tomahawk", "block_mult")
 			if rng.f() < chance:
 				_blocked(d, p)
 				p.st["blocked"] = true
@@ -749,7 +783,14 @@ func dunk_slam(p) -> void:
 		Sfx.play("slam", 0.0)
 		cam.shake(0.35)
 		p.visual.flash_t = 0.25
-	_log("dunk", {"p": p.name, "alley": alley})
+	var dk := str(p.st.get("an", "dunk"))
+	if dk == "dunk_windmill":
+		for m in teams[p.team]:
+			m.energy = minf(1.0, m.energy + p.skv("dk_molino", "energy"))
+		_toast("¡MOLINO!", Color("#ffb21a"))
+	elif dk == "dunk_tomahawk":
+		_toast("¡HACHAZO!", Color("#ff6a1a"))
+	_log("dunk", {"p": p.name, "alley": alley, "move": dk})
 
 func lane_open(p, width: float) -> bool:
 	var a := Vector2(p.position.x, p.position.z)
@@ -806,7 +847,8 @@ func alley_ok(p, target) -> bool:
 	if target.a("dunk") < float(g["min_dunk"]):
 		return false
 	var dr: float = target.dist_rim()
-	if dr < float(g["min_rim"]) or dr > float(g["max_rim"]) or target.position.z < 0.4:
+	var max_r: float = float(g["max_rim"]) + (p.skv("pa_globo", "range") if p.sk("pa_globo") > 0 else 0.0)
+	if dr < float(g["min_rim"]) or dr > max_r or target.position.z < 0.4:
 		return false
 	if p.dist_to(target) < float(g["min_pass"]):
 		return false
@@ -851,8 +893,8 @@ func _launch_alley(p, target) -> void:
 	var ev_c := Db.ev("alley", "catch")
 	var T := clampf(dist / float(g["speed"]), maxf(float(g["t_min"]), ev_c), float(g["t_max"]))
 	var press := alley_pressure(p, at, T)
-	var fumble_p := clampf(float(g["fumble_base"]) - float(g["k_pass"]) * p.a("passing") - float(g["k_dunk"]) * target.a("dunk")
-		+ float(g["k_def"]) * press, float(g["fumble_min"]), float(g["fumble_max"]))
+	var fumble_p: float = clampf(float(g["fumble_base"]) - float(g["k_pass"]) * p.a("passing") - float(g["k_dunk"]) * target.a("dunk")
+		+ float(g["k_def"]) * press, float(g["fumble_min"]), float(g["fumble_max"])) * (p.skv("pa_globo", "fumble_mult") if p.sk("pa_globo") > 0 else 1.0)
 	var fumble: bool = rng.f() < fumble_p
 	var to := at
 	if fumble:
@@ -889,7 +931,8 @@ func release_pass(p, target) -> void:
 	if alley_ok(p, target):
 		_launch_alley(p, target)
 		return
-	var from: Vector3 = p.flat_pos() + p.forward() * 0.4 + Vector3.UP * (p.H * 0.7)
+	var pan := str(p.st.get("an", "pass")) if p.state == Player.PASS else "pass"
+	var from: Vector3 = p.flat_pos() + p.forward() * 0.4 + Vector3.UP * (p.H * (0.5 if pan == "pass_bounce" else 0.7))
 	var dist: float = p.dist_to(target)
 	var speed: float = lerpf(10.5, 15.0, p.a("passing")) * p.pv("pass_speed")
 	var T := clampf(dist / speed, 0.18, 1.1)
@@ -910,12 +953,16 @@ func release_pass(p, target) -> void:
 		var reach : float = 0.55 + 0.4 * d.a("steal")
 		if d.sk("pg_lectura") > 0:
 			reach += d.skv("pg_lectura", "reach_bonus")
+		if pan == "pass_bounce":
+			reach *= p.skv("pa_picado", "reach_mult")
 		if miss < reach:
 			var chance : float = (0.3 + 0.45 * d.a("steal") - 0.3 * p.a("passing")) * (1.0 - miss / reach)
 			if d.sk("pg_lectura") > 0:
 				chance += d.skv("pg_lectura", "chance_bonus")
 			if p.cid == "kai":
 				chance *= 0.75
+			if pan == "pass_nolook":
+				chance *= p.skv("pa_ciego", "chance_mult")
 			if rng.f() < chance:
 				interceptor = d
 				if d.sk("pg_lectura") > 0:
@@ -924,10 +971,14 @@ func release_pass(p, target) -> void:
 				T *= u
 				break
 	last_pass = {"passer": p, "t": sim_time, "to": target}
+	if pan == "pass_bounce" and interceptor == null:
+		T *= 1.15
 	ball.launch_pass(from, to, interceptor if interceptor != null else target, T, 0.15 + dist * 0.02, p)
+	if pan == "pass_bounce" and interceptor == null:
+		ball.pass_info["bounce"] = true
 	if not headless:
 		Sfx.play("whoosh", -12.0, 1.2)
-	_log("pass", {"p": p.name, "to": target.name, "intercept": interceptor != null})
+	_log("pass", {"p": p.name, "to": target.name, "intercept": interceptor != null, "move": pan})
 
 func _on_pass_arrived(target) -> void:
 	if ball.state == Ball.S.PASS and ball.pass_info.get("alley", false) and target != null:
@@ -994,6 +1045,33 @@ func ball_handler():
 func nearest_rival_dist(p) -> float:
 	return openness(p)
 
+## (v0.9) Defensor que espera delante (entre p y el aro, a menos de maxd), o null.
+func front_defender(p, maxd: float):
+	var r: Vector3 = Court.rim() - p.position
+	r.y = 0
+	var best = null
+	var bd := maxd
+	for d in teams[1 - p.team]:
+		var v: Vector3 = d.position - p.position
+		v.y = 0
+		if v.length() < bd and v.length() > 0.05 and v.normalized().dot(r.normalized()) > 0.5:
+			bd = v.length()
+			best = d
+	return best
+
+## (v0.9) Distancia del rival más cercano a la línea de pase entre p y target.
+func lane_rival_dist(p, target) -> float:
+	var a := Vector2(p.position.x, p.position.z)
+	var b := Vector2(target.position.x, target.position.z)
+	var best := 9.0
+	for d in teams[1 - p.team]:
+		var q := Vector2(d.position.x, d.position.z)
+		var ab := b - a
+		var u := clampf((q - a).dot(ab) / maxf(ab.length_squared(), 0.001), 0.0, 1.0)
+		if u > 0.1 and u < 0.9:
+			best = minf(best, (a + ab * u).distance_to(q))
+	return best
+
 func skill_used(p, id: String) -> void:
 	_log("skill", {"p": p.name, "id": id})
 	if hud != null and (p.human or p.team == 1):
@@ -1055,6 +1133,10 @@ func try_steal(d) -> int:
 		_log("steal_read", {"d": d.name, "h": h.name, "move": h.st.get("move", ""), "exposure": snappedf(ex, 0.01)})
 	var gq := guard_q(d, h)
 	chance += float(Db.rules["guard_arc"]["steal_green" if guard_green(gq) else "steal_red"])   # arco (v0.7)
+	if d.sk("df_anticipa") > 0:
+		chance += d.skv("df_anticipa", "bonus")
+	if d.active_on("act_muro"):
+		chance += d.skv("act_muro", "steal")
 	chance = clampf(chance, 0.03, 0.6)
 	if rng.f() < chance:
 		var dir := Vector3(-to.x, 0, -to.y).normalized()
@@ -1102,6 +1184,12 @@ func try_block(b) -> bool:
 				chance2 *= h.skv("sf_reversa", "block_mult")
 			if h.state == Player.LAYUP and h.st.get("hook", false):
 				chance2 *= 0.6
+			if h.state == Player.LAYUP and str(h.st.get("an", "")) == "euro":
+				chance2 *= h.skv("lay_euro", "block_mult")
+			if h.state == Player.LAYUP and str(h.st.get("an", "")) == "floater":
+				chance2 *= 0.5    # bombita: sale antes y más alta
+			if h.state == Player.DUNK and str(h.st.get("an", "")) == "dunk_tomahawk":
+				chance2 *= h.skv("dk_tomahawk", "block_mult")
 			if b.sk("c_tapon") > 0:
 				chance2 *= b.skv("c_tapon", "chance_mult")
 			if rng.f() < clampf(chance2, 0.03, 0.6):
@@ -1182,6 +1270,8 @@ func rebound_factor(p) -> float:
 	var f: float = 1.0 + 0.08 * (p.pv("box_out") - 1.0)
 	if p.sk("c_bloqueo") > 0:
 		f += p.skv("c_bloqueo", "self_bonus")
+	if p.sk("rb_muelles") > 0:
+		f += p.skv("rb_muelles", "bonus")
 	for d in teams[1 - p.team]:
 		if d.sk("c_bloqueo") > 0 and d.dist_to(p) < 1.4 and d.dist_rim() < p.dist_rim():
 			f -= d.skv("c_bloqueo", "rival_malus")

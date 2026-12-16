@@ -22,6 +22,7 @@ func defaults() -> Dictionary:
 		"coins": 0,
 		"skills": {},          # id -> {"level": n}  (solo las desbloqueadas)
 		"loadout": {},         # personaje -> [ids de habilidades equipadas]
+		"cosmetic": {},        # (v0.9) personaje -> id de la habilidad estética elegida ("" = celebración normal)
 		"char_xp": {},         # personaje -> {"level": n, "xp": n}
 		"settings": {
 			"joystick": "floating", "deadzone": 0.15, "ui_scale": 1.0, "opacity": 0.85, "button_size": 1.0,
@@ -126,7 +127,9 @@ func _sanitize(d: Dictionary) -> Dictionary:
 		s["control"] = "single"
 	s["format"] = clampi(int(s["format"]), 1, 3)
 	d["coins"] = maxi(0, int(d["coins"]))
-	for k in ["skills", "loadout", "char_xp", "outfits", "talents", "career", "drills"]:
+	if not d.has("cosmetic"):
+		d["cosmetic"] = {}
+	for k in ["skills", "loadout", "cosmetic", "char_xp", "outfits", "talents", "career", "drills"]:
 		if not (d[k] is Dictionary):
 			d[k] = {}
 	for k in ["owned", "granted"]:
@@ -198,13 +201,25 @@ func loadout(cid: String) -> Array:
 	var lo = data["loadout"].get(cid)
 	if lo is Array:
 		for id in lo:
-			if Db.skills.has(id) and pos in Db.skills[id]["positions"] and skill_unlocked(id) and not id in out:
+			if Db.skills.has(id) and pos in Db.skills[id]["positions"] and skill_unlocked(id) and not id in out \
+					and Db.skills[id]["activation"] != "estetica":
 				out.append(id)
 	else:  # por defecto: las desbloqueadas de su posición
 		for id in Db.skill_ids_for(pos):
-			if skill_unlocked(id) and Db.skills[id]["positions"][0] == pos:
+			if skill_unlocked(id) and Db.skills[id]["positions"][0] == pos and Db.skills[id]["activation"] != "estetica":
 				out.append(id)
 	return out.slice(0, int(Db.skills_doc.get("slots", 2)))
+
+## (v0.9) Habilidad estética (celebración) elegida para un personaje; "" = la normal.
+func cosmetic(cid: String) -> String:
+	var id := str(data.get("cosmetic", {}).get(cid, ""))
+	if Db.skills.has(id) and skill_unlocked(id) and Db.skills[id]["activation"] == "estetica":
+		return id
+	return ""
+
+func set_cosmetic(cid: String, id: String) -> void:
+	data["cosmetic"][cid] = id
+	save_game()
 
 func set_loadout(cid: String, ids: Array) -> void:
 	data["loadout"][cid] = ids.slice(0, int(Db.skills_doc.get("slots", 2)))

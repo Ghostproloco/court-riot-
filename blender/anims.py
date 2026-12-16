@@ -379,8 +379,114 @@ def definitions(rig):
     A["hook"] = dict(len=30, loop=False, f=keys_anim(
         [(0, h0), (5, h_g), (8, h_to), (14, h_rel), (19, h_air), (24, h_land), (30, STANCE)], 30),
         ev={"takeoff": 8 / FPS, "release": 14 / FPS, "land": 24 / FPS}, two_hand_until="takeoff", hand="R")
+    v09(A, S, HOLD, d_slam, d_hang, d_hang2, d_land, l0, l_to, l_rel, l_land, s_g, s_to, s_set, s_rel, s_land, p_push)
     dribbles(A, S, cr0, d_top, d_bot)
     return A
+
+
+# ----------------------------------------------------------------- v0.9: mates, bandejas, tiros y pases
+# Todas parten de las poses de la v0.4-v0.7 (mismas convenciones: x + = izquierda del jugador, y - = delante,
+# z arriba, en metros para 1,85 m). Los eventos tienen los mismos nombres que la acción base para que el
+# juego use la misma lógica (takeoff/slam/release_rim/land en mates; takeoff/release/land en bandejas y tiros).
+def v09(A, S, HOLD, d_slam, d_hang, d_hang2, d_land, l0, l_to, l_rel, l_land, s_g, s_to, s_set, s_rel, s_land, p_push):
+    # MATE A UNA MANO en carrera: despega con el pie izquierdo, sube la rodilla derecha, el balón va en la
+    # derecha estirada y el brazo izquierdo equilibra por delante. Se cuelga solo con la derecha.
+    o_g = S(over(HOLDB, drop=0.18, lean=20, head_x=-18, fyL=0.2, fyR=-0.1), **two((0, -0.3, 0.95)))
+    OTO = over(HOLDB, drop=-0.02, lean=4, head_x=-24, toeL=40, fyL=-0.05, fyR=0.32, fzR=0.42, toeR=10)
+    o_to = S(OTO, **two((-0.06, -0.22, 1.72)))
+    o_rise = S(over(OTO, lean=-4, fzL=0.1, fyL=-0.08, head_x=-30, afL=110, aoL=12, elL=35, atL=-10, fingL=10),
+               hR=(-0.12, -0.22, 2.32))
+    o_rise = over(o_rise, afL=110, aoL=12, elL=35)
+    o_slam = S(over(OTO, lean=18, fzL=0.08, fzR=0.2, fyR=0.12, head_x=-8, wfR=40, afL=70, aoL=30, elL=40),
+               hR=(-0.06, -0.46, 2.02))
+    o_slam = over(o_slam, afL=70, aoL=30, elL=40)
+    o_hang = over(o_slam, lean=-2, afR=174, aoR=-24, elR=6, wfR=-10, fingR=60, afL=40, aoL=40, elL=30,
+                  fzL=0.02, fzR=0.06, fyL=0.06, fyR=0.02, head_x=-6, toe_=20)
+    o_hang2 = over(o_hang, fyL=-0.04, fyR=0.1, lean=2, aoL=48)
+    A["dunk_one"] = dict(len=38, loop=False, f=keys_anim(
+        [(0, HOLD), (6, o_g), (9, o_to), (15, o_rise), (20, o_slam), (23, o_hang), (28, o_hang2), (33, d_land), (38, STANCE)], 38),
+        ev={"takeoff": 9 / FPS, "slam": 20 / FPS, "release_rim": 28 / FPS, "land": 33 / FPS}, two_hand_until="takeoff", hand="R")
+
+    # TOMAHAWK: salto a dos pies, el balón en la derecha armado muy atrás por detrás de la cabeza (cuerpo en
+    # arco) y golpe de arriba abajo. El brazo izquierdo apunta al aro.
+    t_g = S(over(HOLDB, drop=0.24, lean=26, head_x=-22, fyL=0.12, fyR=-0.12), **two((0, -0.26, 0.88)))
+    TTO = over(HOLDB, drop=-0.03, lean=0, toe_=42, head_x=-26)
+    t_to = S(TTO, **two((-0.04, -0.18, 1.82)))
+    t_cock = S(over(TTO, lean=-24, fz_=0.3, fyL=-0.16, fyR=-0.2, head_x=-14, wfR=-35, fingR=20), hR=(-0.12, 0.30, 2.08))
+    t_cock = over(t_cock, afL=150, aoL=10, elL=12, atL=0, fingL=5)
+    t_slam = S(over(TTO, lean=26, fz_=0.14, fyL=0.16, fyR=0.1, head_x=-4, wfR=50, afL=60, aoL=26, elL=40), hR=(-0.05, -0.47, 2.0))
+    t_slam = over(t_slam, afL=60, aoL=26, elL=40)
+    t_hang = over(d_hang, afL=50, aoL=36, elL=30, fingL=10)
+    A["dunk_tomahawk"] = dict(len=40, loop=False, f=keys_anim(
+        [(0, HOLD), (8, t_g), (10, t_to), (17, t_cock), (22, t_slam), (25, t_hang), (31, over(t_hang, fyL=-0.06, fyR=0.08)),
+         (36, d_land), (40, STANCE)], 40),
+        ev={"takeoff": 10 / FPS, "slam": 22 / FPS, "release_rim": 31 / FPS, "land": 36 / FPS}, two_hand_until="takeoff", hand="R")
+
+    # MOLINO: en el aire el brazo derecho da una vuelta completa por el costado (delante, abajo, atrás,
+    # arriba) con el balón en la palma y machaca. El brazo izquierdo se abre para equilibrar.
+    w_to = S(over(TTO, head_x=-24), **two((0, -0.24, 1.6)))
+    WB = over(TTO, lean=2, fz_=0.24, fyL=-0.08, fyR=0.06, head_x=-18, afL=80, aoL=40, elL=20, fingR=30)
+    w1 = S(over(WB, wfR=10), hR=(-0.26, -0.5, 1.5))
+    w2 = S(over(WB, wfR=0, fz_=0.3), hR=(-0.38, -0.08, 1.2))
+    w3 = S(over(WB, wfR=-20, lean=-8, fz_=0.32), hR=(-0.36, 0.34, 1.5))
+    w4 = S(over(WB, wfR=-30, lean=-20, fz_=0.3, head_x=-10), hR=(-0.24, 0.24, 2.24))
+    w_slam = S(over(TTO, lean=24, fz_=0.14, fyL=0.14, fyR=0.08, head_x=-4, wfR=50), hR=(-0.05, -0.47, 2.0))
+    wl = dict(afL=80, aoL=40, elL=20)
+    A["dunk_windmill"] = dict(len=44, loop=False, f=keys_anim(
+        [(0, HOLD), (8, t_g), (10, w_to), (13, over(w1, **wl)), (16, over(w2, **wl)), (19, over(w3, **wl)), (22, over(w4, **wl)),
+         (25, over(w_slam, afL=60, aoL=30, elL=40)), (28, t_hang), (34, over(t_hang, fyL=-0.06, fyR=0.08)), (39, d_land), (44, STANCE)], 44),
+        ev={"takeoff": 10 / FPS, "slam": 25 / FPS, "release_rim": 34 / FPS, "land": 39 / FPS}, two_hand_until="takeoff", hand="R")
+
+    # PASO EUROPEO: primer paso hacia la izquierda con el balón protegido en esa cadera, segundo paso
+    # cruzando hacia la derecha (el juego desplaza al jugador en zigzag) y bandeja con la derecha.
+    e1 = S(over(HOLDB, drop=0.16, lean=18, head_x=-14, fxL=0.28, fyL=0.18, fyR=-0.08, fzR=0.06, hroll=6, twist=12),
+           **two((0.12, -0.26, 1.0)))
+    e2 = S(over(HOLDB, drop=0.17, lean=16, head_x=-14, fxR=0.26, fyR=0.24, fyL=-0.12, fzL=0.08, toeL=20, hroll=-6, twist=-14),
+           **two((-0.16, -0.26, 1.02)))
+    A["euro"] = dict(len=36, loop=False, f=keys_anim(
+        [(0, l0), (6, e1), (12, e2), (18, l_to), (24, l_rel), (29, over(l_rel, fyR=0.2, fzR=0.25, fzL=0.08)), (32, l_land), (36, STANCE)], 36),
+        ev={"step1": 6 / FPS, "step2": 12 / FPS, "takeoff": 18 / FPS, "release": 24 / FPS, "land": 32 / FPS},
+        two_hand_until="takeoff", hand="R")
+
+    # BOMBITA (floater): salto corto a una pierna y el balón sale pronto, alto y suave, empujado con la
+    # muñeca por encima del defensor.
+    f_g = S(over(HOLDB, drop=0.13, lean=14, head_x=-16, fyL=0.16), **two((0, -0.3, 1.05)))
+    FTO = over(HOLDB, drop=0.0, lean=6, head_x=-26, toeL=32, fyL=-0.03, fyR=0.24, fzR=0.3, toeR=10)
+    f_to = S(FTO, **two((-0.04, -0.28, 1.6)))
+    f_rel = S(over(FTO, lean=2, fzL=0.05, head_x=-30, wfR=-20, fingR=0, afL=85, aoL=-6, elL=50), hR=(-0.07, -0.36, 2.08))
+    f_rel = over(f_rel, afL=85, aoL=-6, elL=50)
+    f_flick = over(f_rel, wfR=55, elR=max(f_rel["elR"] - 8, 0))
+    A["floater"] = dict(len=30, loop=False, f=keys_anim(
+        [(0, l0), (5, f_g), (8, f_to), (12, f_rel), (14, f_flick), (19, over(f_flick, fyR=0.16, fzR=0.18)), (22, l_land), (30, STANCE)], 30),
+        ev={"takeoff": 8 / FPS, "release": 13 / FPS, "land": 22 / FPS}, two_hand_until="takeoff", hand="R")
+
+    # TIRO EN FADE (fadeaway): mismo gesto de tiro con el cuerpo inclinado hacia atrás y las piernas
+    # delante; el juego aleja al jugador del aro durante el salto.
+    fa_set = over(s_set, lean=-16, head_x=-6, fyL=0.14, fyR=0.06, fz_=0.1)
+    fa_rel = over(s_rel, lean=-18, head_x=-4, fyL=0.16, fyR=0.08, fz_=0.12, afR=s_rel["afR"] - 8)
+    fa_air = over(fa_rel, fzL=0.14, fzR=0.08, fyL=0.2)
+    fa_land = over(s_land, lean=-2, drop=0.13, fyL=0.08)
+    A["fadeaway"] = dict(len=36, loop=False, f=keys_anim(
+        [(0, HOLD), (7, s_g), (10, over(s_to, lean=-4)), (15, fa_set), (17, fa_rel), (24, fa_air), (27, fa_land), (36, STANCE)], 36),
+        ev={"takeoff": 10 / FPS, "release": 16 / FPS, "land": 27 / FPS}, two_hand_until="release")
+
+    # PASE PICADO: empuje hacia abajo y delante; el balón bota a medio camino (lo hace el juego)
+    pb = S(over(HOLDB, drop=0.13, lean=24, head_x=-14, fyL=0.16, wf_=40), **two((0, -0.55, 0.86)))
+    A["pass_bounce"] = dict(len=14, loop=False, f=keys_anim([(0, HOLD), (5, pb), (8, pb), (14, STANCE)], 14),
+                            ev={"release": 6 / FPS}, two_hand_until="release")
+
+    # PASE SIN MIRAR: el pase de pecho con la cabeza girada hacia otro lado
+    A["pass_nolook"] = dict(len=14, loop=False, f=keys_anim(
+        [(0, over(HOLD, head_z=-20)), (5, over(p_push, head_z=-48, twist=-6)), (8, over(p_push, head_z=-50)), (14, over(STANCE, head_z=-10))], 14),
+        ev={"release": 6 / FPS}, two_hand_until="release")
+
+    # CELEBRACIONES (estéticas): señalar al cielo con los dos brazos · brazos cruzados y gesto de «tranquilo»
+    sky1 = over(IDLE, drop=0.02, lean=-12, head_x=20, af_=165, ao_=-20, el_=8, at_=0, fing_=70, wf_=-10)
+    sky2 = over(sky1, af_=172, lean=-16, head_x=26)
+    A["cel_sky"] = dict(len=40, loop=False, f=keys_anim([(0, STANCE), (8, sky1), (16, sky2), (26, sky2), (40, IDLE)], 40), ev={})
+    cool = S(over(IDLE, drop=0.01, lean=-6, head_x=-6, fing_=80, at_=40, shrug_=4), hL=(-0.1, -0.2, 1.3), hR=(0.12, -0.18, 1.28))
+    cool2 = over(cool, head_x=6, head_z=-8, lean=-8)
+    A["cel_cool"] = dict(len=40, loop=False, f=keys_anim([(0, STANCE), (8, cool), (16, cool2), (24, cool), (30, cool2), (40, IDLE)], 40), ev={})
 
 
 # ----------------------------------------------------------------- regates (v0.5)

@@ -202,7 +202,22 @@ func _step_pass(dt: float) -> void:
 	var a: Vector3 = pi["from"]
 	var b: Vector3 = pi["to"]
 	var prev := position
-	position = a.lerp(b, u) + Vector3.UP * pi["arc"] * 4.0 * u * (1.0 - u)
+	if pi.get("bounce", false):
+		# (v0.9) pase picado: baja hasta el suelo a un 55 % del camino y sube hasta las manos del receptor
+		var ub := 0.55
+		var flat := a.lerp(b, u)
+		if u < ub:
+			var k := u / ub
+			flat.y = lerpf(a.y, R, k * k)
+		else:
+			var k2 := (u - ub) / (1.0 - ub)
+			flat.y = lerpf(R, b.y, 1.0 - (1.0 - k2) * (1.0 - k2)) + 0.25 * sin(PI * k2)
+		position = flat
+		if u >= ub and not pi.get("bounced", false):
+			pi["bounced"] = true
+			floor_bounce.emit(0.4)
+	else:
+		position = a.lerp(b, u) + Vector3.UP * pi["arc"] * 4.0 * u * (1.0 - u)
 	vel = (position - prev) / maxf(dt, 1e-4)
 	if u >= 1.0:
 		pass_arrived.emit(pi["target"])
