@@ -52,3 +52,10 @@
 - Web v0.6: ver «Publicación» abajo.
 - Commit del juego: rama `claude/court-riot-v0-1`. Los `blender/out/*.blend1` (copias de seguridad de
   Blender) no se suben.
+
+## Publicación
+- Web v0.6 publicada como artefacto privado de la persona: versión **1797428452-0982**
+  (https://claude.ai/artifact/6XsiUyESGnd3NmvYjky5GQ). En la próxima publicación solo cambian `index.html` e
+  `index.data.js` si no cambia el motor (copiarlos a `scratchpad/pub/` y llamar antes a `list_files`).
+- También en la rama `claude/web` del mismo repositorio (commit 5f99bf1).
+- Juego: commit bfb89b7 y siguientes en `claude/court-riot-v0-1`.
