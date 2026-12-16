@@ -19,7 +19,8 @@ const STUN := "stun"
 const FAKE := "fake"          # finta de tiro (toque breve en TIRAR)
 const SCREEN := "screen"      # pantalla
 const POST := "post"          # de espaldas al aro (pívot)
-const SPIN := "spin"          # giro de penetración (alero)
+const SPIN := "spin"          # (v0.3) giro automático del alero; desde v0.5 el giro es un regate más (DRIB)
+const DRIB := "dribble"       # regate (v0.5): crossover, entre piernas, por detrás, hesitación, giro, retroceso
 
 const FAKE_WINDOW := 0.17     # soltar TIRAR antes de esto = finta (antes del despegue a 0,33 s: no hay espera)
 const FAKE_LEN := 0.38
@@ -64,7 +65,11 @@ var caught_t := -99.0          # momento en que recibió el último pase (recibi
 var screened_t := 0.0          # desequilibrio tras chocar con una pantalla (acelera menos)
 var cut_t := 0.0               # corte hacia el aro en curso
 var called_t := -99.0          # último momento en que pidió el balón
-var buf := {}                  # pulsación humana guardada mientras está ocupado {f, pid, age, tap}
+var buf := {}                  # pulsación humana guardada mientras está ocupado {f, pid, age, tap, dir}
+var drib_log: Array = []       # momentos de los últimos regates (fatiga por abuso)
+var last_drib := {}            # último regate terminado {move, until}: permite enlazar justo al acabar
+var hist: Array = []           # [tiempo, posición, velocidad] de los últimos 0,6 s: lo que ve un defensor con retraso
+var broke_t := -99.0           # último desequilibrio sufrido (defensor)
 const BUF_MAX := 0.6           # cuánto espera una pulsación hecha durante otra acción
 const DOWN_FIELDS := ["shoot_down", "pass_down", "action_down", "call_down", "screen_down", "cut_down"]
 
@@ -131,6 +136,8 @@ func can_post() -> bool:
 
 ## Giro: base del alero, yendo hacia el aro con un defensor delante.
 func can_spin() -> bool:
+	# v0.3: giro automático del alero. Se conserva como consulta (pruebas antiguas); el giro se pide con
+	# REGATE + joystick hacia el lado de la mano del balón (ver pick_dribble).
 	if not has_ball or position_id != "SF" or state != FREE or game == null:
 		return false
 	if Vector2(vel.x, vel.z).length() < 2.2 or not approaching_rim():
@@ -178,6 +185,10 @@ func step(dt: float) -> void:
 		skill_cd[k] = maxf(0.0, skill_cd[k] - dt)
 	if human:
 		_buffer_inputs(dt)
+	if game != null:
+		hist.append([game.sim_time, position, vel])
+		while hist.size() > 2 and game.sim_time - float(hist[0][0]) > 0.6:
+			hist.pop_front()
 	var stam := a("stamina")
 	if intent.sprint and vel.length() > 2.0 and state == FREE:
 		energy = maxf(0.0, energy - dt * (0.26 - 0.12 * stam))
@@ -212,7 +223,7 @@ func step(dt: float) -> void:
 		BLOCK, REBOUND:
 			_jump_action(dt)
 		CROSS:
-			_cross(dt)
+			_set_state(FREE)     # (v0.4) ya no se usa: el crossover es un regate (DRIB)
 		CELEBRATE:
 			_move(dt, 0.0, 10.0)
 			if t >= Db.anim_info("celebrate")["length"]:
@@ -231,6 +242,8 @@ func step(dt: float) -> void:
 			_post(dt)
 		SPIN:
 			_spin(dt)
+		DRIB:
+			_dribble(dt)
 	position = Court.clamp_player(position)
 
 func _any_down() -> bool:
@@ -242,13 +255,13 @@ func _any_down() -> bool:
 ## Una pulsación hecha mientras el jugador está ocupado (pase, regate, robo...) no se pierde: se guarda
 ## hasta BUF_MAX y se aplica en cuanto puede actuar. Si caduca, queda registrada como perdida.
 func _buffer_inputs(dt: float) -> void:
-	var free_now := state in [FREE, CATCH, POST, SCREEN] or (state == FAKE and t >= 0.15)
+	var free_now := state in [FREE, CATCH, POST, SCREEN] or (state == FAKE and t >= 0.15) or drib_can_chain()
 	if not free_now:
 		for f in DOWN_FIELDS:
 			if intent.get(f):
 				if not buf.is_empty() and game != null:
 					game.input_result(buf["pid"], "sustituida por otra pulsación")
-				buf = {"f": f, "pid": intent.press_id, "age": 0.0, "tap": -1.0}
+				buf = {"f": f, "pid": intent.press_id, "age": 0.0, "tap": -1.0, "dir": intent.drib_dir}
 				intent.set(f, false)
 		if not buf.is_empty():
 			if buf["f"] == "shoot_down" and intent.shoot_up and intent.tap_dur >= 0.0:
@@ -262,6 +275,7 @@ func _buffer_inputs(dt: float) -> void:
 		if not _any_down():
 			intent.set(buf["f"], true)
 			intent.press_id = buf["pid"]
+			intent.drib_dir = buf.get("dir", Vector2.ZERO)
 			if buf["tap"] >= 0.0:
 				intent.tap_dur = buf["tap"]
 				intent.shoot_up = true
@@ -348,15 +362,16 @@ func _free(dt: float) -> void:
 			game.request_pass(self)
 			_res("pase" if state == PASS else "pase: sin compañero")
 		elif intent.action_down:
-			if can_post():
+			if can_post() and intent.drib_dir.length() < 0.35:
 				begin_post()
 				_res("espaldas")
-			elif can_spin():
-				begin_spin()
-				_res("giro" if state == SPIN else "giro: sin energía")
 			else:
-				begin_crossover()
-				_res("regate" if state == CROSS else "regate: sin energía")
+				var mv := pick_dribble(intent.drib_dir)
+				if begin_dribble(mv):
+					_res("regate: " + mv)
+				else:
+					_res("regate: sin energía")
+					game.on_drib_fail(self, mv, drib_cost(mv))
 	else:
 		if intent.shoot_down:
 			if game.ball.is_free() or (game.ball.state == Ball.S.SHOT):
@@ -387,7 +402,12 @@ func _free(dt: float) -> void:
 ## Pulsar TIRAR con balón: cerca del aro hace bandeja o mate (acción contextual), si no, tiro en suspensión.
 func begin_shot() -> void:
 	var d := dist_rim()
-	if d < 3.4 and approaching_rim() or can_dunk(d) and approaching_rim():
+	# (v0.5) giro → bandeja: el giro acaba con el paso de recogida, la bandeja llega desde 0,5 m más lejos
+	var lay_r := 3.4
+	if str(last_drib.get("move", "")) == "spin" and game.sim_time - float(last_drib.get("t", -9.0)) < 0.4 \
+			or state == DRIB and str(st.get("move", "")) == "spin":
+		lay_r += 0.5
+	if d < lay_r and approaching_rim() or can_dunk(d) and approaching_rim():
 		if can_dunk(d):
 			_start_dunk()
 			_res("mate")
@@ -413,6 +433,20 @@ func begin_shot() -> void:
 		mods["contest_mult"] = skv("sg_atras", "contest_mult")
 		mods["prob_mult"] = skv("sg_atras", "prob_mult")
 		use_skill("sg_atras")
+	# Regate → tiro (v0.5): justo al salir de un regate (o en su ventana de enlace)
+	var from_drib: bool = not last_drib.is_empty() and game.sim_time - float(last_drib.get("t", -9.0)) < 0.4
+	if from_drib:
+		var pm := str(last_drib.get("move", ""))
+		if pm in ["legs", "retreat"] and away and back == Vector3.ZERO and game.nearest_rival_dist(self) < 2.6:
+			# entre piernas / retroceso → paso atrás básico (la habilidad «Paso atrás» lo hace mejor)
+			back = -to_rim.normalized() * 0.6
+			mods["contest_mult"] = minf(float(mods.get("contest_mult", 1.0)), 0.8)
+			mods["from_drib"] = "stepback"
+		else:
+			# parada y tiro: frenas con el último bote; la velocidad penaliza la mitad (la habilidad
+			# «Tiro tras parada» la quita del todo). La ventaja del regate es la separación, no el tiro en sí.
+			mods["half_balance"] = true
+			mods["from_drib"] = "pullup"
 	# Tiro tras parada
 	if skill_ready("sf_parada") and speed0 > 3.0:
 		mods["no_balance"] = true
@@ -585,34 +619,244 @@ func _pass(dt: float) -> void:
 func begin_catch() -> void:
 	_set_state(CATCH)
 
+## Compatibilidad (v0.2-v0.4): el antiguo «cambio de mano» es ahora el crossover del sistema de regates.
 func begin_crossover() -> void:
-	var cost := 0.04 if position_id == "PG" else 0.08   # base: el regate cansa la mitad
-	if energy < cost:
-		return
-	energy -= cost
-	var from := hand
-	var data := {"from": from, "switched": false}
-	var kick := 3.2
-	if skill_ready("pg_relampago") and game.nearest_rival_dist(self) < 2.4:
-		data["tempo"] = 1.0 / skv("pg_relampago", "duration_mult")
-		data["break_bonus"] = skv("pg_relampago", "break_bonus")
-		kick *= skv("pg_relampago", "boost")
-		use_skill("pg_relampago")
-	_set_state(CROSS, data)
-	var side := right() * (-1.0 if from == "R" else 1.0)  # el balón cruza hacia la otra mano
-	vel += side * kick
-	boost_t = 0.55
-	game.on_crossover(self)
+	begin_dribble("cross")
 
-func _cross(dt: float) -> void:
-	_move(dt, _max_speed(), _accel() * 0.8)
-	if vel.length() > 0.4:
-		_face(vel, dt, 8.0)
-	if not st["switched"] and t >= Db.ev("crossover", "switch"):
+# ------------------------------------------------------------------ regates (v0.5)
+# Ver data/dribbles.json y docs/DRIBBLES.md. Un regate es: amago (lo primero que ve el defensor), salida
+# explosiva en el momento «cut», cambio de mano (si lo tiene) cuando la otra mano recoge el balón, y una
+# ventana de enlace («chain») desde la que se puede tirar, pasar o empezar otro regate sin esperar al final.
+
+## Ejes de referencia de los regates: [hacia el aro, derecha del jugador mirando al aro].
+func drib_basis() -> Array:
+	var f := Court.rim() - position
+	f.y = 0
+	if f.length() < 1.2:
+		f = forward()
+	f = f.normalized()
+	return [f, Vector3(-f.z, 0, f.x)]
+
+## Lo que ve un defensor que reacciona con «delay» s de retraso: [posición, velocidad] de entonces.
+func seen(delay: float) -> Array:
+	if hist.is_empty() or game == null:
+		return [position, vel]
+	var when: float = game.sim_time - delay
+	for i in range(hist.size() - 1, -1, -1):
+		if float(hist[i][0]) <= when:
+			return [hist[i][1], hist[i][2]]
+	return [hist[0][1], hist[0][2]]
+
+## Lado de la mano del balón (vector en el suelo).
+func ball_side() -> Vector3:
+	var r: Vector3 = drib_basis()[1]
+	return r if hand == "R" else -r
+
+## Ángulo del joystick en grados (0 = hacia el aro, 90 = lado de la mano libre, 180 = alejarse,
+## 270 = lado de la mano del balón).
+func drib_angle(stick: Vector2) -> float:
+	var f: Vector3 = drib_basis()[0]
+	var sv := Vector3(stick.x, 0, stick.y)
+	return fposmod(rad_to_deg(atan2(sv.dot(-ball_side()), sv.dot(f))), 360.0)
+
+## Regates permitidos para mi posición y mis habilidades equipadas.
+func drib_allowed() -> Array:
+	var doc: Dictionary = Db.dribbles_doc
+	var out: Array = (doc["allowed"].get(position_id, ["cross"]) as Array).duplicate()
+	for sid in doc.get("skill_unlocks", {}):
+		if sk(sid) > 0:
+			for m in doc["skill_unlocks"][sid]:
+				if not m in out:
+					out.append(m)
+	return out
+
+## Regate según el joystick en el momento de pulsar (sin joystick: el regate firma de la posición).
+## Si mi posición no tiene ese regate, sale el más parecido que sí tenga (tabla «fallback»).
+func pick_dribble(stick: Vector2) -> String:
+	var doc: Dictionary = Db.dribbles_doc
+	var mv: String = doc["signature"].get(position_id, "cross")
+	if stick.length() >= 0.35:
+		var ang := drib_angle(stick)
+		if ang >= 330.0:
+			ang -= 360.0
+		for sc in doc["sectors"]:
+			if ang >= float(sc["from"]) and ang < float(sc["to"]):
+				mv = sc["move"]
+	var allowed := drib_allowed()
+	var guard := 0
+	while not mv in allowed and guard < 6:
+		mv = doc["fallback"].get(mv, "cross")
+		guard += 1
+	return mv
+
+## Coste real del próximo regate: base × posición × (1 + 50 % por cada regate de los últimos 2,5 s).
+func drib_cost(mv: String) -> float:
+	var doc: Dictionary = Db.dribbles_doc
+	var fat: Dictionary = doc["fatigue"]
+	var now: float = game.sim_time if game != null else 0.0
+	var recent := 0
+	for x in drib_log:
+		if now - float(x) < float(fat["window"]):
+			recent += 1
+	var posk: float = {"PG": 0.6, "SG": 0.8, "SF": 0.9, "PF": 1.0, "C": 1.1}.get(position_id, 1.0)
+	var skm := skv("x_manos", "cost_mult") if sk("x_manos") > 0 else 1.0
+	return float(Db.drib(mv)["cost"]) * posk * skm * (1.0 + float(fat["per_move"]) * recent)
+
+## ¿Estoy en la ventana de enlace de un regate? (se puede tirar, pasar u otro regate ya)
+func drib_can_chain() -> bool:
+	return state == DRIB and t >= float(st.get("chain", 99.0))
+
+func begin_dribble(mv: String) -> bool:
+	if not has_ball or game == null:
+		return false
+	var d: Dictionary = Db.drib(mv)
+	var cost := drib_cost(mv)
+	if energy < cost:
+		return false
+	if state == DRIB:
+		_end_dribble()      # encadenado: termina el anterior (completa el cambio de mano y deja last_drib)
+	var doc: Dictionary = Db.dribbles_doc
+	var fat: Dictionary = doc["fatigue"]
+	var now: float = game.sim_time
+	var combo := drib_can_chain() or (not last_drib.is_empty() and now <= float(last_drib.get("until", -1.0)))
+	var prev := str(st.get("move", "")) if state == DRIB else str(last_drib.get("move", ""))
+	energy -= cost
+	drib_log.append(now)
+	while drib_log.size() > 8:
+		drib_log.pop_front()
+	var low := energy < float(fat["low_energy"])
+	var tempo: float = float(doc["tempo_pos"].get(position_id, 1.0))
+	if low:
+		tempo *= float(fat["low_tempo"])
+	var data := {"move": mv, "from": hand, "switched": false, "cut_done": false, "combo": combo, "prev": prev,
+		"low": low, "d_start": game.nearest_rival_dist(self),
+		"ang": drib_angle(intent.drib_dir) if intent.drib_dir.length() >= 0.35 else -1.0}
+	# Cambio relámpago (habilidad): el crossover es más corto y explosivo
+	var kick := 1.0
+	if mv == "cross" and skill_ready("pg_relampago") and game.nearest_rival_dist(self) < 2.4:
+		tempo /= skv("pg_relampago", "duration_mult")
+		data["break_bonus"] = skv("pg_relampago", "break_bonus")
+		kick = skv("pg_relampago", "boost")
+		use_skill("pg_relampago")
+	data["tempo"] = tempo
+	# calidad: manejo, energía y encadenar en la ventana buena
+	var q := 0.3 + 0.5 * a("handling") + (0.15 if combo else 0.0) + (0.05 if energy > 0.6 else 0.0) - (0.2 if low else 0.0)
+	data["q"] = clampf(q + float(data.get("break_bonus", 0.0)), 0.0, 1.0)
+	# direcciones (el regate se hace de cara al aro)
+	var basis := drib_basis()
+	var f: Vector3 = basis[0]
+	var bs := ball_side()
+	var fs := -bs
+	var ex: Dictionary = d["exit"]
+	var lat := float(ex["lateral"])
+	var fw := float(ex["forward"])
+	var exitv := Vector3.ZERO
+	match str(ex["dir"]):
+		"free", "back_free", "fwd_free":
+			exitv = fs * lat + f * fw
+		"ball":
+			exitv = bs * lat + f * fw
+		"away":
+			exitv = f * fw
+		"stick":
+			var sv := Vector3(intent.drib_dir.x, 0, intent.drib_dir.y)
+			exitv = (sv.normalized() if sv.length() > 0.35 else f) * fw
+	exitv *= kick * (0.85 + 0.3 * float(data["q"]))
+	data["exit"] = exitv
+	var sl: Dictionary = d["sell"]
+	var sellv := Vector3.ZERO
+	match str(sl["dir"]):
+		"ball":
+			sellv = bs * float(sl["speed"]) + f * 0.4
+		"forward":
+			sellv = f * float(sl["speed"])
+	data["sell"] = sellv
+	data["sell_until"] = float(sl["until"])
+	data["sell_kind"] = str(sl["dir"])
+	var anim: String = str(d["anim"]) + ("_L" if hand == "L" else "")
+	data["anim"] = anim
+	data["len"] = float(Db.anim_info(anim).get("length", 0.5))
+	data["cut"] = Db.ev(anim, "cut", 0.12)
+	data["chain"] = Db.ev(anim, "chain", data["len"] * 0.75)
+	data["switch"] = Db.ev(anim, "switch", 99.0)
+	if mv == "spin":
+		data["chain"] = 0.4
+		data["right_turn"] = hand == "R"
+		data["side"] = bs
+	_set_state(DRIB, data)
+	yaw = atan2(f.x, f.z) if mv != "retreat" else yaw
+	game.on_dribble(self, mv)
+	return true
+
+## Exposición del balón ahora mismo (0 protegido .. 1 delante y suelto). La usa el robo.
+func drib_exposure() -> float:
+	if state != DRIB:
+		return 0.4
+	var e := 0.4
+	for row in Db.drib(str(st["move"]))["exposure"]:
+		if t >= float(row[0]) and t < float(row[1]):
+			e = float(row[2])
+	if st.get("low", false):
+		e += float(Db.dribbles_doc["fatigue"]["low_exposure"])
+	return clampf(e, 0.0, 1.0)
+
+func _dribble(dt: float) -> void:
+	var mv: String = st["move"]
+	var f: Vector3 = drib_basis()[0]
+	if mv != "spin":
+		_face(f if mv != "retreat" else f, dt, 10.0)
+	if mv == "spin":
+		var u := clampf(t / 0.5, 0.0, 1.0)
+		var lat_dir: Vector3 = st["side"]
+		var want := (lat_dir * cos(u * PI * 0.5) + f * sin(u * PI * 0.5)).normalized() * _max_speed() * (0.85 + 0.15 * float(st["q"]))
+		vel = vel.lerp(want, clampf(dt * 14.0, 0, 1))
+		position += vel * dt
+		if not st["cut_done"] and t >= float(st["cut"]):
+			st["cut_done"] = true
+			game.on_drib_cut(self, mv, lat_dir)
+	elif t < float(st["sell_until"]) and not st["cut_done"]:
+		# amago: lo que ve primero el defensor
+		var target: Vector3 = st["sell"]
+		vel = vel.move_toward(target, 26.0 * dt)
+		position += vel * dt
+	elif not st["cut_done"] and t >= float(st["cut"]):
+		st["cut_done"] = true
+		var ev: Vector3 = st["exit"]
+		vel = ev
+		boost_t = float(Db.drib(mv)["exit"]["boost"])
+		position += vel * dt
+		game.on_drib_cut(self, mv, ev.normalized() if ev.length() > 0.01 else f)
+	elif not st["cut_done"]:
+		# entre el amago y la salida: frenada controlada
+		vel = vel.move_toward(Vector3.ZERO, 14.0 * dt)
+		position += vel * dt
+	elif t < float(st["chain"]):
+		# la salida conserva su impulso (sin deslizar: frena poco a poco)
+		vel = vel.move_toward(Vector3.ZERO, 3.5 * dt)
+		position += vel * dt
+	else:
+		_move(dt, _max_speed(), _accel())
+	if not st["switched"] and t >= float(st["switch"]):
 		st["switched"] = true
 		hand = "L" if st["from"] == "R" else "R"
-	if t >= Db.anim_info("crossover")["length"]:
-		_set_state(FREE)
+	if drib_can_chain() and _any_down():
+		_end_dribble()
+		_free(dt)
+		return
+	if t >= float(st["len"]):
+		_end_dribble()
+
+func _end_dribble() -> void:
+	if not st["switched"] and float(st.get("switch", 99.0)) < 50.0:
+		hand = "L" if st["from"] == "R" else "R"
+	last_drib = {"move": st["move"], "until": game.sim_time + 0.35, "t": game.sim_time}
+	_set_state(FREE)
+
+## Pierde el equilibrio (defensor que mordió un amago): sigue un instante hacia donde iba y se recompone.
+func lose_balance(dur: float, toward: Vector3) -> void:
+	broke_t = game.sim_time if game != null else 0.0
+	var side := "R" if toward.dot(right()) > 0.0 else "L"
+	_set_state(STUN, {"dur": dur, "stumble": true, "side": side})
 
 
 # ------------------------------------------------------------------ sin balón y movimientos base

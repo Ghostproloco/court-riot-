@@ -47,6 +47,16 @@ Leyenda: ✅ hecho y probado · 🟡 hecho sin probar del todo · ⬜ pendiente 
   habilidad · recompensas y compras sin duplicados. 🟡 Sin probar en un móvil real.
 - ⬜ Siguiente: capítulo 2 de la carrera, más prendas (otras ranuras y celebraciones), arco defensivo.
 - ⬜ P7 Online y social (servidor autoritativo; antes se explicarán costes)
+- ✅ Encargo «streetball completo» · Entrega 1 (v0.5): seis regates completos (animación L/R, balón, salida,
+  coste, enlaces, defensa sin azar, IA, ejercicios REGATES y ENLACES, rueda e indicador). 🟡 Sin probar en un
+  móvil real.
+- ⬜ Entrega 2: personaje de referencia en Blender (frente, perfil, espalda, primer plano, poses, cámara de partido)
+  y aplicarlo a los 5; rig con perfiles por posición.
+- ⬜ Entrega 3: tiros, mates, pases y habilidades (≥ 30, distinguiendo activa / contextual / pasiva / cosmética).
+- ⬜ Entrega 4: vestuario (más ranuras), talentos, progresión (misiones, retos, logros) y capítulo de carrera.
+- ⬜ Entrega 5: diez personajes, desafíos y canchas (azotea, pabellón).
+- ⬜ Entrega 6: multijugador local (servidor local, varios clientes, validación en servidor).
+- ⬜ Regates 7-14 del catálogo.
 
 ## Hito 4 · Contenido
 - ✅ BRICK y GHOST · ⬜ VEX

@@ -19,6 +19,11 @@ func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--sims="):
 			sims = int(a.split("=")[1])
+	if "--solo-v05" in OS.get_cmdline_user_args():
+		await _v05()
+		print("RESULTADO: %d bien, %d fallos" % [passes, fails])
+		get_tree().quit(1 if fails > 0 else 0)
+		return
 	if "--solo-v04" in OS.get_cmdline_user_args():
 		await _v04()
 		print("RESULTADO: %d bien, %d fallos" % [passes, fails])
@@ -57,8 +62,15 @@ func _ready() -> void:
 	print("== entrada de extremo a extremo (laboratorio de controles)")
 	test_input_e2e()
 	await _v04()
+	await _v05()
 	print("RESULTADO: %d bien, %d fallos" % [passes, fails])
 	get_tree().quit(1 if fails > 0 else 0)
+
+func _v05() -> void:
+	var t5 = load("res://tests/tests_v05.gd").new()
+	add_child(t5)
+	await t5.run(self)
+	t5.queue_free()
 
 func _v04() -> void:
 	var t4 = load("res://tests/tests_v04.gd").new()
@@ -215,7 +227,8 @@ func _sim(seed: int, minutes: float, target := 21) -> Match:
 
 func test_sims(n: int) -> void:
 	var total := {"shots": 0, "makes": 0, "pts": 0, "games": 0, "steals": 0, "blocks": 0, "passes": 0,
-		"posts": 0, "hooks": 0, "hook_makes": 0, "screens": 0, "screen_hits": 0, "spins": 0}
+		"posts": 0, "hooks": 0, "hook_makes": 0, "screens": 0, "screen_hits": 0, "spins": 0, "dribs": 0, "ankles": 0,
+		"kinds": {}}      # (v0.5) por tipo de tiro: [intentos, canastas, suma de presión], y tras regate aparte
 	for k in n:
 		var seed := 1000 + k
 		var t0 := Time.get_ticks_msec()
@@ -234,7 +247,18 @@ func test_sims(n: int) -> void:
 			total["blocks"] += p.stats["blk"]
 		ok(pts[0] == m.rules.score[0] and pts[1] == m.rules.score[1], "semilla %d: puntos de jugadores = marcador %s vs %s" % [seed, pts, m.rules.score])
 		var scored_events := 0
+		var after := {}
 		for e in m.log_events:
+			if e[1] == "shot_start":
+				after[e[2]["p"]] = str(e[2].get("after", ""))
+			elif e[1] == "shot":
+				var kk: String = str(e[2].get("kind", "jump")) + (" tras regate" if after.get(e[2]["p"], "") != "" else "")
+				var row: Array = total["kinds"].get(kk, [0, 0, 0.0])
+				row[0] += 1
+				row[1] += int(e[2]["make"])
+				row[2] += float(e[2]["contest"])
+				total["kinds"][kk] = row
+				after[e[2]["p"]] = ""
 			if e[1] == "score" and e[2]["counted"]:
 				scored_events += 1
 			match e[1]:
@@ -242,6 +266,11 @@ func test_sims(n: int) -> void:
 				"screen_set": total["screens"] += 1
 				"screen": total["screen_hits"] += 1
 				"spin": total["spins"] += 1
+				"drib":
+					total["dribs"] += 1
+					if e[2]["move"] == "spin":
+						total["spins"] += 1
+				"ankle": total["ankles"] += 1
 				"shot":
 					if e[2].get("kind", "") == "hook":
 						total["hooks"] += 1
@@ -257,8 +286,13 @@ func test_sims(n: int) -> void:
 	if total["games"] > 0:
 		print("  media: %.1f puntos/partido, %.0f%% de acierto, %d robos, %d tapones" % [
 			float(total["pts"]) / total["games"], 100.0 * total["makes"] / maxf(1, total["shots"]), total["steals"], total["blocks"]])
-		print("  movimientos: %d juegos de espaldas, %d ganchos (%d dentro), %d pantallas (%d frenan a un defensor), %d giros" % [
-			total["posts"], total["hooks"], total["hook_makes"], total["screens"], total["screen_hits"], total["spins"]])
+		print("  movimientos: %d juegos de espaldas, %d ganchos (%d dentro), %d pantallas (%d frenan a un defensor), %d regates (%d giros), %d desequilibrios" % [
+			total["posts"], total["hooks"], total["hook_makes"], total["screens"], total["screen_hits"], total["dribs"], total["spins"], total["ankles"]])
+		var kt := []
+		for kk in total["kinds"]:
+			var row: Array = total["kinds"][kk]
+			kt.append("%s %d/%d (%.0f%%, presión %.2f)" % [kk, row[1], row[0], 100.0 * row[1] / maxf(1, row[0]), row[2] / maxf(1, row[0])])
+		print("  tiros: " + "; ".join(kt))
 		ok(total["posts"] >= total["games"], "la IA del pívot juega de espaldas (%d en %d partidos)" % [total["posts"], total["games"]])
 		ok(total["hooks"] >= total["games"] / 2, "la IA del pívot lanza ganchos (%d en %d partidos)" % [total["hooks"], total["games"]])
 		ok(total["screen_hits"] > 0, "las pantallas de la IA llegan a frenar a defensores (%d)" % total["screen_hits"])
@@ -467,8 +501,10 @@ func test_positions() -> void:
 	ok(not pg.can_post(), "el base no juega de espaldas")
 	pg.energy = 1.0
 	pg.cancel_to_free()
+	pg.drib_log.clear()
+	var e_pg: float = pg.drib_cost("cross")
 	pg.begin_crossover()
-	ok(absf(pg.energy - 0.96) < 0.001, "el regate del base gasta la mitad de energía")
+	ok(absf(pg.energy - (1.0 - e_pg)) < 0.001 and e_pg < 0.6 * c.drib_cost("cross"), "el regate del base gasta mucha menos energía que el del pívot (%.3f frente a %.3f)" % [e_pg, c.drib_cost("cross")])
 	# giro del alero: va hacia el aro con un defensor delante
 	m.ball.give(sf)
 	sf.position = Vector3(0, 0, 5.0)
@@ -702,7 +738,7 @@ func test_input_e2e() -> void:
 	_rel("shoot", 0.75)
 	_tick(m, 40)
 	var ra: String = m.human_input.find(id_after).get("result", "")
-	ok(m.human_input.find(id_cross).get("result", "") == "regate" and ra in ["tiro", "bandeja", "mate"], "TIRAR durante un regate se aplica después (%s)" % ra)
+	ok(str(m.human_input.find(id_cross).get("result", "")).begins_with("regate") and ra in ["tiro", "bandeja", "mate"], "TIRAR durante un regate se aplica después (%s)" % ra)
 	var res := _results(m)
 	print("  registro: %d pulsaciones, %d perdidas, %d duplicadas, %d ignoradas" % [res["n"], res["lost"], res["dup"], res["ign"]])
 	ok(res["lost"] == 0 and res["dup"] == 0, "ninguna pulsación perdida ni duplicada")
@@ -747,7 +783,14 @@ func test_off_ball_effects() -> void:
 	ok(win >= 12, "la pantalla abre una ventana de tiro con menos presión (%.2f s)" % (win / 60.0))
 	ok(float(res[true]["max_jump"]) <= float(res[true]["max_speed"]) + 0.6, "el defensor no se desplaza a saltos (%.2f m/s)" % res[true]["max_jump"])
 	ok(float(res[true]["max_speed"]) <= 7.5, "el defensor no supera su velocidad (%.2f m/s)" % res[true]["max_speed"])
-	ok(float(res[true]["path_d1"]) > float(res[false]["path_d1"]) + 0.2, "el defensor rodea la pantalla (%.2f m frente a %.2f m)" % [res[true]["path_d1"], res[false]["path_d1"]])
+	# (v0.5) el defensor ya lee con retraso también sin pantalla, así que su recorrido no sirve para ver el rodeo:
+	# se comprueba que no atraviesa al que pone la pantalla y que esta le hace perder terreno respecto a su sitio.
+	var min_sr := 9.0
+	for f in fc:
+		min_sr = minf(min_sr, Vector2(f["d1"][0] - f["rocco"][0], f["d1"][1] - f["rocco"][1]).length())
+	print("  pantalla: distancia mínima defensor-bloqueador %.2f m" % min_sr)
+	ok(min_sr >= 0.5, "el defensor no atraviesa la pantalla (mínimo %.2f m)" % min_sr)
+	# (la pérdida de terreno ya la miden «ventaja» y «ventana de tiro» de arriba)
 	# CORTE: arrancada hacia el aro más rápida que correr sin más y pide el balón con prioridad
 	var dist := []
 	for cut in [false, true]:

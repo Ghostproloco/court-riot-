@@ -1,11 +1,25 @@
 {
- "_nota": "Ejercicios guiados de entrenamiento (v0.4). La lógica de cada uno está en scripts/match/drill.gd: coloca a los jugadores, dice qué hacer, detecta la ejecución y explica el fallo. Recompensa única por ejercicio (clave drill:<id>).",
+ "_nota": "Ejercicios guiados de entrenamiento (v0.4). La lógica de cada uno está en scripts/match/drill.gd: coloca a los jugadores, dice qué hacer, detecta la ejecución y explica el fallo. Recompensa única por ejercicio (clave drill:<id>). (v0.5) «regates» y «enlaces»: el número de pasos depende de los regates de tu posición (goal se recalcula).",
  "reward": {
   "coins": 40,
   "xp": 60,
   "char_xp": 40
  },
  "list": [
+  {
+   "id": "regates",
+   "title": "REGATES",
+   "goal": 6,
+   "what": "Cada regate de tu posición por turno: REGATE + la dirección del joystick que te indica. Si sale otro, te dice el ángulo que usaste.",
+   "detail": "Las direcciones son respecto a tu jugador mirando al aro: hacia el aro, tu mano libre, alejarte o la mano del balón."
+  },
+  {
+   "id": "enlaces",
+   "title": "ENLACES",
+   "goal": 6,
+   "what": "Regate y lo que sigue: hesitación → salida, crossover → penetración, entre piernas → paso atrás, giro → bandeja, retroceso → pase, regate → parada y tiro.",
+   "detail": "Pulsa lo siguiente durante el final del regate: se guarda y sale en cuanto se puede."
+  },
   {
    "id": "finta",
    "title": "FINTA",
@@ -51,8 +65,8 @@
  ],
  "posicion": {
   "PG": {
-   "title": "CAMBIO DE MANO",
-   "what": "Bota hacia tu defensor y pulsa REGATE a menos de 1,6 m de él; luego supéralo hacia el aro."
+   "title": "REGATE Y SALIDA",
+   "what": "Bota hacia tu defensor, pulsa REGATE a menos de 1,6 m (crossover, hesitación o por detrás) y supéralo hacia el aro."
   },
   "SG": {
    "title": "RECIBIR Y TIRAR",
@@ -60,7 +74,7 @@
   },
   "SF": {
    "title": "GIRO",
-   "what": "Corre hacia el aro con el defensor delante y pulsa GIRO (REGATE) a más de 2,2 m/s."
+   "what": "Acércate a tu defensor (menos de 1,9 m) y pulsa REGATE con el joystick hacia el lado del balón: giras de espaldas y sales por ese lado."
   },
   "PF": {
    "title": "MATE",

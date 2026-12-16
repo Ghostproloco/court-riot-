@@ -16,6 +16,7 @@ var cut_down := false         # CORTE hacia el aro (sin balón, en ataque)
 var guard_held := false       # DEFENSA intensa: pegarse a tu marca (en defensa, mantener)
 var switch_down := false      # CAMBIAR de jugador (solo en el modo de control de equipo)
 var pass_dir := Vector2.ZERO  # dirección preferida para el pase
+var drib_dir := Vector2.ZERO  # joystick en el momento de pulsar REGATE (elige el regate; v0.5)
 var face := Vector2.ZERO      # hacia dónde mirar si no se mueve (defensa)
 var release_bias := 0.0       # solo IA: segundos de error al soltar el tiro
 var press_id := -1            # pulsación humana que provocó la acción de este paso (registro)
@@ -35,6 +36,7 @@ func clear() -> void:
 	guard_held = false
 	switch_down = false
 	pass_dir = Vector2.ZERO
+	drib_dir = Vector2.ZERO
 	face = Vector2.ZERO
 	press_id = -1
 	tap_dur = -1.0

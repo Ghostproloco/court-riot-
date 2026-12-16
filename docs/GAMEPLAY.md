@@ -25,7 +25,7 @@ cambia según la situación y el botón parpadea 0,35 s cuando cambia:
 |---|---|---|---|---|
 | Grande | TIRAR / BANDEJA / MATE / GANCHO | PEDIR | REBOTE | TAPÓN |
 | 2 | PASAR | PANTALLA | — | DEFENSA (mantener) · CAMBIO en modo equipo |
-| 3 | REGATE · GIRO (alero) · ESPALDAS / ENCARAR (pívot) | CORTE | — | ROBAR |
+| 3 | REGATE + dirección (6 regates, v0.5: ver `DRIBBLES.md`) · ESPALDAS / ENCARAR (pívot, joystick suelto) | CORTE | — | ROBAR |
 | 4 | SPRINT | SPRINT | SPRINT | SPRINT |
 
 - **TIRAR:** el tiro empieza al pulsar (sin espera). Si sueltas en menos de 0,17 s es una **finta** (0,38 s,
@@ -228,7 +228,7 @@ de 2,6 m). El mate se cuelga del aro y puede taponarse si un defensor ya está e
   A una bandeja o un mate se le puede taponar antes de que suelte el balón (entre 3 % y 60 %).
 - **Intercepción de pase:** se decide al lanzar el pase según la línea del pase y la posición de los
   defensores. KAI pasa con un 25 % menos de riesgo.
-- **Cambio de mano** (acción con balón): un defensor pegado puede perder el paso (0,45 s).
+- **Regates** (v0.5, `DRIBBLES.md`): un defensor que va hacia el lado equivocado más rápido que un umbral pierde el equilibrio 0,55 s; sin azar.
 - **Rebote:** gana quien llega con la mano al balón; el salto de rebote da más alcance según el atributo.
 
 ## IA
@@ -326,7 +326,7 @@ ejercicios la IA no roba.
 | Pantalla | pantalla quieta a < 1,4 m del defensor con choque, o que tu compañero saque 1,8 m | «Pusiste la pantalla a 3,3 m» · «Te moviste a los 0,4 s» |
 | Corte | CORTE y recibir a menos de 4 m del aro | «Pediste el balón sin cortar y tu defensor estaba en medio» |
 | Rebote | saltar con el balón bajando y cogerlo | «Saltaste pronto: el balón aún subía 0,9 m por encima del aro» |
-| Posición | base: cambio de mano a < 1,6 m y 2 m hacia el aro · escolta: tirar < 1 s tras recibir · alero: giro a > 2,2 m/s · ala-pívot: mate · pívot: espaldas y gancho | «Salió un cambio de mano: ibas a 0,0 m/s» |
+| Posición | base: regate a < 1,6 m y superarlo (2 m, o 1 m y por delante) · escolta: tirar < 1 s tras recibir · alero: giro a < 1,9 m con el joystick hacia el balón · ala-pívot: mate · pívot: espaldas y gancho | «Moviste el joystick a 92° y salió Crossover. Para Giro: …» |
 
 ## Iluminación (v0.3)
 
@@ -345,3 +345,9 @@ ejercicios la IA no roba.
 - Revisado con `game/tools/look.gd`: filas de los cinco personajes de frente y de espaldas, primeros planos y
   las cuatro zonas de la cancha (izquierda, derecha, bajo el aro, arriba).
 
+
+## Ejercicios de regate (v0.5)
+- **REGATES:** cada regate de tu posición por turno; si sale otro, dice el ángulo usado y el sector correcto;
+  si falta energía, el coste y lo que quedaba.
+- **ENLACES:** hesitación → salida, crossover → penetración, entre piernas → paso atrás, giro → bandeja,
+  retroceso → pase y regate → parada y tiro.

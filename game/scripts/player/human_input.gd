@@ -25,6 +25,30 @@ static func context(game, p) -> String:
 		return "offense"
 	return "defense"
 
+## (v0.5) Regate que saldría si se pulsa REGATE ahora con este joystick: {move, icon, name, ok} o {} si no aplica.
+static func drib_preview(game, p, stick: Vector2) -> Dictionary:
+	if p == null or not p.has_ball or context(game, p) != "ball":
+		return {}
+	if p.can_post() and stick.length() < 0.35:
+		return {}
+	var mv: String = p.pick_dribble(stick)
+	var d: Dictionary = Db.drib(mv)
+	return {"move": mv, "icon": d["icon"], "name": d["name"], "ok": p.energy >= p.drib_cost(mv)}
+
+## Ángulos de pantalla (dirección del joystick) del centro de cada sector de regate, para la rueda.
+static func drib_wheel(p) -> Array:
+	var out := []
+	var basis: Array = p.drib_basis()
+	var f: Vector3 = basis[0]
+	var fs: Vector3 = -p.ball_side()
+	var allowed: Array = p.drib_allowed()
+	for sc in Db.dribbles_doc["sectors"]:
+		var a := deg_to_rad((float(sc["from"]) + float(sc["to"])) * 0.5)
+		var v: Vector3 = f * cos(a) + fs * sin(a)
+		out.append({"move": sc["move"], "dir": Vector2(v.x, v.z).normalized(), "icon": Db.drib(sc["move"])["icon"],
+			"allowed": sc["move"] in allowed})
+	return out
+
 ## Texto de cada botón en la situación actual (lo dibujan los controles táctiles).
 static func labels(game, p) -> Dictionary:
 	var team_mode: bool = game.cfg.get("control", "single") == "team"
@@ -39,8 +63,6 @@ static func labels(game, p) -> Dictionary:
 			var act := "REGATE"
 			if p.can_post():
 				act = "ESPALDAS" if p.state != Player.POST else "ENCARAR"
-			elif p.can_spin():
-				act = "GIRO"
 			return {"shoot": shoot, "pass": "PASAR", "action": act, "sprint": "SPRINT"}
 		"offense":
 			return {"shoot": "PEDIR", "pass": "PANTALLA", "action": "CORTE", "sprint": "SPRINT"}
@@ -122,6 +144,7 @@ func fill(i: Intent, game) -> void:
 					i.pass_down = true
 				"move", "steal":
 					i.action_down = true
+					i.drib_dir = i.move     # el joystick al pulsar elige el regate
 				"call":
 					i.call_down = true
 				"screen":

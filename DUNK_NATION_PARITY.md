@@ -87,3 +87,35 @@ capturas en Linux; **nada se ha probado aún en un iPhone real**.
 | Progresión (monedas, nivel de habilidad y de personaje) | implementado y probado | Prueba: comprar, mejorar, equipar, guardar y cargar; economía local manipulable |
 | Vestuario | pendiente | P5 |
 | Cámara centrada en mi personaje | sin probar | Peso 0,55 hacia mi jugador; falta valorarlo jugando |
+
+## Catálogo de movimientos con balón (v0.5 · entrega 1)
+
+**Tipos:** C = confirmado en una fuente · V = visto en vídeo (no aplicable: no he podido ver vídeos desde
+este entorno) · P = decisión propia · ? = pendiente de verificar.
+
+- Que la referencia tiene **cambio de mano** está confirmado (C, ver la tabla de arriba).
+- **No he podido verificar** cómo elige entre varios regates ni qué lista tiene (?). Las páginas que pasó la
+  persona no cargan aquí (el DNS está bloqueado) y dos búsquedas no lo aclaran.
+- El catálogo de 14 viene del encargo; los nombres, la animación y las reglas son propios (P).
+
+| # | Movimiento | Tipo | Implementado | Animado (L/R) | Integrado (control, IA, ejercicio) | Probado | Pendiente |
+|---|---|---|---|---|---|---|---|
+| 1 | Crossover | P | ✅ | ✅ | ✅ | ✅ pruebas + medida del balón + capturas | probar en un móvil |
+| 2 | Entre las piernas | P | ✅ | ✅ | ✅ | ✅ | idem |
+| 3 | Por detrás | P | ✅ | ✅ | ✅ | ✅ | idem |
+| 4 | Hesitación | P | ✅ | ✅ | ✅ | ✅ | idem |
+| 5 | Giro | P | ✅ | ✅ (cuerpo de la v0.3, balón nuevo) | ✅ | ✅ | un enlace de 72 algo rápido (`KNOWN_ISSUES.md`) |
+| 6 | Retroceso | P | ✅ | ✅ | ✅ | ✅ | idem |
+| 7 | Paso atrás (tras regate) | P | 🟡 enlace | ⬜ animación propia (usa la del tiro) | ✅ enlace y ejercicio | ✅ | animación propia |
+| 8 | Parada y tiro | P | 🟡 enlace | ⬜ (tiro) | ✅ | ✅ | animación de frenada |
+| 9 | Doble crossover | P | ⬜ (se puede encadenar dos) | ⬜ | ⬜ | ⬜ | movimiento propio |
+| 10 | Amago de crossover (in-and-out) | P | ⬜ | ⬜ | ⬜ | ⬜ | todo |
+| 11 | Cambio de ritmo (frenada y arrancada) | P | ⬜ | ⬜ | ⬜ | ⬜ | todo |
+| 12 | Media vuelta | P | ⬜ | ⬜ | ⬜ | ⬜ | todo |
+| 13 | Euro-step (finalización) | P | ⬜ | ⬜ | ⬜ | ⬜ | entrega 3 |
+| 14 | Protección en poste (sellar) | P | 🟡 espaldas (v0.3) | ✅ espaldas | ✅ | ✅ | variantes |
+
+**Criterio de «completo»** (del encargo): control + lógica + animación + balón + defensa + sonido + prueba.
+Los movimientos 1 a 6 lo cumplen:
+- **Sonido:** zapatillas al empezar y bote al tocar el suelo.
+- **Prueba:** `tests_v05.gd`, `tools/ball_track.gd` y las capturas de `docs/media/v0.5/`.

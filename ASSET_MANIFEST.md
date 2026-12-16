@@ -5,7 +5,7 @@ imágenes ni sonidos de terceros. Las únicas piezas externas son las fuentes (c
 
 | Recurso | Archivo | Origen | Licencia |
 |---|---|---|---|
-| KAI, NOVA, GHOST, BRICK, ROCCO (malla, esqueleto, 27 animaciones —giro, pantalla, espaldas y gancho propios desde v0.3—; ~26 000–27 600 triángulos con la ropa base) | `game/assets/characters/*.glb` | `blender/build_character.py` + `anims.py` | propia |
+| KAI, NOVA, GHOST, BRICK, ROCCO (malla, esqueleto, 37 animaciones —giro, pantalla, espaldas y gancho propios desde v0.3; seis regates con variante izquierda y derecha, y desequilibrio del defensor desde v0.5—; ~26 000–27 600 triángulos con la ropa base) | `game/assets/characters/*.glb` | `blender/build_character.py` + `anims.py` | propia |
 | Vestuario modular (v0.4): cuerpo + 4 ranuras × 2 variantes por personaje, mallas `<id>_<ranura>_<base\|alt>` en el mismo GLB | `game/assets/characters/*.glb`, `game/data/wardrobe.json` | `blender/build_character.py` (`characters.py` → `alt`) | propia |
 | Carrera, ejercicios y talentos (datos y textos) | `game/data/career.json`, `drills.json`, `talents.json` | escritos a mano | propia |
 | Imágenes de revisión de la ropa (18 poses por personaje) | `blender/review/*_ropa_alt.png` | `blender/render_review.py <id> --ropa=alt` | propia |
@@ -18,8 +18,8 @@ imágenes ni sonidos de terceros. Las únicas piezas externas son las fuentes (c
 | Icono | `game/assets/icon.png` | generado por script | propia |
 | Fuente Anton | `game/assets/fonts/Anton-Regular.ttf` | The Anton Project Authors, github.com/googlefonts/AntonFont | SIL OFL 1.1 (`OFL-Anton.txt`) |
 | Fuentes Barlow Condensed | `game/assets/fonts/BarlowCondensed-*.ttf` | The Barlow Project Authors, github.com/jpt/barlow | SIL OFL 1.1 (`OFL-Barlow.txt`) |
-| Símbolos de respaldo (→ ↶ ↷ ↺ ⇄ ▣ ○ ◎ ✓ ✗ ✸) | `game/assets/fonts/DejaVuSans-Bold-simbolos.ttf` | Recorte con `pyftsubset` de DejaVu Sans Bold (Bitstream Vera / DejaVu, dejavu-fonts.github.io) | Licencia libre de Bitstream Vera con cambios de DejaVu (`LICENSE-DejaVu.txt`) |
-| Símbolos de respaldo (⛊ ✋ ⤓ 🔒) | `game/assets/fonts/FreeSerif-simbolos.ttf` | Recorte con `pyftsubset` de GNU FreeFont FreeSerif (savannah.gnu.org/projects/freefont) | GPL 3 o posterior con excepción para fuentes (`LICENSE-FreeFont.txt`): incrustarla en el juego no obliga a cambiar su licencia |
+| Símbolos de respaldo (→ ↶ ↷ ↺ ⇄ ▣ ○ ◎ ✓ ✗ ✸ ⋈ ↻ ⇩) | `game/assets/fonts/DejaVuSans-Bold-simbolos.ttf` | Recorte con `pyftsubset` de DejaVu Sans Bold (Bitstream Vera / DejaVu, dejavu-fonts.github.io) | Licencia libre de Bitstream Vera con cambios de DejaVu (`LICENSE-DejaVu.txt`) |
+| Símbolos de respaldo (⛊ ✋ ⤓ 🔒 ⏸) | `game/assets/fonts/FreeSerif-simbolos.ttf` | Recorte con `pyftsubset` de GNU FreeFont FreeSerif (savannah.gnu.org/projects/freefont) | GPL 3 o posterior con excepción para fuentes (`LICENSE-FreeFont.txt`): incrustarla en el juego no obliga a cambiar su licencia |
 | Motor | — | Godot Engine 4.8 | MIT |
 
 Marcas, nombres y logos del juego («COURT RIOT», «BLOCK 7», «FIZZ BOMB») son inventados para este proyecto.

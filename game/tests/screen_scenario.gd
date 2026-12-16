@@ -52,6 +52,7 @@ static func run(m: Match, with_screen: bool, secs := 1.6, on_frame := Callable()
 	var t := 0.0
 	var prev_d1: Vector3 = d1.position
 	while t < secs:
+		m.sim_time += DT       # el reloj del partido avanza (la lectura del defensor usa el tiempo)
 		for p in m.players:
 			p.intent.clear()
 		ai1.think(DT)

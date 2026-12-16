@@ -1,4 +1,7 @@
 ## Ejercicio guiado de entrenamiento (v0.4): finta, pase, pantalla, corte, rebote y movimiento de la posición.
+## (v0.5) «regates»: cada uno de los regates de tu posición por turno, con la dirección del joystick explicada;
+## «enlaces»: regate + lo que sigue (hesitación → salida, crossover → penetración, entre piernas → paso atrás,
+## giro → bandeja, retroceso → pase, regate → parada y tiro).
 ## Cada repetición coloca a los jugadores, dice qué hacer, detecta la ejecución con los eventos del partido
 ## y, si falla, explica el motivo con números (distancia, velocidad, duración del toque...).
 ## Se completa con `goal` aciertos; la recompensa se entrega una sola vez (clave drill:<id>).
@@ -25,6 +28,10 @@ var mate                      # compañero con papel (pasador, tirador, base con
 var mate2
 var rival
 var rep_i := 0
+var steps: Array = []         # (v0.5) regates o enlaces del ejercicio, en orden; se avanza al acertar
+
+## Enlaces que enseña el ejercicio «enlaces»: [regate de entrada ("" = cualquiera), lo que sigue].
+const CHAINS := [["hesi", "drive"], ["cross", "drive"], ["legs", "stepback"], ["spin", "layup"], ["retreat", "pass"], ["", "pullup"]]
 
 static func roster(drill_id: String, cid: String) -> Array:
 	var pos := Db.position_of(cid)
@@ -35,6 +42,8 @@ static func roster(drill_id: String, cid: String) -> Array:
 		"pantalla": return [[cid, other], ["nova" if other != "nova" else "ghost"]]
 		"corte": return [[cid, other], ["ghost" if cid != "ghost" else "nova"]]
 		"rebote": return [[cid, other], ["brick" if cid != "brick" else "rocco"]]
+		"regates": return [[cid], ["nova" if cid != "nova" else "ghost"]]
+		"enlaces": return [[cid, other], ["nova" if cid != "nova" else "ghost"]]
 		"posicion":
 			if pos == "SG":
 				return [[cid, other], ["ghost"]]
@@ -54,6 +63,16 @@ func setup(g, d: Dictionary) -> void:
 		title = "POSICIÓN · " + str(pp.get("title", ""))
 		what = str(pp.get("what", ""))
 	me = game.controlled
+	if id == "regates":
+		for mv in Db.dribbles_doc["moves"]:
+			if mv in me.drib_allowed():
+				steps.append(mv)
+		goal = steps.size()
+	elif id == "enlaces":
+		for c in CHAINS:
+			if c[0] == "" or c[0] in me.drib_allowed():
+				steps.append(c)
+		goal = steps.size()
 	# en los ejercicios no se roba: el defensor está para leer el movimiento, no para cortar la repetición
 	game.ai[1].steal_rate = 0.0
 	var t0: Array = game.teams[0]
@@ -136,6 +155,8 @@ func _reset() -> void:
 			mate.role = "shoot"
 			game.drill_miss = mate
 			game.ball.give(mate)
+		"regates", "enlaces":
+			_reset_dribble(side)
 		"posicion":
 			_reset_position(side)
 	game.phase = "live"
@@ -147,6 +168,69 @@ func _reset() -> void:
 	game.ai[1].timers.clear()
 	if game.cam != null:
 		game.cam.cut()
+
+## Regates y enlaces: tú con balón de cara al aro y el defensor marcándote a 1,5 m.
+func _reset_dribble(side: float) -> void:
+	var at := Vector3(side * 1.4, 0, 8.4)
+	var nxt := ""
+	if id == "enlaces":
+		nxt = str(steps[ok_count % steps.size()][1])
+		at = {"stepback": Vector3(side * 2.2, 0, 6.6), "pullup": Vector3(side * 2.2, 0, 7.2),
+			"layup": Vector3(side * 0.9, 0, 4.4)}.get(nxt, at)
+	_put(me, at)
+	_put(rival, me.position + (Court.rim() - me.position).normalized() * Vector3(1, 0, 1) * 1.5, me.position)
+	game.ball.give(me)
+	me.hand = "R" if side > 0 else "L"
+	_mark(rival, me)
+	if mate != null:
+		if nxt == "pass":
+			_put(mate, Vector3(-side * 5.4, 0, 3.0), me.position)
+			mate.role = "stay"
+		else:
+			mate.position = Vector3(30, 0, 30)
+			mate.role = "stay"
+	if id == "regates":
+		var mv: String = steps[ok_count % steps.size()]
+		title = "REGATES · %s %s" % [Db.drib(mv)["icon"], str(Db.drib(mv)["name"]).to_upper()]
+		what = "%s: pulsa REGATE con el joystick %s. %s" % [Db.drib(mv)["name"], _sector_txt(mv), Db.drib(mv)["tip"]]
+	else:
+		var c: Array = steps[ok_count % steps.size()]
+		title = "ENLACES · " + _chain_name(c)
+		what = _chain_what(c)
+
+## Dirección de un regate en palabras, con la mano libre de ahora (izquierda o derecha).
+func _sector_txt(mv: String) -> String:
+	for sc in Db.dribbles_doc["sectors"]:
+		if sc["move"] == mv:
+			var free := "izquierda" if me.hand == "R" else "derecha"
+			return "%s (de %d° a %d°; tu mano libre ahora es la %s)" % [sc["dir_txt"], int(sc["from"]), int(sc["to"]), free]
+	return ""
+
+func _move_at(ang: float) -> String:
+	var a := ang - 360.0 if ang >= 330.0 else ang
+	for sc in Db.dribbles_doc["sectors"]:
+		if a >= float(sc["from"]) and a < float(sc["to"]):
+			return sc["move"]
+	return ""
+
+func _chain_name(c: Array) -> String:
+	var first: String = "REGATE" if c[0] == "" else str(Db.drib(c[0])["name"]).to_upper()
+	return first + " → " + {"drive": "PENETRACIÓN", "stepback": "PASO ATRÁS", "layup": "BANDEJA", "pass": "PASE", "pullup": "PARADA Y TIRO"}[c[1]]
+
+func _chain_what(c: Array) -> String:
+	var first: String = "cualquier regate" if c[0] == "" else "%s (joystick %s)" % [Db.drib(c[0])["name"], _sector_txt(c[0])]
+	match str(c[1]):
+		"drive":
+			return "Haz %s y, al salir, corre hacia el aro con SPRINT: 2 m en 1,5 s." % first
+		"stepback":
+			return "Haz %s y pulsa TIRAR con el joystick hacia atrás en cuanto acabe (menos de 0,4 s): paso atrás." % first
+		"layup":
+			return "Haz %s y pulsa TIRAR al salir del giro, ya cerca del aro: bandeja." % first
+		"pass":
+			return "Haz %s y pulsa PASAR hacia tu compañero en cuanto acabe (menos de 0,6 s)." % first
+		"pullup":
+			return "Haz %s y pulsa TIRAR en cuanto acabe (menos de 0,4 s): parada y tiro sin perder el equilibrio." % first
+	return ""
 
 func _reset_position(side: float) -> void:
 	match Db.position_of(me.cid):
@@ -213,7 +297,9 @@ func tick(dt: float) -> void:
 		"pantalla":
 			if s.has("set_t") and active:
 				var hd = rival
-				if mate.dist_to(hd) > 1.8 and game.sim_time - float(s["set_t"]) < 2.0 and me.state == Player.SCREEN:
+				if float(s["dist"]) > 1.4:
+					_fail("Pusiste la pantalla a %.1f m del defensor: tiene que estar a menos de 1,4 m, pegado a su costado." % float(s["dist"]))
+				elif mate.dist_to(hd) > 1.8 and game.sim_time - float(s["set_t"]) < 2.0 and me.state == Player.SCREEN:
 					_ok("Pantalla buena: tu compañero sacó %.1f m a su defensor." % mate.dist_to(hd))
 				elif me.state != Player.SCREEN:
 					var held: float = game.sim_time - float(s["set_t"])
@@ -232,8 +318,26 @@ func tick(dt: float) -> void:
 				_fail("Cortaste, pero el pase no llegó a tiempo: corta en línea recta hacia el aro, con SPRINT.")
 		"posicion":
 			_tick_position()
+		"enlaces":
+			if s.has("d_t"):
+				var c: Array = steps[ok_count % steps.size()]
+				var since: float = game.sim_time - float(s["d_t"])
+				if c[1] == "drive":
+					var gained: float = float(s["d_rim"]) - me.dist_rim()
+					if gained >= 2.0:
+						_ok("%s → penetración: %.1f m hacia el aro en %.1f s%s." % [Db.drib(s["d_mv"])["name"], gained, since, _beat_txt()])
+					elif since > 1.5:
+						_fail("Hiciste el regate pero solo avanzaste %.1f m en 1,5 s: al salir, joystick hacia el aro y SPRINT." % maxf(gained, 0.0))
+				elif since > {"pass": 0.6}.get(c[1], 1.0) + float(s["d_len"]) and not s.has("shot"):
+					var verb: String = {"stepback": "tirar con el joystick hacia atrás", "layup": "tirar", "pass": "pasar", "pullup": "tirar"}[c[1]]
+					_fail("El regate acabó y tardaste demasiado en %s: púlsalo durante el final del regate (se guarda) o justo al acabar." % verb)
 	if active and rep_t > TIMEOUT:
 		_fail("Se acabó el tiempo (%d s) sin hacerlo. %s" % [int(TIMEOUT), what])
+
+func _beat_txt() -> String:
+	if rival.state == Player.STUN:
+		return " (el defensor perdió el equilibrio)"
+	return " (superaste al defensor)" if me.dist_rim() < rival.dist_rim() - 0.3 else " (el defensor te acompañó)"
 
 func _bit_txt() -> String:
 	return " (el defensor picó y saltó)" if s.get("bit", false) else " (el defensor no picó)"
@@ -245,15 +349,11 @@ func _tick_position() -> void:
 				if rival.state == Player.STUN:
 					s["broke"] = true
 				var gained: float = float(s["cross_rim"]) - me.dist_rim()
-				if gained >= 2.0 or me.dist_rim() < rival.dist_rim() - 0.4:
-					_ok("Cambio de mano a %.1f m del defensor y atacaste: %.1f m hacia el aro%s." % [float(s["cross_d"]), gained,
-						" (perdió el paso)" if s.get("broke", false) else ""])
+				if gained >= 2.0 or (gained >= 1.0 and me.dist_rim() < rival.dist_rim() - 0.4):
+					_ok("%s a %.1f m del defensor y atacaste: %.1f m hacia el aro%s." % [Db.drib(s["cross_mv"])["name"], float(s["cross_d"]), gained,
+						" (perdió el equilibrio)" if s.get("broke", false) else ""])
 				elif game.sim_time - float(s["cross_t"]) > 1.6:
-					_fail("Hiciste el cambio, pero solo avanzaste %.1f m: justo después corre hacia el aro (2 m o más en 1,5 s)." % maxf(gained, 0.0))
-		"SF":
-			# velocidad justo antes de pulsar (al empezar el giro o el regate ya cambia)
-			if me.state == Player.FREE:
-				s["v"] = Vector2(me.vel.x, me.vel.z).length()
+					_fail("Hiciste el regate, pero solo avanzaste %.1f m: justo después corre hacia el aro (2 m o más en 1,5 s)." % maxf(gained, 0.0))
 		"SG":
 			if s.has("catch_t") and not s.has("shot") and game.sim_time - float(s["catch_t"]) > 1.0 and me.has_ball and me.state == Player.FREE:
 				_fail("Pasó más de 1 s desde que recibiste y no tiraste: pulsa TIRAR nada más coger el balón.")
@@ -334,8 +434,96 @@ func on_event(k: String, info: Dictionary) -> void:
 					_fail(_rebound_why(gp))
 		"posicion":
 			_position_event(k, info, mine)
+		"regates":
+			if k == "drib" and mine:
+				var want: String = steps[ok_count % steps.size()]
+				var mv := str(info.get("move", ""))
+				if mv == want:
+					var a := float(info.get("ang", -1.0))
+					_ok("%s %s: %s, con el defensor a %.1f m." % [Db.drib(mv)["icon"], Db.drib(mv)["name"],
+						"joystick a %d°" % int(a) if a >= 0.0 else "sin joystick (tu regate firma)", float(info.get("d", 0.0))])
+				else:
+					_fail(_wrong_dir_txt(info, want))
+			elif k == "drib_fail" and mine:
+				_fail(_energy_txt(info))
+		"enlaces":
+			_chain_event(k, info, mine)
 	if k == "out_drill":
 		_fail("El balón salió fuera.")
+
+## Explica por qué salió otro regate: ángulo usado y el que hacía falta.
+func _wrong_dir_txt(info: Dictionary, want: String) -> String:
+	var mv := str(info.get("move", ""))
+	var a := float(info.get("ang", -1.0))
+	var got: String = Db.drib(mv)["name"]
+	var how := ""
+	if a < 0.0:
+		how = "Sin joystick sale tu regate firma (%s)." % got
+	else:
+		var asked := _move_at(a)
+		how = "Moviste el joystick a %d° y salió %s" % [int(a), got]
+		if asked != "" and asked != mv:
+			how += " (%s no es de tu posición: sale el más parecido)" % Db.drib(asked)["name"]
+		how += "."
+	return "%s Para %s: joystick %s." % [how, Db.drib(want)["name"], _sector_txt(want)]
+
+func _energy_txt(info: Dictionary) -> String:
+	return "Sin energía: %s cuesta un %d %% y te quedaba un %d %%. Cada regate en menos de 2,5 s cuesta un 50 %% más: espera un poco." % [
+		Db.drib(str(info.get("move", "cross")))["name"], roundi(float(info.get("cost", 0.0)) * 100.0), roundi(float(info.get("energy", 0.0)) * 100.0)]
+
+func _chain_event(k: String, info: Dictionary, mine: bool) -> void:
+	if not mine:
+		return
+	var c: Array = steps[ok_count % steps.size()]
+	match k:
+		"drib":
+			var mv := str(info.get("move", ""))
+			if s.has("d_t"):
+				if c[1] == "drive":
+					return                       # otro regate durante la salida: no cuenta ni falla
+				_fail("Hiciste otro regate (%s): después de %s toca %s." % [Db.drib(mv)["name"], Db.drib(s["d_mv"])["name"],
+					{"stepback": "TIRAR con el joystick hacia atrás", "layup": "TIRAR", "pass": "PASAR", "pullup": "TIRAR"}.get(c[1], "")])
+			elif c[0] != "" and mv != c[0]:
+				_fail(_wrong_dir_txt(info, c[0]))
+			else:
+				s["d_t"] = game.sim_time
+				s["d_mv"] = mv
+				s["d_rim"] = me.dist_rim()
+				s["d_len"] = float(me.st.get("len", 0.5))
+		"drib_fail":
+			_fail(_energy_txt(info))
+		"shot_start":
+			s["shot"] = true
+			if not s.has("d_t"):
+				_fail("Tiraste sin regatear antes: primero el regate, luego el tiro.")
+				return
+			var fd := str(info.get("from_drib", ""))
+			var kind := str(info.get("kind", ""))
+			match str(c[1]):
+				"stepback":
+					if fd == "stepback":
+						_ok("%s → paso atrás: te separaste 0,6 m y la presión baja un 20 %%." % Db.drib(s["d_mv"])["name"])
+					elif fd == "pullup":
+						_fail("Fue parada y tiro, no paso atrás: el joystick tiene que ir hacia atrás (alejándote del aro) al pulsar TIRAR.")
+					else:
+						_fail("Tiraste tarde: el paso atrás sale si pulsas TIRAR en los 0,4 s tras el regate (o durante su final).")
+				"pullup":
+					if fd in ["pullup", "stepback"]:
+						_ok("%s → parada y tiro: tiraste sin perder el equilibrio." % Db.drib(s["d_mv"])["name"])
+					else:
+						_fail("Tiraste tarde: la parada y tiro sale si pulsas TIRAR en los 0,4 s tras el regate (o durante su final).")
+				"layup":
+					if kind in [Player.LAYUP, Player.DUNK]:
+						_ok("Giro → %s a %.1f m del aro." % ["mate" if kind == Player.DUNK else "bandeja", me.dist_rim()])
+					else:
+						_fail("Fue un tiro en suspensión a %.1f m: sal del giro hacia el aro (joystick arriba) y tira ya cerca." % me.dist_rim())
+				_:
+					_fail("Tiraste: en este enlace toca %s." % {"drive": "correr hacia el aro", "pass": "PASAR"}.get(c[1], ""))
+		"pass":
+			if c[1] == "pass" and s.has("d_t"):
+				_ok("Retroceso → pase a %s, %.2f s después del regate." % [Db.chars[mate.cid]["name"], game.sim_time - float(s["d_t"])])
+			elif c[1] == "pass":
+				_fail("Pasaste sin el retroceso antes: joystick hacia atrás + REGATE, y luego PASAR.")
 
 func _rebound_why(gp) -> String:
 	var who := "el rival" if gp.team != me.team else "tu compañero"
@@ -350,14 +538,17 @@ func _rebound_why(gp) -> String:
 func _position_event(k: String, info: Dictionary, mine: bool) -> void:
 	match Db.position_of(me.cid):
 		"PG":
-			if k == "cross" and mine:
+			if k == "drib" and mine and not s.has("cross_t"):
 				var dd: float = me.dist_to(rival)
 				if dd > 1.6:
 					_fail("Regateaste a %.1f m del defensor: acércate a menos de 1,6 m antes de pulsar REGATE." % dd)
+				elif str(info.get("move", "")) == "retreat":
+					_fail("Salió un retroceso (joystick hacia atrás): para superarlo usa un regate que avance (crossover, hesitación, por detrás).")
 				else:
 					s["cross_t"] = game.sim_time
 					s["cross_d"] = dd
 					s["cross_rim"] = me.dist_rim()
+					s["cross_mv"] = str(info.get("move", "cross"))
 		"SG":
 			if k == "gain" and mine and info.get("how", "") == "pass":
 				s["catch_t"] = game.sim_time
@@ -372,18 +563,17 @@ func _position_event(k: String, info: Dictionary, mine: bool) -> void:
 				else:
 					_fail("Tiraste sin recibir un pase: pulsa PEDIR primero.")
 		"SF":
-			if k == "spin" and mine:
-				_ok("¡Giro! Ibas a %.1f m/s hacia el aro con el defensor delante." % float(s.get("v", 0.0)))
-			elif k == "cross" and mine:
-				var v: float = float(s.get("v", 0.0))
-				if v < 2.2:
-					_fail("Salió un cambio de mano: ibas a %.1f m/s. El giro necesita correr hacia el aro a más de 2,2 m/s." % v)
-				elif me._defender_ahead(1.9) == null:
-					_fail("Salió un cambio de mano: no tenías al defensor delante a menos de 1,9 m.")
+			if k == "drib" and mine:
+				var mv := str(info.get("move", ""))
+				var dd := float(info.get("d", 9.0))
+				if mv == "spin" and dd <= 1.9:
+					_ok("¡Giro con el defensor a %.1f m%s!" % [dd, "" if float(info.get("ang", -1.0)) >= 0.0 else " (sin joystick: tu regate firma)"])
+				elif mv == "spin":
+					_fail("Giraste con el defensor a %.1f m: acércate a menos de 1,9 m para que el giro lo deje atrás." % dd)
 				else:
-					_fail("Salió un cambio de mano: tienes que ir HACIA el aro (no en paralelo) al pulsar.")
+					_fail(_wrong_dir_txt(info, "spin"))
 			elif k == "shot_start" and mine:
-				_fail("Tiraste en vez de girar. Pulsa REGATE (el botón dice GIRO) yendo hacia el aro.")
+				_fail("Tiraste en vez de girar. Pulsa REGATE con el joystick hacia el lado del balón.")
 		"PF":
 			if k == "dunk" and mine:
 				_ok("¡Mate!")
@@ -401,8 +591,8 @@ func _position_event(k: String, info: Dictionary, mine: bool) -> void:
 					_ok("Espaldas y gancho: presión del defensor %.2f." % float(info.get("contest", 0.0)))
 				else:
 					_fail("Tiraste sin ponerte de espaldas: primero ESPALDAS (REGATE) cerca de la zona y luego GANCHO.")
-			elif k == "cross" and mine:
-				_fail("Salió un regate: estabas a %.1f m del aro. ESPALDAS funciona entre 1,2 y 5,6 m." % me.dist_rim())
+			elif k == "drib" and mine:
+				_fail("Salió un regate: estabas a %.1f m del aro o moviste el joystick. ESPALDAS funciona entre 1,2 y 5,6 m, con el joystick suelto." % me.dist_rim())
 
 func _ok(text: String) -> void:
 	tries += 1

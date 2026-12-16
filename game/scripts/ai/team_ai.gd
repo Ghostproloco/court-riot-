@@ -26,6 +26,12 @@ var called_t := -9.0
 var cut_t := {}
 var cut_read := {}         # corte humano en curso: {caller, h, until} (el pasador lo lee mientras corre)
 var look_ahead := 1.3      # a qué distancia ve el defensor un cuerpo en su camino (pantallas) y lo rodea
+# Lectura de regates (v0.5). El defensor NO conoce los botones: ve al atacante con un retraso (read_delay) y
+# extrapola su movimiento. Un amago le hace ir hacia el lado equivocado durante ese retraso.
+var read_delay := 0.17     # segundos de retraso con que ve al atacante con balón
+var drib_rate := 1.0       # cuánto regatea la IA con balón (×perfil de la posición)
+var hesi_bite := {}        # regate de hesitación -> si este defensor se ha acercado al verlo frenar
+var moves_seen := {}       # atacante -> [[tiempo, regate]]: si repites el mismo, te lee antes
 
 func _init(g, t: int, difficulty: String) -> void:
 	game = g
@@ -33,8 +39,10 @@ func _init(g, t: int, difficulty: String) -> void:
 	match difficulty:
 		"easy":
 			react = 0.45; timing_sd = 0.1; steal_rate = 0.15; help = false; block_rate = 0.35; fake_bite = 0.45; look_ahead = 0.9
+			read_delay = 0.24; drib_rate = 0.6
 		"hard":
 			react = 0.17; timing_sd = 0.045; steal_rate = 0.5; help = true; block_rate = 0.7; fake_bite = 0.18; look_ahead = 1.7
+			read_delay = 0.11; drib_rate = 1.2
 
 func mine() -> Array:
 	return game.teams[team]
@@ -317,6 +325,11 @@ func _handler(p) -> void:
 		"cross":
 			p.intent.action_down = true
 			plan[p] = {"kind": "hold"}
+		"drib":
+			p.intent.action_down = true
+			p.intent.drib_dir = pl["dir"]
+			plan[p] = {"kind": "hold"}
+			timers[p] = 0.0          # al acabar el regate decide al momento (penetrar, tirar o pasar)
 		"post":
 			if p.can_post():
 				p.intent.action_down = true
@@ -399,10 +412,13 @@ func _decide(p) -> Dictionary:
 		return {"kind": "pass", "to": best}
 	var near = null
 	for o in rivals():
-		if o.dist_to(p) < 1.4:
+		var to_o: Vector3 = o.position - p.position
+		to_o.y = 0
+		# defensor delante (entre el aro y yo) a menos de 2,2 m: hay alguien a quien regatear
+		if o.dist_to(p) < 2.2 and to_o.normalized().dot((p.drib_basis()[0] as Vector3)) > 0.2:
 			near = o
-	if near != null and game.rng.f() < 0.35 * p.a("handling") + 0.1:
-		return {"kind": "cross"}
+	if near != null and game.rng.f() < (0.25 + 0.55 * p.a("handling")) * maxf(_aip(p, "dribble"), 0.1) * drib_rate:
+		return _pick_dribble(p, near)
 	if game.rng.f() < 0.35:
 		var side := 1.0 if game.rng.f() < 0.5 else -1.0
 		return {"kind": "jab", "to": p.position + Vector3(side * 1.8, 0, -1.2)}
@@ -523,7 +539,23 @@ func _defend(p, b: Ball) -> void:
 	var target: Vector3
 	if man == handler:
 		var gap := 1.05 if p.intent.sprint else 1.25
-		target = man.position + dir * gap
+		# lo que VE: la posición y velocidad del atacante hace read_delay segundos, extrapoladas
+		var seen: Array = man.seen(_read_delay_for(man))
+		var spos: Vector3 = seen[0]
+		var svel: Vector3 = seen[1]
+		var s_rim : Vector3 = rim - spos
+		s_rim.y = 0
+		var sdir : Vector3 = s_rim.normalized() if s_rim.length() > 0.1 else dir
+		target = spos + Vector3(svel.x, 0, svel.z) * 0.25 + sdir * gap
+		# hesitación: al verle frenar y erguirse (parece que va a tirar) puede salir a por él
+		if man.state == Player.DRIB and str(man.st.get("move", "")) == "hesi" and man.t < float(man.st.get("cut", 0.3)):
+			var key := "%d@%.3f" % [man.get_instance_id(), float(man.drib_log[-1]) if not man.drib_log.is_empty() else 0.0]
+			if not hesi_bite.has(key):
+				hesi_bite.clear()
+				hesi_bite[key] = game.rng.f() < fake_bite * 1.4
+			if hesi_bite[key]:
+				target = man.position + dir * 0.5
+				p.intent.sprint = true
 		# robo
 		if p.dist_to(man) < 1.35 and p.steal_cd <= 0.0 and man.role == "" and game.rng.f() < steal_rate / 60.0 * (0.5 + p.a("steal")):
 			p.intent.action_down = true
@@ -553,6 +585,67 @@ func _defend(p, b: Ball) -> void:
 					_maybe_contest_jump(p, handler)
 	_go(p, target, 0.8, 3.0)
 	p.intent.face = Vector2(man.position.x - p.position.x, man.position.z - p.position.z)
+
+## Retraso de lectura sobre este atacante: menor si repite el mismo regate (lee el patrón, no el botón).
+func _read_delay_for(man) -> float:
+	var d := read_delay
+	if man.state == Player.DRIB:
+		var mv := str(man.st.get("move", ""))
+		var n := 0
+		for e in moves_seen.get(man, []):
+			if game.sim_time - float(e[0]) < 6.0 and e[1] == mv:
+				n += 1
+		if n >= 3:      # este regate es el tercero igual en 6 s (contando el de ahora)
+			d *= 0.55
+	return d
+
+## Un rival ha empezado un regate (lo ve todo el equipo: es visible en la cancha).
+func on_rival_dribble(p, mv: String) -> void:
+	var arr: Array = moves_seen.get(p, [])
+	arr.append([game.sim_time, mv])
+	while arr.size() > 6:
+		arr.pop_front()
+	moves_seen[p] = arr
+
+## Elige un regate según el espacio y el defensor (nunca según lo que pulsará nadie).
+func _pick_dribble(p, near) -> Dictionary:
+	var b: Array = p.drib_basis()
+	var f: Vector3 = b[0]
+	var bs: Vector3 = p.ball_side()
+	var fs := -bs
+	var rel: Vector3 = near.position - p.position
+	rel.y = 0
+	var dv := Vector3(near.vel.x, 0, near.vel.z)
+	var allowed: Array = p.drib_allowed()
+	var d := rel.length()
+	var lean := dv.dot(bs)          # el defensor se mueve hacia el lado de mi balón
+	var choice := ""
+	if d < 0.95 and "retreat" in allowed and game.rng.f() < 0.6:
+		choice = "retreat"           # pegado: gano espacio
+	elif lean > 0.5:
+		choice = "behind" if d < 1.2 and "behind" in allowed else "cross"   # se ha ido a mi mano: cambio
+	elif lean < -0.5:
+		choice = "spin" if "spin" in allowed else "hesi"                    # se ha ido a mi mano libre
+	elif d > 1.7:
+		choice = "hesi"               # me deja sitio: cambio de ritmo y ataco
+	else:
+		var opts := {"cross": 3.0, "legs": 2.0, "hesi": 2.0, "behind": 1.0, "spin": 1.0, "retreat": 1.0}
+		var tot := 0.0
+		for k in opts:
+			if k in allowed:
+				tot += opts[k]
+		var r: float = game.rng.f() * tot
+		for k in opts:
+			if k in allowed:
+				r -= opts[k]
+				if r <= 0.0:
+					choice = k
+					break
+	if not choice in allowed:
+		choice = "cross"
+	var v: Vector3 = {"hesi": f, "behind": (f + fs).normalized(), "cross": fs, "legs": (fs - f).normalized(),
+		"retreat": -f, "spin": bs}.get(choice, fs)
+	return {"kind": "drib", "dir": Vector2(v.x, v.z), "move": choice}
 
 ## Decide una vez por tiro si el defensor salta y cuándo. No sabe si el tiro entrará: solo ve que
 ## el rival ha empezado a tirar. El momento lleva error según la dificultad (react, timing_sd).

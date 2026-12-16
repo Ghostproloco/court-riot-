@@ -11,12 +11,13 @@ No usa jugadores reales, marcas deportivas ni material de otros juegos.
 - Sonido: sintetizado con Python (`tools/gen_sfx.py`).
 - Fuentes: Anton y Barlow Condensed (licencia OFL, ver `ASSET_MANIFEST.md`).
 
-## Estado (v0.4: vestuario, carrera, entrenamiento guiado y progresión)
+## Estado (v0.5: seis regates completos, su defensa y su entrenamiento)
 
 | | Estado |
 |---|---|
 | Menú (Jugar, Carrera, Entrenamiento, Personajes, Vestuario, Habilidades, Progresión, Perfil, Ajustes) | implementado; probado con capturas en Linux |
 | Partido 1v1, 2v2 y 3v3 contra la IA con reglas completas | implementado; probado con simulaciones automáticas |
+| Seis regates (crossover, entre piernas, por detrás, hesitación, giro, retroceso) con REGATE + dirección, enlaces, defensa sin azar, IA y ejercicios REGATES/ENLACES (`docs/DRIBBLES.md`) | implementado; pruebas automáticas, medida del balón fotograma a fotograma y capturas (sin probar en un móvil) |
 | Control de un solo personaje, pedir balón, pantalla, corte, finta | implementado; pruebas automáticas y prueba web de extremo a extremo con toques emulados (sin probar con un dedo real en un móvil) |
 | Cinco posiciones y 10 habilidades equipables | implementado; pruebas automáticas de efectos |
 | Controles táctiles | verificados en Chromium con pantalla táctil emulada a ~6 FPS (`tools/web_controls_test.js`); **no probados en un móvil real** |
@@ -68,8 +69,10 @@ Claude no sirve archivos `.pck`. El motor lo recibe con `engine.preloadFile()`.
 ## Pruebas
 
 ```
-godot --headless --path game res://tests/tests.tscn                # ~240 comprobaciones: reglas, guardado, física, partidos, control, habilidades, vestuario, carrera, ejercicios...
+godot --headless --path game res://tests/tests.tscn                # ~310 comprobaciones: reglas, guardado, física, partidos, control, habilidades, vestuario, carrera, ejercicios...
 godot --headless --path game res://tests/tests.tscn -- --solo-v04  # solo las de la v0.4
+godot --headless --path game res://tests/tests.tscn -- --solo-v05  # solo las de la v0.5 (regates)
+godot --headless --path game res://tools/ball_track.tscn           # balón dibujado en cada regate: velocidad, saltos, tronco
 godot --headless --path game res://tests/tests.tscn -- --sims=30   # más partidos
 godot --headless --path game res://tools/check.tscn                # comprueba que todos los scripts compilan
 ```
@@ -102,7 +105,7 @@ game/           proyecto de Godot
                 camera, ui (HUD, menú, controles táctiles), audio, app
   tests/        pruebas automáticas
   tools/        utilidades de revisión (comprobar scripts, capturas)
-docs/           GAMEPLAY.md: control, posiciones, habilidades, modelo de tiro, robos, tapones y reglas
+docs/           DRIBBLES.md: regates (control, datos, defensa, balón y su medida) · GAMEPLAY.md: control, posiciones, habilidades, modelo de tiro, robos, tapones y reglas
 ```
 
 Más información: `DUNK_NATION_PARITY.md` (comparación con la referencia), `ROADMAP.md`, `ART_BIBLE.md`, `ASSET_MANIFEST.md`, `KNOWN_ISSUES.md`, `CHANGELOG.md`.

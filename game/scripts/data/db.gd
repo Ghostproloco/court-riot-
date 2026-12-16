@@ -24,6 +24,7 @@ func _ready() -> void:
 	positions = _json("res://data/positions.json")
 	positions.erase("_nota")
 	skills_doc = _json("res://data/skills.json")
+	dribbles_doc = _json("res://data/dribbles.json")
 	for sk in skills_doc.get("list", []):
 		skills[sk["id"]] = sk
 	wardrobe = _json("res://data/wardrobe.json")
@@ -200,6 +201,13 @@ const SYMBOL_FONTS := ["res://assets/fonts/DejaVuSans-Bold-simbolos.ttf",
 
 
 var ui_fonts: Array[Font] = []
+
+
+var dribbles_doc := {}
+
+## Definición de un regate (data/dribbles.json).
+func drib(id: String) -> Dictionary:
+	return dribbles_doc.get("moves", {}).get(id, {})
 
 
 func _font_fallbacks() -> void:

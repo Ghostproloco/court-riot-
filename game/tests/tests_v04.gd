@@ -371,12 +371,12 @@ func test_drills() -> void:
 		return sc.tries > 0, 3.0)
 	VInput.release("sprint")
 	VInput.stick = Vector2.ZERO
-	_result(m, "cambio de mano cerca del defensor", true)
+	_result(m, "base: regate cerca del defensor y salida", true)
 	_next_rep(m)
 	h._tick(m, 5)
 	_tap(m, "action")                             # regate y me quedo quieto
 	_wait(m, func(): return sc.tries > 1, 3.0)
-	_result(m, "cambio de mano sin atacar el hueco", false)
+	_result(m, "base: regate sin atacar el hueco", false)
 	m.queue_free()
 	# POSICIÓN (resto de posiciones) -------------------------------
 	_pos_sg()
@@ -424,22 +424,32 @@ func _pos_sf() -> void:
 	var sc = m.scenario
 	var me = m.controlled
 	var rival = sc.rival
-	VInput.press("sprint")
-	var st := {"pressed": false}
+	# (v0.5) el giro es un regate: acercarse al defensor y REGATE con el joystick hacia el lado del balón
 	_wait(m, func():
-		_stick_to(m, me, Vector3(0, 0, 0.5))
-		if not st["pressed"] and me.can_spin():
-			_tap(m, "action")
-			st["pressed"] = true
-		return sc.tries > 0, 3.0)
-	VInput.release("sprint")
+		_stick_to(m, me, rival.position)
+		return me.dist_to(rival) < 1.6, 3.0)
+	var bs: Vector3 = me.ball_side()
+	VInput.stick = Vector2(bs.x, bs.z)
+	_tap(m, "action")
+	_wait(m, func(): return sc.tries > 0, 2.0)
 	VInput.stick = Vector2.ZERO
-	_result(m, "alero: giro corriendo hacia el defensor", true)
+	_result(m, "alero: giro junto al defensor (joystick al lado del balón)", true)
 	_next_rep(m)
 	h._tick(m, 10)
-	_tap(m, "action")                                 # parado: sale un regate
+	_tap(m, "action")                                 # parado y lejos (2,4 m): no lo deja atrás
 	_wait(m, func(): return sc.tries > 1, 1.0)
-	_result(m, "alero: regate parado", false)
+	_result(m, "alero: regate lejos del defensor", false)
+	_next_rep(m)
+	_wait(m, func():
+		_stick_to(m, me, rival.position)
+		return me.dist_to(rival) < 1.6, 3.0)
+	var f: Vector3 = me.drib_basis()[0]
+	VInput.stick = Vector2(-bs.x, -bs.z)              # hacia la mano libre: sale un crossover
+	_tap(m, "action")
+	_wait(m, func(): return sc.tries > 2, 1.0)
+	VInput.stick = Vector2.ZERO
+	_result(m, "alero: joystick hacia la mano libre (explica el ángulo)", false)
+	h.ok(sc.feedback.contains("°") and sc.feedback.contains("Giro"), "el fallo dice el ángulo usado y el que hace falta")
 	m.queue_free()
 
 func _pos_pf() -> void:

@@ -33,6 +33,7 @@ var last_shot := {}
 var sim_time := 0.0
 var paused := false
 var log_events: Array = []   # para pruebas y depuración
+var log_listener := Callable()  # opcional: recibe cada evento (pruebas y herramientas de medida)
 var invariant_errors: Array = []
 var match_id := ""            # clave única de este partido (recompensas sin duplicados)
 var scenario = null           # desafío de carrera o ejercicio guiado (Scenario / Drill)
@@ -444,7 +445,9 @@ func _screen_contact(s, d) -> void:
 # ------------------------------------------------------------------ tiro
 
 func on_shot_start(p) -> void:
-	_log("shot_start", {"p": p.name})
+	var ld: Dictionary = p.last_drib
+	var after := str(ld.get("move", "")) if not ld.is_empty() and sim_time - float(ld.get("t", -9.0)) < 0.6 else ""
+	_log("shot_start", {"p": p.name, "kind": p.state, "from_drib": str(p.st.get("mods", {}).get("from_drib", "")), "after": after})
 
 ## Presión defensiva sobre un tirador: 0 (solo) .. 1 (encima con la mano arriba).
 func contest(shooter) -> float:
@@ -511,6 +514,8 @@ func shot_chance(p, timing: float, speed0: float, kind := "jump") -> Dictionary:
 		tm = 0.6
 	var fatigue : float = 0.85 + 0.15 * p.energy
 	var balance := 0.85 if speed0 > 3.0 and kind == "jump" and not mods.get("no_balance", false) else 1.0
+	if balance < 1.0 and mods.get("half_balance", false):
+		balance = 0.925
 	base += float(mods.get("bonus", 0.0))
 	var spec := 1.0
 	if p.cid == "nova" and three and c < 0.3:
@@ -811,8 +816,13 @@ func try_steal(d) -> int:
 	var chance : float = 0.16 + 0.32 * d.a("steal") - 0.24 * h.a("handling") + (0.12 if exposed else -0.05)
 	if h.state in [Player.SHOOT, Player.PASS]:
 		chance += 0.1
-	if h.state == Player.CROSS:
-		chance -= 0.1
+	if h.state == Player.DRIB:
+		# regate (v0.5): cuenta lo expuesto que está el balón en ese instante del movimiento
+		var ex: float = h.drib_exposure()
+		chance += (ex - 0.4) * 0.4
+		if str(h.st.get("move", "")) == "cross" and ex > 0.6 and to.length() < 1.0:
+			chance += 0.12      # crossover pegado al defensor: el balón le pasa por delante de las manos
+		_log("steal_read", {"d": d.name, "h": h.name, "move": h.st.get("move", ""), "exposure": snappedf(ex, 0.01)})
 	chance = clampf(chance, 0.03, 0.6)
 	if rng.f() < chance:
 		var dir := Vector3(-to.x, 0, -to.y).normalized()
@@ -989,6 +999,46 @@ func _check_clear() -> void:
 		if Court.outside_arc(ball.holder.position):
 			rules.cleared()
 
+## Regate (v0.5): registro y sonido. Lo que hace al defensor se decide en on_drib_cut (la salida).
+func on_dribble(p, mv: String) -> void:
+	_log("drib", {"p": p.name, "move": mv, "combo": p.st.get("combo", false), "prev": p.st.get("prev", ""),
+		"q": snappedf(float(p.st.get("q", 0.0)), 0.01), "d": snappedf(nearest_rival_dist(p), 0.01), "low": p.st.get("low", false),
+		"ang": snappedf(float(p.st.get("ang", -1.0)), 1.0), "hand": p.st.get("from", p.hand)})
+	if mv == "cross":
+		_log("cross", {"p": p.name})     # compatibilidad con ejercicios y registros anteriores
+	for t_ai in ai:
+		if t_ai != null and t_ai.team != p.team:
+			t_ai.on_rival_dribble(p, mv)
+	if not headless:
+		Sfx.play("squeak1" if rng.f() < 0.5 else "squeak2", -11.0)
+
+## Salida de un regate: un defensor cercano que iba hacia el lado contrario puede perder el equilibrio.
+## SIN AZAR: solo si su velocidad hacia el lado equivocado supera el umbral (que baja con la calidad del
+## regate), está a menos de 1,7 m y no lo ha sufrido en los últimos 5 s. Si se mantiene quieto o
+## acompaña la salida, no pasa nada: el regate solo gana el espacio que dan su aceleración y su lectura.
+## Regate pedido sin energía suficiente (para explicarlo en los ejercicios).
+func on_drib_fail(p, mv: String, cost: float) -> void:
+	_log("drib_fail", {"p": p.name, "move": mv, "why": "energy", "cost": snappedf(cost, 0.01), "energy": snappedf(p.energy, 0.01)})
+
+func on_drib_cut(p, mv: String, exit_dir: Vector3) -> void:
+	var br: Dictionary = Db.dribbles_doc["break"]
+	var q: float = float(p.st.get("q", 0.5))
+	var need: float = float(br["min_wrong"]) - float(br["quality_k"]) * q
+	for d in teams[1 - p.team]:
+		var dist: float = d.dist_to(p)
+		if dist > float(br["max_dist"]) or d.airborne():
+			continue
+		var wrong: float = -Vector3(d.vel.x, 0, d.vel.z).dot(exit_dir)
+		var cool: bool = sim_time - d.broke_t < float(br["cooldown"])
+		var broke: bool = mv != "retreat" and wrong > need and not cool and not d.busy()
+		_log("drib_read", {"p": p.name, "d": d.name, "move": mv, "wrong": snappedf(wrong, 0.01), "need": snappedf(need, 0.01),
+			"dist": snappedf(dist, 0.01), "broke": broke})
+		if broke:
+			d.lose_balance(float(br["dur"]), -exit_dir)
+			_log("ankle", {"p": p.name, "d": d.name, "move": mv})
+			if p.human or d.human or p.team == 0:
+				_toast("¡DESEQUILIBRADO!", Color("#f2ede4"), 0.8)
+
 func on_crossover(p) -> void:
 	_log("cross", {"p": p.name})
 	# un defensor justo delante puede perder el paso ("tobillos rotos")
@@ -1099,6 +1149,8 @@ func _toast(text: String, color := Color.WHITE, dur := 1.0) -> void:
 
 func _log(kind: String, info: Dictionary) -> void:
 	log_events.append([snappedf(sim_time, 0.01), kind, info])
+	if log_listener.is_valid():
+		log_listener.call(kind, info)
 	if scenario != null and kind != "scenario_end":
 		scenario.on_event(kind, info)
 	if echo_log:

@@ -1,5 +1,59 @@
 # Cambios
 
+## v0.5 · 2026-12-16 · Entrega 1: seis regates completos, su defensa y su entrenamiento
+- **Seis regates propios**, cada uno con su animación (izquierda y derecha), su bote y su salida:
+  crossover, entre las piernas, por detrás, hesitación, giro y retroceso.
+  - Desplazamientos distintos, medidos manteniendo el joystick hacia la salida:
+    - crossover: 1,4 m lateral;
+    - entre piernas: 1,0 m atrás y 0,9 m lateral;
+    - por detrás: 1,5 m adelante y 1,2 m lateral;
+    - hesitación: 1,3 m adelante, sin lateral;
+    - retroceso: 1,9 m atrás;
+    - giro: 1,7 m adelante y 1,6 m lateral.
+  - Cada uno tiene coste, recuperación, ventana de enlace, exposición del balón y restricciones por
+    posición y habilidad.
+  - Datos en `game/data/dribbles.json`; diseño en `docs/DRIBBLES.md`.
+- **Control:** REGATE + dirección del joystick, respecto al jugador mirando al aro, en 6 sectores anchos.
+  - Sin joystick sale el regate firma de la posición (alternativa a un dedo).
+  - Bajo REGATE se ve el regate que saldría; alrededor del joystick, una rueda con los iconos (ajuste
+    RUEDA DE REGATES: siempre / entrenamiento / nunca).
+  - Se conserva el arreglo de pulsaciones: PEDIR no se convierte en TIRO, y la cola de entrada guarda la
+    pulsación hecha durante un regate.
+- **Enlaces:**
+  - hesitación → salida;
+  - crossover → penetración;
+  - entre piernas o retroceso + TIRAR atrás → paso atrás (0,6 m, presión ×0,8);
+  - giro → bandeja (alcance 3,9 m);
+  - retroceso → pase;
+  - regate → parada y tiro (media penalización por velocidad).
+- **Defensa:**
+  - El defensor de la IA lee con retraso (0,24 / 0,17 / 0,11 s según dificultad) y no conoce tus botones.
+  - Pierde el equilibrio **solo** si iba hacia el lado equivocado más rápido que un umbral. Sin azar, sin
+    caída y con recuperación; como mucho una vez cada 5 s.
+  - Repetir el mismo regate lo hace más legible.
+  - El robo depende de la exposición del balón en cada fase.
+- **IA que regatea** según lo que hace su defensor, más o menos según la posición, el manejo y la dificultad.
+- **Entrenamiento:**
+  - Ejercicios nuevos REGATES (cada regate de tu posición; si sale otro, te dice el ángulo usado y el correcto)
+    y ENLACES (los seis enlaces).
+  - Rehechos los de posición del base (regate y salida) y del alero (giro).
+  - La pantalla mal puesta se explica al momento.
+- **Habilidad nueva** «Manos rápidas» (`x_manos`): desbloquea entre piernas y por detrás para alero,
+  ala-pívot y pívot.
+- **Balón dibujado, medido fotograma a fotograma** con el modelo real (`game/tools/ball_track.gd`, 72 casos):
+  de 50 casos fuera de criterio a 1. Se corrigió:
+  - el salto al terminar cada regate;
+  - el balón pegado a la cadera en el giro;
+  - los botes demasiado rápidos del crossover y de «por detrás»;
+  - la animación, que ahora avanza antes de colocar el balón (antes se leía la pose del fotograma
+    anterior).
+- **Equilibrio** (12 partidos IA contra IA): 23,0 puntos por partido y 37 % de acierto (v0.4: 21,2 y 38 %).
+  Los tiros justo tras un regate entran al 48 % (27 de 56), aún sin ajustar.
+- **Pruebas:** 312 comprobaciones (`--sims=12`), 58 de ellas de la v0.5 (`--solo-v05`).
+  - La comprobación «el defensor rodea la pantalla» medía el recorrido y dejó de valer con la lectura con
+    retraso; se cambió por «no atraviesa al bloqueador» (distancia mínima 0,72 m).
+- Fuentes de símbolos ampliadas (⋈ ↻ ⇩ ⏸).
+
 ## v0.4 · 2026-12-16 · Prioridad 5: revisión de pantalla y cámara, vestuario, carrera, entrenamiento y progresión
 - **Pantalla revisada.** La diferencia de 3,9 m de la v0.3 salía de una prueba en la que el defensor corría
   recto contra el pantallista sin rodearlo y, además, quedaba frenado a ×0,35 de velocidad hasta 0,75 s. Ahora

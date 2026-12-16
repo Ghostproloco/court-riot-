@@ -61,6 +61,24 @@
 - Economía local: monedas, prendas, talentos y recompensas se guardan en el dispositivo y se pueden manipular
   editando el guardado.
 
+## Regates (v0.5)
+- **Sin probar en un móvil real.** Rueda e indicador revisados en capturas a 1280×592. El tamaño del texto
+  bajo REGATE (unos 17 px) puede quedar pequeño en un teléfono.
+- **Un caso de 72 supera el criterio de velocidad del balón:** KAI «por detrás → giro» encadenado, 0,221 m en
+  un fotograma (criterio 0,21). Es continuo (sin salto), pero rápido: el cuerpo ya corre a 5 m/s mientras gira.
+- La medida del balón es contra el **eje** del tronco, no contra la malla. Las manos y los muslos no se miden
+  en el juego (en Blender quedaban solapes de 2-3 cm en «por detrás» y «entre piernas», v0.5).
+- **Equilibrio sin ajustar con personas:**
+  - Los tiros tras un regate entran al 48 % (27 de 56) frente al 35 % del resto, en 12 partidos IA contra IA.
+    Puede ser porque se tira desde más cerca tras penetrar: no se ha medido la distancia.
+  - Los umbrales de desequilibrio (2,4 − 0,9 × calidad m/s) y los retrasos de lectura son decisiones propias.
+- **Procedencia del control:** no he podido verificar cómo elige regates el juego de referencia (las páginas no
+  cargan desde este entorno y las búsquedas no lo aclaran). El esquema de sectores es propio.
+- **El catálogo objetivo es de 14 movimientos:** hay 6 completos; los otros 8 están pendientes (ver
+  `DUNK_NATION_PARITY.md`).
+- Las habilidades de la v0.2 que afectaban al crossover («Cambio relámpago») siguen funcionando, solo con el
+  crossover.
+
 ## Controles (v0.3)
 - Verificado de extremo a extremo en **Chromium de escritorio con pantalla táctil emulada** (toques reales por
   CDP con su hora, ~6 FPS por el render por software): pedir→recibir→tirar 6/6, PEDIR mantenido mientras llega

@@ -2,17 +2,17 @@
  "_nota": "Perfil de cada posición: cambia movimiento, alcance, ritmo de acciones y decisiones de la IA. Los atributos del personaje se aplican encima. Ver docs/GAMEPLAY.md.",
  "PG": {"name": "Base", "short": "BASE", "speed": 1.04, "accel": 1.12, "turn": 1.15, "pass_speed": 1.15, "shot_tempo": 1.0, "reach": 0.0,
         "dunk_range": 0.0, "screen_power": 0.6, "box_out": 0.6, "base_move": "Dirección: pases un 15 % más rápidos y el cambio de mano gasta la mitad de energía.",
-        "ai": {"handler": 1.0, "three": 0.35, "drive": 0.45, "post": 0.0, "screen": 0.1, "spots": ["top", "wing_l", "wing_r"]}},
+        "ai": {"handler": 1.0, "dribble": 0.8, "three": 0.35, "drive": 0.45, "post": 0.0, "screen": 0.1, "spots": ["top", "wing_l", "wing_r"]}},
  "SG": {"name": "Escolta", "short": "ESCOLTA", "speed": 1.02, "accel": 1.05, "turn": 1.05, "pass_speed": 1.0, "shot_tempo": 1.12, "reach": 0.0,
         "dunk_range": 0.0, "screen_power": 0.6, "box_out": 0.6, "base_move": "Gatillo rápido: el tiro en suspensión sale un 12 % antes.",
-        "ai": {"handler": 0.5, "three": 0.75, "drive": 0.2, "post": 0.0, "screen": 0.05, "spots": ["corner_r", "wing_r", "corner_l", "wing_l"]}},
+        "ai": {"handler": 0.5, "dribble": 0.55, "three": 0.75, "drive": 0.2, "post": 0.0, "screen": 0.05, "spots": ["corner_r", "wing_r", "corner_l", "wing_l"]}},
  "SF": {"name": "Alero", "short": "ALERO", "speed": 1.0, "accel": 1.0, "turn": 1.0, "pass_speed": 1.0, "shot_tempo": 1.04, "reach": 0.04,
         "dunk_range": 0.2, "screen_power": 0.8, "box_out": 0.8, "base_move": "Giro: el botón de regate yendo hacia el aro con un defensor cerca hace un giro que lo deja atrás.",
-        "ai": {"handler": 0.5, "three": 0.4, "drive": 0.55, "post": 0.1, "screen": 0.15, "spots": ["wing_l", "elbow_l", "wing_r", "elbow_r"]}},
+        "ai": {"handler": 0.5, "dribble": 0.5, "three": 0.4, "drive": 0.55, "post": 0.1, "screen": 0.15, "spots": ["wing_l", "elbow_l", "wing_r", "elbow_r"]}},
  "PF": {"name": "Ala-pívot", "short": "ALA-PÍVOT", "speed": 0.96, "accel": 0.94, "turn": 0.92, "pass_speed": 0.95, "shot_tempo": 0.96, "reach": 0.08,
         "dunk_range": 0.45, "screen_power": 1.25, "box_out": 1.15, "base_move": "Contacto: pantallas que frenan más y mates desde más lejos.",
-        "ai": {"handler": 0.2, "three": 0.1, "drive": 0.5, "post": 0.35, "screen": 0.45, "spots": ["elbow_r", "post_r", "elbow_l", "post_l"]}},
+        "ai": {"handler": 0.2, "dribble": 0.3, "three": 0.1, "drive": 0.5, "post": 0.35, "screen": 0.45, "spots": ["elbow_r", "post_r", "elbow_l", "post_l"]}},
  "C":  {"name": "Pívot", "short": "PÍVOT", "speed": 0.92, "accel": 0.9, "turn": 0.88, "pass_speed": 0.92, "shot_tempo": 0.94, "reach": 0.14,
         "dunk_range": 0.3, "screen_power": 1.35, "box_out": 1.3, "base_move": "Juego de espaldas: el botón de regate cerca de la zona te pone de espaldas; desde ahí, TIRAR lanza un gancho difícil de taponar.",
-        "ai": {"handler": 0.1, "three": 0.0, "drive": 0.4, "post": 0.6, "screen": 0.5, "spots": ["post_l", "post_r", "elbow_l"]}}
+        "ai": {"handler": 0.1, "dribble": 0.2, "three": 0.0, "drive": 0.4, "post": 0.6, "screen": 0.5, "spots": ["post_l", "post_r", "elbow_l"]}}
 }

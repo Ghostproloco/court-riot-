@@ -53,6 +53,12 @@ func layout() -> Dictionary:
 		"stick": [Vector2(r.position.x, r.end.y) + Vector2(175, -170) * s, 100.0 * s],
 	}
 
+func _wheel_on() -> bool:
+	var m := str(Save.setting("drib_wheel"))
+	if m == "always":
+		return true
+	return m == "training" and str(game.cfg.get("mode", "")) in ["training", "drill", "lab"]
+
 func labels() -> Dictionary:
 	return HumanInput.labels(game, game.controlled)
 
@@ -146,6 +152,26 @@ func _draw_pad() -> void:
 	pad.draw_arc(base, R, 0, TAU, 48, Color(c0, 0.5 * op), 3.0)
 	var knob := base + VInput.stick * R if stick_on else base
 	pad.draw_circle(knob, R * 0.42, Color(c0, 0.55 * op))
+	# (v0.5) rueda de regates y regate que saldría ahora (bajo REGATE)
+	var pv := HumanInput.drib_preview(game, game.controlled, VInput.stick)
+	if not pv.is_empty():
+		if _wheel_on():
+			var fs_w := int(R * 0.3)
+			for w in HumanInput.drib_wheel(game.controlled):
+				var sel: bool = w["move"] == pv["move"] and VInput.stick.length() >= 0.35
+				var at: Vector2 = base + w["dir"] * (R + fs_w * 0.95)
+				var a_w := (0.95 if sel else (0.45 if w["allowed"] else 0.18)) * op
+				var tw := font.get_string_size(w["icon"], HORIZONTAL_ALIGNMENT_CENTER, -1, fs_w).x
+				if sel:
+					pad.draw_circle(at + Vector2(0, -fs_w * 0.05), fs_w * 0.72, Color(Color("#16c6d8"), 0.55 * op))
+				pad.draw_string(font, at + Vector2(-tw / 2.0, fs_w * 0.36), w["icon"], HORIZONTAL_ALIGNMENT_LEFT, -1, fs_w, Color(c0, a_w))
+		var ac: Vector2 = L["action"][0]
+		var ar: float = L["action"][1]
+		var ptxt: String = "%s %s" % [pv["icon"], str(pv["name"]).to_upper()] if pv["ok"] else "SIN ENERGÍA"
+		var pfs := int(ar * 0.3)
+		var pw := font.get_string_size(ptxt, HORIZONTAL_ALIGNMENT_CENTER, -1, pfs).x
+		pad.draw_string(font, ac + Vector2(-pw / 2.0, ar + pfs * 1.15), ptxt, HORIZONTAL_ALIGNMENT_LEFT, -1, pfs,
+			Color(c0 if pv["ok"] else Color("#ff8a6a"), 0.8 * op))
 	# botones
 	for b in BTN:
 		var c: Vector2 = L[b][0]

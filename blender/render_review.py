@@ -22,15 +22,24 @@ TMP = os.path.join(REV, "_tmp")
 POSES = [("idle", 0), ("idle_ball", 0), ("idle_ball", 10), ("run", 4), ("run_ball", 12), ("walk", 8),
          ("defense", 5), ("shoot", 7), ("shoot", 15), ("shoot", 17), ("layup", 13), ("dunk", 8),
          ("dunk", 17), ("dunk", 22), ("dunk", 27), ("pass", 5), ("catch", 2), ("block", 12),
-         ("rebound", 14), ("steal", 6), ("crossover", 4), ("celebrate", 14), ("brake", 4), ("shoot", 30),
+         ("rebound", 14), ("steal", 6), ("crossover", 7), ("celebrate", 14), ("brake", 4), ("shoot", 30),
          ("spin", 3), ("spin", 7), ("spin", 11), ("screen", 0), ("screen_hit", 3), ("post", 0),
          ("post", 12), ("hook", 5), ("hook", 8), ("hook", 14), ("hook", 19), ("hook", 24)]
 
 BALL_R = 0.12
 
+# --regates: los seis regates (v0.5), fotogramas de salida, suelo, recogida y final, más el desequilibrio
+DRIB_POSES = [("crossover", 3), ("crossover", 5), ("crossover", 7), ("crossover", 10),
+              ("legs", 4), ("legs", 6), ("legs", 8), ("legs", 11),
+              ("behind", 4), ("behind", 7), ("behind", 9), ("behind", 12),
+              ("hesi", 3), ("hesi", 6), ("hesi", 9), ("hesi", 12),
+              ("spin", 3), ("spin", 7), ("spin", 11), ("spin", 15),
+              ("retreat", 2), ("retreat", 4), ("retreat", 9), ("retreat", 12),
+              ("crossover_L", 7), ("legs_L", 8), ("stumble", 4), ("stumble", 9)]
+
 # --ropa=alt|base: revisión de deformación del vestuario (v0.4) en las poses más exigentes
 CLOTH_POSES = [("idle", 0), ("run", 4), ("run_ball", 12), ("defense", 5), ("shoot", 7), ("shoot", 15), ("shoot", 17),
-               ("layup", 13), ("dunk", 8), ("dunk", 17), ("dunk", 22), ("crossover", 4), ("rebound", 14), ("post", 12),
+               ("layup", 13), ("dunk", 8), ("dunk", 17), ("dunk", 22), ("crossover", 7), ("rebound", 14), ("post", 12),
                ("spin", 7), ("hook", 14), ("block", 12), ("celebrate", 14)]
 
 
@@ -63,7 +72,7 @@ def setup(cid):
     cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam"))
     L.link(cam)
     sc.camera = cam
-    ball = L.ellipsoid("ball", (0, 0, 0), (BALL_R, BALL_R, BALL_R), 24, 14, L.mat("ballm", "#e0661c", 0.6))
+    ball = L.ellipsoid("ball", (0, 0, 0), (BALL_R, BALL_R, BALL_R), 24, 14, L.mat("ballm", "#2f6bff", 0.6))
     L.link(ball)
     arm = [o for o in sc.objects if o.type == 'ARMATURE'][0]
     # colores de equipo por defecto (naranja / asfalto), como hace el shader del juego
@@ -100,11 +109,12 @@ def palm(arm, side):
 
 
 def ball_pos(arm, anim, frame, ev):
-    """Misma regla que el juego (game/scripts/ball/ball_attach.gd)."""
+    """Misma regla que el juego (game/scripts/player/player_visual.gd, ball_visual)."""
     e = ev.get(anim, {})
     two = e.get("two_hand_until")
     t = frame / 30
-    if anim in ("idle", "run", "walk", "defense", "block", "steal", "brake", "celebrate", "screen", "screen_hit"):
+    if anim in ("idle", "run", "walk", "defense", "block", "steal", "brake", "celebrate", "screen", "screen_hit") \
+            or anim.startswith("stumble"):
         return None
     if two and t <= e["events"].get(two, 99):
         a, na = palm(arm, "L")
@@ -118,16 +128,37 @@ def ball_pos(arm, anim, frame, ev):
             return None
         a, _ = palm(arm, "L"); b, _ = palm(arm, "R")
         return (a + b) / 2
+    if e.get("ball"):
+        # regates: tramos libres del balón (sale de una mano, bota en un punto del suelo, llega a otra)
+        hand = e.get("hand_from", "R")
+        for b in e["ball"]:
+            if t < b["rel"]:
+                hand = b["from"]
+                break
+            fl = Vector((b["pt"][0], b["pt"][1], BALL_R))
+            if t < b["floor"]:
+                cur = bpy.context.scene.frame_current
+                bpy.context.scene.frame_set(round(b["rel"] * 30))
+                bpy.context.view_layer.update()
+                c0, n0 = palm(arm, b["from"])
+                p0 = c0 + n0 * (BALL_R + 0.012)
+                bpy.context.scene.frame_set(cur)
+                bpy.context.view_layer.update()
+                u = (t - b["rel"]) / max(b["floor"] - b["rel"], 1e-6)
+                return p0.lerp(fl, u * u * 0.15 + u * 0.85)    # igual que el juego
+            if t < b["catch"]:
+                c1, n1 = palm(arm, b["to"])
+                u = (t - b["floor"]) / max(b["catch"] - b["floor"], 1e-6)
+                return fl.lerp(c1 + n1 * (BALL_R + 0.012), u)
+            hand = b["to"]
+        c, nv = palm(arm, hand)
+        return c + nv * (BALL_R + 0.012)
     hand = e.get("hand", "R")
-    if anim.startswith("crossover"):
-        hand = e.get("hand_from", "R") if t < e["events"]["switch"] else ("L" if e.get("hand_from", "R") == "R" else "R")
     c, nv = palm(arm, hand)
-    if anim.startswith(("idle_ball", "run_ball", "post")) or anim.startswith("crossover"):
+    if anim.startswith(("idle_ball", "run_ball", "post")):
         ph = (t % e["length"]) / e["length"]
         hh = c.z - BALL_R
         z = BALL_R + hh * ((ph - 0.5) / 0.5) ** 2
-        if anim.startswith("crossover"):
-            z = BALL_R + hh * abs(math.cos(math.pi * t / e["length"]))
         return Vector((c.x + nv.x * 0.05, c.y + nv.y * 0.05, z))
     return c + nv * (BALL_R + 0.012)
 
@@ -190,6 +221,22 @@ def main():
         grid(tiles, os.path.join(REV, f"{cid}_views.png"), 4, f"{cid.upper()} · vistas")
         look(cam, (0.35, -1.05, H - 0.1), (0, 0, H - 0.12), 70)
         render(sc, os.path.join(REV, f"{cid}_face.png"), 520, 520)
+    if "--regates" in sys.argv:
+        tiles, labels = [], []
+        for anim, fr in DRIB_POSES:
+            arm.animation_data.action = bpy.data.actions[anim]
+            sc.frame_set(fr)
+            bpy.context.view_layer.update()
+            bp = ball_pos(arm, anim, fr, ev)
+            ball.location = bp if bp is not None else Vector((0, 0, -50))
+            a = math.radians(40)     # 3/4 de frente y algo alta: se ve por dónde pasa el balón
+            look(cam, (math.sin(a) * 5.4, -math.cos(a) * 5.4, H * 0.8), (0, 0, H * 0.42), 58)
+            p = os.path.join(TMP, f"d_{anim}_{fr}.png")
+            render(sc, p, 300, 400)
+            tiles.append(p)
+            labels.append(f"{anim} {fr}")
+        grid(tiles, os.path.join(REV, f"{cid}_regates.png"), 4, f"{cid.upper()} · regates (v0.5)", labels)
+        return
     new_only = "--new" in sys.argv   # solo los movimientos propios de v0.3 (giro, pantalla, espaldas, gancho)
     if "--poses" in sys.argv or new_only or len(sys.argv) == 2:
         tiles = []

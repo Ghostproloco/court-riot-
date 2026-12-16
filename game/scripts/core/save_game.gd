@@ -27,7 +27,8 @@ func defaults() -> Dictionary:
 			"joystick": "floating", "deadzone": 0.15, "ui_scale": 1.0, "opacity": 0.85, "button_size": 1.0,
 			"shake": true, "quality": "medium", "difficulty": "normal", "minutes": 3, "target": 21,
 			"sfx": 0.8, "crowd": true, "meter": false,
-			"control": "single", "format": 3
+			"control": "single", "format": 3,
+			"drib_wheel": "training"     # (v0.5) rueda de regates junto al joystick: always | training | never
 		},
 		"training": {"makes": 0, "attempts": 0, "perfects": 0},
 		# v0.4 (esquema 3)
@@ -111,6 +112,8 @@ func _sanitize(d: Dictionary) -> Dictionary:
 	s["sfx"] = clampf(float(s["sfx"]), 0.0, 1.0)
 	s["minutes"] = clampi(int(s["minutes"]), 1, 10)
 	s["target"] = clampi(int(s["target"]), 7, 33)
+	if not s["drib_wheel"] in ["always", "training", "never"]:
+		s["drib_wheel"] = "training"
 	if not s["joystick"] in ["floating", "fixed"]:
 		s["joystick"] = "floating"
 	if not s["quality"] in ["low", "medium", "high"]:

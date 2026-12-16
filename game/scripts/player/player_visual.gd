@@ -7,7 +7,8 @@ const TEAM_COLORS := [
 	[Color("#ff6a1a"), Color("#1d1f24")],   # RIOT (naranja)
 	[Color("#f2ede4"), Color("#16c6d8")],   # BLOCK 7 (blanco cálido y cian)
 ]
-const ACTIONS := ["shoot", "layup", "dunk", "pass", "catch", "steal", "block", "rebound", "crossover", "celebrate", "hook", "spin"]
+const ACTIONS := ["shoot", "layup", "dunk", "pass", "catch", "steal", "block", "rebound", "crossover", "celebrate", "hook", "spin",
+	"legs", "behind", "hesi", "retreat", "stumble"]
 
 const CHAR_LAYER := 2              # capa de render de los jugadores (luz de jugadores en court_world.gd)
 
@@ -23,6 +24,18 @@ var cur := ""
 var bones := {}
 var _last_phase := 0.0
 var flash_t := 0.0
+var model_id := ""             # modelo GLB en uso (los puntos de bote de los regates dependen de la estatura)
+var _last_ball := Vector3.ZERO # balón dibujado en el fotograma anterior (continuidad al soltarlo)
+var _ball_mode := ""            # (v0.5) de qué regla sale el balón dibujado (regate, bote, tiro...)
+var _ball_frame := -9           # fotograma en que se dibujó por última vez (para no fundir desde otra posesión)
+var _mode_st = null
+var _drib_gen := 0
+var _blend_from := Vector3.ZERO
+var _blend_t := 0.0
+var _blend_len := 0.1
+const BALL_BLEND := 0.1         # s para pasar de una regla a otra sin salto (p. ej. fin de regate → bote)
+var _drib_st = null            # estado de regate al que pertenecen los tramos guardados
+var _drib_seg := {}            # tramo i -> {p0, fl, snd}
 
 func setup(player) -> void:
 	p = player
@@ -36,10 +49,14 @@ func setup(player) -> void:
 		cid = fb
 	if not _scenes.has(cid):
 		_scenes[cid] = load("res://assets/characters/%s.glb" % cid)
+	model_id = cid
 	model = _scenes[cid].instantiate()
 	model.scale = Vector3.ONE * scale_k
 	add_child(model)
 	ap = model.find_children("*", "AnimationPlayer", true, false)[0]
+	# (v0.5) la animación avanza en update(), antes de colocar el balón: así el balón se calcula con la
+	# misma pose que se dibuja en ese fotograma (antes la leía del fotograma anterior)
+	ap.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
 	skel = model.find_children("*", "Skeleton3D", true, false)[0]
 	mat = ShaderMaterial.new()
 	mat.shader = load("res://shaders/character.gdshader")
@@ -113,9 +130,13 @@ func set_controlled(on: bool) -> void:
 	ring.visible = on
 
 func update(dt: float) -> void:
+	_upd_n += 1
+	_dt = dt
+	ap.advance(dt)
 	model.position.y = p.air
 	rotation.y = p.yaw - p.rotation.y   # el nodo del jugador no gira; el dibujo sí
-	if p.state != Player.SPIN and not (p.state == Player.LAYUP and p.st.get("hook", false)):
+	var spinning: bool = p.state == Player.SPIN or (p.state == Player.DRIB and str(p.st.get("move", "")) == "spin")
+	if not spinning and not (p.state == Player.LAYUP and p.st.get("hook", false)):
 		model.rotation.y = lerp_angle(model.rotation.y, 0.0, clampf(dt * 14.0, 0.0, 1.0))
 	flash_t = maxf(0.0, flash_t - dt)
 	mat.set_shader_parameter("flash", flash_t * 1.5)
@@ -138,7 +159,23 @@ func update(dt: float) -> void:
 		else:
 			play("run", 0.15, clampf(speed / 5.4, 0.75, 1.45))
 	elif p.state == Player.STUN:
-		play("brake", 0.08)
+		if p.st.get("stumble", false):
+			# desequilibrio: el peso se le va hacia el lado al que iba y se recompone
+			play("stumble" if p.st.get("side", "R") == "L" else "stumble_L", 0.06)
+			ap.seek(clampf(p.t, 0.0, ap.current_animation_length - 0.001), true)
+		else:
+			play("brake", 0.08)
+	elif p.state == Player.DRIB:
+		var mv := str(p.st.get("move", ""))
+		var an := str(p.st.get("anim", "crossover"))
+		if mv == "spin":
+			# giro: el cuerpo pivota y el modelo da la vuelta entera hacia el lado de la mano del balón
+			var right_turn: bool = p.st.get("right_turn", true)
+			an = "spin" if right_turn else "spin_L"
+			var u_s := smoothstep(0.0, 1.0, clampf((p.t - 0.02) / 0.47, 0.0, 1.0))
+			model.rotation.y = (-TAU if right_turn else TAU) * u_s
+		play(an, 0.05)
+		ap.seek(clampf(p.t, 0.0, ap.current_animation_length - 0.001), true)
 	elif p.state == Player.FAKE:
 		# finta: arranca el gesto de tiro y vuelve
 		play("shoot", 0.06)
@@ -197,6 +234,101 @@ func palm(side: String) -> Array:
 
 ## Posición dibujada del balón si lo lleva este jugador. Misma regla que blender/render_review.py.
 func ball_visual() -> Vector3:
+	var v := _ball_visual_raw()
+	# (v0.5) al cambiar de regla (fin de un regate, fin del giro...) el balón no salta: se funde en 0,1 s
+	if p.state == Player.DRIB and not is_same(p.st, _mode_st):
+		_mode_st = p.st
+		_drib_gen += 1     # cada regate nuevo (también encadenado) cuenta como cambio de regla
+	var mode := "drib%d" % _drib_gen if p.state == Player.DRIB and str(p.st.get("move", "")) != "spin" else cur
+	var fr := _upd_n
+	var cont := fr - _ball_frame <= 1 and _last_ball != Vector3.ZERO
+	if cont and mode != _ball_mode and v.distance_to(_last_ball) > 0.04:
+		_blend_from = _last_ball
+		_blend_len = BALL_BLEND
+		_blend_t = _blend_len
+	elif not cont:
+		_blend_t = 0.0
+	if _blend_t > 0.0:
+		var u := 1.0 - _blend_t / _blend_len
+		v = _away_from_torso(_blend_from.lerp(v, u * u * (3.0 - 2.0 * u)), 0.26)
+		_blend_t -= _dt
+	_ball_mode = mode
+	_ball_frame = fr
+	_last_ball = v
+	return v
+
+## Aparta un punto del eje del tronco (cadera → pecho alto) hasta `min_d` (solo mientras el balón no va en
+## una mano: en una fusión entre reglas, la línea recta podía cortar el cuerpo, p. ej. por detrás → giro).
+func _away_from_torso(pt: Vector3, min_d: float) -> Vector3:
+	if not bones.has("Hips"):
+		bones["Hips"] = skel.find_bone("Hips")
+		bones["UpperChest"] = skel.find_bone("UpperChest")
+	if bones["Hips"] < 0 or bones["UpperChest"] < 0:
+		return pt
+	var a: Vector3 = _bone_pos("Hips")
+	var b: Vector3 = _bone_pos("UpperChest")
+	var ab := b - a
+	var u := clampf((pt - a).dot(ab) / maxf(ab.length_squared(), 1e-6), 0.0, 1.0)
+	var c := a + ab * u
+	var d := pt - c
+	if d.length() >= min_d:
+		return pt
+	if d.length() < 1e-4:
+		d = Vector3(sin(p.yaw), 0, cos(p.yaw))
+	return c + d.normalized() * min_d
+
+var _upd_n := 0                 # cuántas veces se ha llamado a update() (un fotograma dibujado cada una)
+var _dt := 1.0 / 60.0
+
+## Regates (v0.5): el balón sale de una mano, bota en un punto del suelo (fijo en la cancha desde que sale:
+## ya no se mueve con el cuerpo) y llega a la otra mano. Los tramos y puntos vienen de anim_events.json.
+func _drib_ball() -> Vector3:
+	var R := Ball.R
+	var anim := str(p.st.get("anim", ""))
+	var info: Dictionary = Db.anims.get(model_id, {}).get("anims", {}).get(anim, {})
+	if not is_same(_drib_st, p.st):
+		_drib_st = p.st
+		_drib_seg = {}
+	var hand_now := str(info.get("hand_from", p.st.get("from", "R")))
+	var segs: Array = info.get("ball", [])
+	var tt: float = p.t
+	var tempo: float = maxf(float(p.st.get("tempo", 1.0)), 0.1)
+	for i in segs.size():
+		var b: Dictionary = segs[i]
+		if tt < float(b["rel"]):
+			hand_now = str(b["from"])
+			break
+		if tt < float(b["catch"]):
+			if not _drib_seg.has(i):
+				var lp := Vector3(float(b["pt"][0]), 0.0, -float(b["pt"][1]))
+				var fl: Vector3 = skel.global_transform * lp
+				# el balón viaja con el cuerpo: bota donde estará la mano a medio camino entre el bote y la recogida
+				fl += p.vel * maxf(0.5 * (float(b["floor"]) + float(b["catch"])) - tt, 0.0) / tempo
+				fl.y = R
+				# sale de la palma de ahora (sigue a la mano); si el balón venía de otro sitio (regate
+				# encadenado con el balón aún en el aire), de donde estaba, para no saltar
+				var pr0: Array = palm(str(b["from"]))
+				var held: Vector3 = pr0[0] + pr0[1] * (R + 0.012)
+				var start: Vector3 = held if _last_ball == Vector3.ZERO or _last_ball.distance_to(held) < 0.15 else _last_ball
+				_drib_seg[i] = {"p0": start, "fl": fl, "snd": false}
+			var sg: Dictionary = _drib_seg[i]
+			if tt < float(b["floor"]):
+				var u := (tt - float(b["rel"])) / maxf(float(b["floor"]) - float(b["rel"]), 0.001)
+				return (sg["p0"] as Vector3).lerp(sg["fl"], u * u * 0.15 + u * 0.85)   # cae acelerando (pico ×1,15)
+			if not sg["snd"]:
+				sg["snd"] = true
+				Sfx.play("bounce", -5.0, 0.95 + randf() * 0.1)
+			var pr: Array = palm(str(b["to"]))
+			var tgt: Vector3 = pr[0] + pr[1] * (R + 0.012)
+			var u2 := (tt - float(b["floor"])) / maxf(float(b["catch"]) - float(b["floor"]), 0.001)
+			return (sg["fl"] as Vector3).lerp(tgt, u2)
+		hand_now = str(b["to"])
+	var ph: Array = palm(hand_now)
+	return ph[0] + ph[1] * (R + 0.012)
+
+func _ball_visual_raw() -> Vector3:
+	if p.state == Player.DRIB and str(p.st.get("move", "")) != "spin":
+		return _drib_ball()
 	var R := Ball.R
 	var n := cur
 	var info := Db.anim_info(n)
