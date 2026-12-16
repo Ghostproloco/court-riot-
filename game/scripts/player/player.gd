@@ -16,6 +16,13 @@ const REBOUND := "rebound"
 const CROSS := "crossover"
 const CELEBRATE := "celebrate"
 const STUN := "stun"
+const FAKE := "fake"          # finta de tiro (toque breve en TIRAR)
+const SCREEN := "screen"      # pantalla
+const POST := "post"          # de espaldas al aro (pívot)
+const SPIN := "spin"          # giro de penetración (alero)
+
+const FAKE_WINDOW := 0.17     # soltar TIRAR antes de esto = finta (antes del despegue a 0,33 s: no hay espera)
+const FAKE_LEN := 0.38
 
 const RADIUS := 0.36
 
@@ -44,6 +51,14 @@ var has_ball := false
 var defending := false
 var mark = null                # jugador al que defiende
 var stats := {"pts": 0, "ast": 0, "reb": 0, "stl": 0, "blk": 0, "fga": 0, "fgm": 0, "tpa": 0, "tpm": 0}
+var position_id := "SF"        # PG, SG, SF, PF, C
+var prof: Dictionary = {}      # perfil de la posición (data/positions.json)
+var skills := {}               # habilidades equipadas: id -> nivel
+var skill_cd := {}             # id -> segundos de recarga
+var caught_t := -99.0          # momento en que recibió el último pase (recibir y tirar)
+var screened_t := 0.0          # frenado por una pantalla
+var cut_t := 0.0               # corte hacia el aro en curso
+var called_t := -99.0          # último momento en que pidió el balón
 
 func setup(_game, _team: int, _slot: int, _cid: String) -> void:
 	game = _game
@@ -52,6 +67,26 @@ func setup(_game, _team: int, _slot: int, _cid: String) -> void:
 	cid = _cid
 	H = float(Db.chars[cid]["height"])
 	name = "P%d_%d_%s" % [team, slot, cid]
+	position_id = Db.position_of(cid)
+	prof = Db.pos_profile(cid)
+
+func pv(key: String, fallback := 1.0) -> float:
+	return float(prof.get(key, fallback))
+
+## Nivel de una habilidad equipada (0 si no la lleva).
+func sk(id: String) -> int:
+	return int(skills.get(id, 0))
+
+func skv(id: String, key: String) -> float:
+	return Db.skill_value(id, key, sk(id))
+
+func skill_ready(id: String) -> bool:
+	return sk(id) > 0 and skill_cd.get(id, 0.0) <= 0.0
+
+func use_skill(id: String) -> void:
+	skill_cd[id] = float(Db.skills[id].get("cooldown", 0.0))
+	if game != null:
+		game.skill_used(self, id)
 
 func a(key: String) -> float:
 	return Db.attr(cid, key)
@@ -77,6 +112,31 @@ func dist_rim() -> float:
 func busy() -> bool:
 	return state != FREE
 
+func approaching_rim() -> bool:
+	var to_rim := Court.rim() - position
+	to_rim.y = 0
+	return vel.dot(to_rim.normalized()) > 1.2 or dist_rim() < 2.2
+
+## Juego de espaldas: base del pívot, cerca de la zona.
+func can_post() -> bool:
+	return has_ball and position_id == "C" and dist_rim() < 5.6 and dist_rim() > 1.2 and state in [FREE, POST]
+
+## Giro: base del alero, yendo hacia el aro con un defensor delante.
+func can_spin() -> bool:
+	if not has_ball or position_id != "SF" or state != FREE or game == null:
+		return false
+	if Vector2(vel.x, vel.z).length() < 2.2 or not approaching_rim():
+		return false
+	return _defender_ahead(1.9) != null
+
+func _defender_ahead(dist: float):
+	for d in game.teams[1 - team]:
+		var to: Vector3 = d.position - position
+		to.y = 0
+		if to.length() < dist and to.normalized().dot((Court.rim() - position).normalized() * Vector3(1, 0, 1)) > 0.45:
+			return d
+	return null
+
 func airborne() -> bool:
 	return air > 0.05
 
@@ -89,7 +149,7 @@ func ball_anchor() -> Vector3:
 
 ## Punto de alcance de las manos (rebote, tapón, recoger).
 func reach_point() -> Vector3:
-	var lift := H * 1.24 if state in [BLOCK, REBOUND] else H * 0.75
+	var lift := H * 1.24 + pv("reach", 0.0) if state in [BLOCK, REBOUND] else H * 0.75
 	return flat_pos() + forward() * 0.25 + Vector3.UP * (lift + air)
 
 func on_got_ball() -> void:
@@ -104,12 +164,17 @@ func step(dt: float) -> void:
 	steal_cd = maxf(0.0, steal_cd - dt)
 	boost_t = maxf(0.0, boost_t - dt)
 	brake_t = maxf(0.0, brake_t - dt)
+	screened_t = maxf(0.0, screened_t - dt)
+	cut_t = maxf(0.0, cut_t - dt)
+	for k in skill_cd.keys():
+		skill_cd[k] = maxf(0.0, skill_cd[k] - dt)
 	var stam := a("stamina")
 	if intent.sprint and vel.length() > 2.0 and state == FREE:
 		energy = maxf(0.0, energy - dt * (0.26 - 0.12 * stam))
 	else:
 		energy = minf(1.0, energy + dt * (0.12 + 0.1 * stam))
-	t += dt
+	# algunas acciones van más rápidas o lentas según la posición o una habilidad (st["tempo"])
+	t += dt * float(st.get("tempo", 1.0))
 	match state:
 		FREE:
 			_free(dt)
@@ -142,6 +207,17 @@ func step(dt: float) -> void:
 			_move(dt, 0.0, 10.0)
 			if t >= Db.anim_info("celebrate")["length"]:
 				_set_state(FREE)
+		FAKE:
+			_move(dt, 0.0, 14.0)
+			face_rim(dt, 12.0)
+			if t >= FAKE_LEN:
+				_set_state(FREE)
+		SCREEN:
+			_screen(dt)
+		POST:
+			_post(dt)
+		SPIN:
+			_spin(dt)
 	position = Court.clamp_player(position)
 
 func _set_state(s: String, data := {}) -> void:
@@ -154,19 +230,23 @@ func _set_state(s: String, data := {}) -> void:
 # ------------------------------------------------------------------ movimiento
 
 func _max_speed() -> float:
-	var v := lerpf(4.4, 6.3, a("speed"))
+	var v := lerpf(4.4, 6.3, a("speed")) * pv("speed")
+	if screened_t > 0.0:
+		v *= 0.35
+	if cut_t > 0.0:
+		v *= 1.2
 	if has_ball:
 		v *= 0.86 + 0.08 * a("handling")
 	if intent.sprint and energy > 0.04:
 		v *= 1.22
 	elif defending and mark != null and dist_to(mark) < 3.0:
-		v *= 0.9   # postura defensiva: pasos laterales
+		v *= 0.9 if not intent.guard_held else 0.97   # postura defensiva: pasos laterales
 	if boost_t > 0.0:
 		v *= 1.18
 	return v
 
 func _accel() -> float:
-	return lerpf(16.0, 34.0, a("accel"))
+	return lerpf(16.0, 34.0, a("accel")) * pv("accel")
 
 func _move(dt: float, max_speed: float, accel: float) -> void:
 	var want := Vector3(intent.move.x, 0, intent.move.y) * max_speed
@@ -181,20 +261,30 @@ func _face(dir: Vector3, dt: float, rate := 12.0) -> void:
 	if dir.length() < 0.01:
 		return
 	var target := atan2(dir.x, dir.z)
-	yaw = rotate_toward(yaw, target, rate * dt)
+	yaw = rotate_toward(yaw, target, rate * pv("turn") * dt)
 
 func face_rim(dt: float, rate := 14.0) -> void:
 	_face(Court.rim() - position, dt, rate)
 
 func _free(dt: float) -> void:
+	# defensa intensa: mantener DEFENSA te coloca entre tu marca y el aro, de cara a ella
+	if intent.guard_held and defending and mark != null and not has_ball:
+		var to_rim: Vector3 = Court.rim() - mark.position
+		to_rim.y = 0
+		var spot: Vector3 = mark.position + to_rim.normalized() * 1.05
+		var d := spot - position
+		d.y = 0
+		var steer := Vector2(d.x, d.z)
+		if steer.length() > 0.12 and intent.move.length() < 0.3:
+			intent.move = steer.normalized() * clampf(steer.length() / 0.8, 0.3, 1.0)
 	var before := vel
 	_move(dt, _max_speed(), _accel())
 	if before.length() > 4.0 and Vector3(intent.move.x, 0, intent.move.y).dot(before.normalized()) < -0.3:
 		brake_t = 0.25
 	if intent.face.length() > 0.01 and intent.move.length() < 0.5:
 		_face(Vector3(intent.face.x, 0, intent.face.y), dt, 10.0)
-	elif defending and mark != null and dist_to(mark) < 3.2 and not intent.sprint:
-		_face(mark.position - position, dt, 10.0)
+	elif defending and mark != null and (dist_to(mark) < 3.2 or intent.guard_held) and not intent.sprint:
+		_face(mark.position - position, dt, 14.0 if intent.guard_held else 10.0)
 	elif vel.length() > 0.4:
 		_face(vel, dt, 13.0)
 	# acciones
@@ -204,7 +294,12 @@ func _free(dt: float) -> void:
 		elif intent.pass_down:
 			game.request_pass(self)
 		elif intent.action_down:
-			begin_crossover()
+			if can_post():
+				begin_post()
+			elif can_spin():
+				begin_spin()
+			else:
+				begin_crossover()
 	else:
 		if intent.shoot_down:
 			if game.ball.is_free() or (game.ball.state == Ball.S.SHOT):
@@ -215,33 +310,63 @@ func _free(dt: float) -> void:
 				begin_jump(REBOUND)
 		elif intent.action_down and defending:
 			begin_steal()
-		elif intent.pass_down and not defending:
+		elif intent.call_down:
+			called_t = game.sim_time
 			game.call_for_ball(self)
+		elif intent.screen_down:
+			begin_screen()
+		elif intent.cut_down:
+			begin_cut()
 
 # ------------------------------------------------------------------ ofensiva
 
 ## Pulsar TIRAR con balón: cerca del aro hace bandeja o mate (acción contextual), si no, tiro en suspensión.
 func begin_shot() -> void:
 	var d := dist_rim()
-	var to_rim := (Court.rim() - position)
-	to_rim.y = 0
-	var approaching := vel.dot(to_rim.normalized()) > 1.2
-	if d < 3.4 and (approaching or d < 2.2):
+	if d < 3.4 and approaching_rim() or can_dunk(d) and approaching_rim():
 		if can_dunk(d):
 			_start_dunk()
 		else:
 			_start_layup()
 		return
-	_set_state(SHOOT, {"released": false, "rel_t": 0.0, "delay": 0.0, "press_up": -1.0, "speed0": vel.length()})
+	var speed0 := Vector2(vel.x, vel.z).length()
+	var mods := {}
+	var tempo := pv("shot_tempo")
+	# Recibir y tirar
+	if skill_ready("sg_recibe") and game.sim_time - caught_t <= skv("sg_recibe", "window"):
+		tempo *= skv("sg_recibe", "tempo")
+		mods["bonus"] = mods.get("bonus", 0.0) + skv("sg_recibe", "bonus")
+		use_skill("sg_recibe")
+	# Paso atrás: joystick alejándose del aro con un defensor cerca
+	var to_rim := (Court.rim() - position)
+	to_rim.y = 0
+	var away := Vector3(intent.move.x, 0, intent.move.y).dot(to_rim.normalized()) < -0.5 and intent.move.length() > 0.4
+	var back := Vector3.ZERO
+	if skill_ready("sg_atras") and away and game.nearest_rival_dist(self) < 2.2:
+		back = -to_rim.normalized() * skv("sg_atras", "distance")
+		mods["contest_mult"] = skv("sg_atras", "contest_mult")
+		mods["prob_mult"] = skv("sg_atras", "prob_mult")
+		use_skill("sg_atras")
+	# Tiro tras parada
+	if skill_ready("sf_parada") and speed0 > 3.0:
+		mods["no_balance"] = true
+		mods["bonus"] = mods.get("bonus", 0.0) + skv("sf_parada", "bonus")
+		use_skill("sf_parada")
+	_set_state(SHOOT, {"released": false, "rel_t": 0.0, "delay": 0.0, "press_up": -1.0, "speed0": speed0,
+		"tempo": tempo, "mods": mods, "back": back})
 	vel *= 0.25
 	game.on_shot_start(self)
 
+func dunk_range_bonus() -> float:
+	return pv("dunk_range", 0.0) + (skv("pf_potente", "range_bonus") if sk("pf_potente") > 0 else 0.0)
+
 func can_dunk(d: float) -> bool:
 	var dk := a("dunk")
+	var extra := dunk_range_bonus()
 	if dk >= 0.6:
-		return d < 3.3
+		return d < 3.3 + extra
 	if dk >= 0.45:
-		return d < 2.6 and intent.sprint and game.lane_open(self, 1.4)
+		return d < 2.6 + extra and intent.sprint and game != null and game.lane_open(self, 1.4)
 	return false
 
 func _shoot(dt: float) -> void:
@@ -254,7 +379,15 @@ func _shoot(dt: float) -> void:
 	if not st["released"]:
 		if st["press_up"] < 0.0 and (intent.shoot_up or not intent.shoot_held):
 			st["press_up"] = t
-		var max_hold := ev_rel + 0.24
+			if t < FAKE_WINDOW:
+				_set_state(FAKE)
+				game.on_fake(self)
+				return
+		# paso atrás: el desplazamiento ocurre antes del despegue
+		var back: Vector3 = st.get("back", Vector3.ZERO)
+		if back.length() > 0.0 and t < ev_to:
+			position += back * (dt * float(st.get("tempo", 1.0)) / ev_to)
+		var max_hold := ev_rel + 0.06   # mantener pulsado suelta solo en el punto alto (tiro «bien»)
 		var min_rel := ev_to + 0.05
 		if (st["press_up"] >= 0.0 and t >= min_rel) or t >= max_hold:
 			var timing: float = (st["press_up"] if st["press_up"] >= 0.0 else t) - ev_rel + intent.release_bias
@@ -270,10 +403,17 @@ func _shoot(dt: float) -> void:
 	elif st["released"] and t - float(st["delay"]) >= ev_land + 0.08 and intent.move.length() > 0.3:
 		_set_state(FREE)  # cancelar la recuperación para responder rápido
 
-func _start_layup() -> void:
+func _start_layup(hook := false) -> void:
 	var to_rim := Court.rim() - position
 	to_rim.y = 0
-	_set_state(LAYUP, {"from": flat_pos(), "dir": to_rim.normalized(), "released": false})
+	_set_state(LAYUP, {"from": flat_pos(), "dir": to_rim.normalized(), "released": false, "hook": hook})
+	if hook:
+		# gancho: medio paso hacia el aro, sin carrera
+		st["goal"] = flat_pos() + to_rim.normalized() * minf(0.6, maxf(0.0, to_rim.length() - 1.0))
+	# bandeja a contramano: con un defensor cerca, protege el balón con el cuerpo
+	if not hook and skill_ready("sf_reversa") and game.nearest_rival_dist(self) < 2.0:
+		st["reverse"] = true
+		use_skill("sf_reversa")
 	game.on_shot_start(self)
 
 func _layup(dt: float) -> void:
@@ -282,7 +422,7 @@ func _layup(dt: float) -> void:
 	var ev_land := Db.ev("layup", "land")
 	face_rim(dt, 16.0)
 	# avanza hacia un punto a 0,9 m del aro hasta soltar
-	var goal: Vector3 = Court.rim() - st["dir"] * 0.9
+	var goal: Vector3 = st["goal"] if st.has("goal") else Court.rim() - st["dir"] * 0.9
 	goal.y = 0
 	var rem := maxf(ev_rel - t, 0.05)
 	var d := goal - flat_pos()
@@ -367,13 +507,21 @@ func begin_catch() -> void:
 	_set_state(CATCH)
 
 func begin_crossover() -> void:
-	if energy < 0.08:
+	var cost := 0.04 if position_id == "PG" else 0.08   # base: el regate cansa la mitad
+	if energy < cost:
 		return
-	energy -= 0.08
+	energy -= cost
 	var from := hand
-	_set_state(CROSS, {"from": from, "switched": false})
+	var data := {"from": from, "switched": false}
+	var kick := 3.2
+	if skill_ready("pg_relampago") and game.nearest_rival_dist(self) < 2.4:
+		data["tempo"] = 1.0 / skv("pg_relampago", "duration_mult")
+		data["break_bonus"] = skv("pg_relampago", "break_bonus")
+		kick *= skv("pg_relampago", "boost")
+		use_skill("pg_relampago")
+	_set_state(CROSS, data)
 	var side := right() * (-1.0 if from == "R" else 1.0)  # el balón cruza hacia la otra mano
-	vel += side * 3.2
+	vel += side * kick
 	boost_t = 0.55
 	game.on_crossover(self)
 
@@ -386,6 +534,94 @@ func _cross(dt: float) -> void:
 		hand = "L" if st["from"] == "R" else "R"
 	if t >= Db.anim_info("crossover")["length"]:
 		_set_state(FREE)
+
+
+# ------------------------------------------------------------------ sin balón y movimientos base
+
+## Pantalla: se planta y frena al defensor que choque con él. Moverse tras 0,35 s la cancela.
+func begin_screen() -> void:
+	_set_state(SCREEN, {})
+	vel *= 0.2
+	game.on_screen(self)
+
+func _screen(dt: float) -> void:
+	_move(dt, 0.0, 22.0)
+	var bh = game.ball_handler()
+	if bh != null and bh.team == team:
+		_face(bh.position - position, dt, 8.0)
+	if t > 1.6 or (t > 0.35 and intent.move.length() > 0.5) or (has_ball):
+		_set_state(FREE)
+
+## Corte: arrancada hacia el aro y pide el balón.
+func begin_cut() -> void:
+	if energy < 0.05:
+		return
+	energy -= 0.05
+	cut_t = 0.8
+	boost_t = 0.5
+	var to_rim := Court.rim() - position
+	to_rim.y = 0
+	vel += to_rim.normalized() * 2.0
+	called_t = game.sim_time
+	game.call_for_ball(self, true)
+
+## Juego de espaldas (C): de espaldas al aro, gana terreno empujando; TIRAR hace un gancho, ACCIÓN sale.
+func begin_post() -> void:
+	_set_state(POST, {"push": 0.0})
+	vel *= 0.3
+	game.on_post(self)
+
+func _post(dt: float) -> void:
+	var to_rim := Court.rim() - position
+	to_rim.y = 0
+	var dir := to_rim.normalized()
+	_face(-dir, dt, 10.0)   # de espaldas
+	# empuje: avanza hacia el aro poco a poco, más si es fuerte y el defensor es débil
+	var push := 0.0
+	var mv := Vector3(intent.move.x, 0, intent.move.y)
+	if mv.dot(dir) > 0.3:
+		var def = _defender_ahead(1.6)
+		var res: float = 0.0 if def == null else def.a("strength")
+		push = lerpf(0.9, 1.6, a("strength")) * (1.0 - 0.45 * res)
+	vel = vel.lerp(dir * push + right() * mv.dot(right()) * 1.2, clampf(dt * 8.0, 0, 1))
+	position += vel * dt
+	if not has_ball:
+		_set_state(FREE)
+	elif intent.shoot_down:
+		_start_layup(true)      # gancho: sale con la animación de bandeja, más difícil de taponar
+	elif intent.pass_down:
+		_set_state(FREE)
+		game.request_pass(self)
+	elif intent.action_down or t > 3.2 or dist_rim() < 1.2:
+		_set_state(FREE)
+		vel = dir * 2.0
+
+## Giro (SF): rodea al defensor que tiene delante.
+func begin_spin() -> void:
+	if energy < 0.1:
+		return
+	energy -= 0.1
+	var to_rim := Court.rim() - position
+	to_rim.y = 0
+	var dir := to_rim.normalized()
+	var def = _defender_ahead(1.9)
+	var side := right()
+	if def != null and (def.position - position).dot(right()) > 0:
+		side = -side
+	_set_state(SPIN, {"dir": dir, "side": side, "yaw0": yaw, "beat": false})
+	game.on_spin(self, def)
+
+func _spin(dt: float) -> void:
+	var dir: Vector3 = st["dir"]
+	var side: Vector3 = st["side"]
+	var u := clampf(t / 0.5, 0.0, 1.0)
+	# arco: primero de lado, luego hacia el aro
+	var want := (side * cos(u * PI * 0.5) + dir * sin(u * PI * 0.5)).normalized() * _max_speed() * 0.95
+	vel = vel.lerp(want, clampf(dt * 14.0, 0, 1))
+	position += vel * dt
+	if t >= 0.5:
+		_set_state(FREE)
+		boost_t = 0.4
 
 # ------------------------------------------------------------------ defensa
 

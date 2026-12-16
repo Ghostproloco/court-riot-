@@ -1,4 +1,386 @@
 {
+ "brick": {
+  "anims": {
+   "block": {
+    "events": {
+     "land": 0.7333333333333333,
+     "takeoff": 0.2,
+     "window": [
+      0.26666666666666666,
+      0.5333333333333333
+     ]
+    },
+    "length": 0.9333333333333333,
+    "loop": false
+   },
+   "brake": {
+    "events": {},
+    "length": 0.4,
+    "loop": false
+   },
+   "catch": {
+    "events": {
+     "secure": 0.13333333333333333
+    },
+    "length": 0.3333333333333333,
+    "loop": false
+   },
+   "celebrate": {
+    "events": {},
+    "length": 1.3333333333333333,
+    "loop": false
+   },
+   "crossover": {
+    "events": {
+     "switch": 0.23333333333333334
+    },
+    "hand_from": "R",
+    "length": 0.4,
+    "loop": false
+   },
+   "crossover_L": {
+    "events": {
+     "switch": 0.23333333333333334
+    },
+    "hand_from": "L",
+    "length": 0.4,
+    "loop": false
+   },
+   "defense": {
+    "events": {},
+    "length": 0.6666666666666666,
+    "loop": true,
+    "speed": 3.6
+   },
+   "dunk": {
+    "events": {
+     "land": 1.2,
+     "release_rim": 1.0333333333333334,
+     "slam": 0.7333333333333333,
+     "takeoff": 0.3333333333333333
+    },
+    "length": 1.3333333333333333,
+    "loop": false,
+    "two_hand_until": "slam"
+   },
+   "idle": {
+    "events": {},
+    "length": 2.0,
+    "loop": true
+   },
+   "idle_ball": {
+    "events": {
+     "bounce": 0.3333333333333333,
+     "hand": 0.0
+    },
+    "hand": "R",
+    "length": 0.6666666666666666,
+    "loop": true
+   },
+   "idle_ball_L": {
+    "events": {
+     "bounce": 0.3333333333333333,
+     "hand": 0.0
+    },
+    "hand": "L",
+    "length": 0.6666666666666666,
+    "loop": true
+   },
+   "layup": {
+    "events": {
+     "land": 0.8,
+     "release": 0.4666666666666667,
+     "takeoff": 0.26666666666666666
+    },
+    "hand": "R",
+    "length": 1.0,
+    "loop": false,
+    "two_hand_until": "takeoff"
+   },
+   "pass": {
+    "events": {
+     "release": 0.2
+    },
+    "length": 0.4666666666666667,
+    "loop": false,
+    "two_hand_until": "release"
+   },
+   "rebound": {
+    "events": {
+     "grab": 0.43333333333333335,
+     "land": 0.7333333333333333,
+     "takeoff": 0.2
+    },
+    "length": 0.9333333333333333,
+    "loop": false
+   },
+   "run": {
+    "events": {
+     "step": [
+      0.0,
+      0.3
+     ]
+    },
+    "length": 0.6,
+    "loop": true,
+    "speed": 5.4
+   },
+   "run_ball": {
+    "events": {
+     "bounce": 0.3,
+     "step": [
+      0.0,
+      0.3
+     ]
+    },
+    "hand": "R",
+    "length": 0.6,
+    "loop": true,
+    "speed": 5.0
+   },
+   "run_ball_L": {
+    "events": {
+     "bounce": 0.3,
+     "step": [
+      0.0,
+      0.3
+     ]
+    },
+    "hand": "L",
+    "length": 0.6,
+    "loop": true,
+    "speed": 5.0
+   },
+   "shoot": {
+    "events": {
+     "land": 0.9,
+     "release": 0.5333333333333333,
+     "takeoff": 0.3333333333333333
+    },
+    "length": 1.2,
+    "loop": false,
+    "two_hand_until": "release"
+   },
+   "steal": {
+    "events": {
+     "window": [
+      0.13333333333333333,
+      0.3
+     ]
+    },
+    "length": 0.5333333333333333,
+    "loop": false
+   },
+   "walk": {
+    "events": {
+     "step": [
+      0.0,
+      0.5
+     ]
+    },
+    "length": 1.0,
+    "loop": true,
+    "speed": 1.6
+   }
+  },
+  "info": {
+   "bones": 30,
+   "height": 2.01,
+   "tris": 26398,
+   "verts": 13973
+  }
+ },
+ "ghost": {
+  "anims": {
+   "block": {
+    "events": {
+     "land": 0.7333333333333333,
+     "takeoff": 0.2,
+     "window": [
+      0.26666666666666666,
+      0.5333333333333333
+     ]
+    },
+    "length": 0.9333333333333333,
+    "loop": false
+   },
+   "brake": {
+    "events": {},
+    "length": 0.4,
+    "loop": false
+   },
+   "catch": {
+    "events": {
+     "secure": 0.13333333333333333
+    },
+    "length": 0.3333333333333333,
+    "loop": false
+   },
+   "celebrate": {
+    "events": {},
+    "length": 1.3333333333333333,
+    "loop": false
+   },
+   "crossover": {
+    "events": {
+     "switch": 0.23333333333333334
+    },
+    "hand_from": "R",
+    "length": 0.4,
+    "loop": false
+   },
+   "crossover_L": {
+    "events": {
+     "switch": 0.23333333333333334
+    },
+    "hand_from": "L",
+    "length": 0.4,
+    "loop": false
+   },
+   "defense": {
+    "events": {},
+    "length": 0.6666666666666666,
+    "loop": true,
+    "speed": 3.6
+   },
+   "dunk": {
+    "events": {
+     "land": 1.2,
+     "release_rim": 1.0333333333333334,
+     "slam": 0.7333333333333333,
+     "takeoff": 0.3333333333333333
+    },
+    "length": 1.3333333333333333,
+    "loop": false,
+    "two_hand_until": "slam"
+   },
+   "idle": {
+    "events": {},
+    "length": 2.0,
+    "loop": true
+   },
+   "idle_ball": {
+    "events": {
+     "bounce": 0.3333333333333333,
+     "hand": 0.0
+    },
+    "hand": "R",
+    "length": 0.6666666666666666,
+    "loop": true
+   },
+   "idle_ball_L": {
+    "events": {
+     "bounce": 0.3333333333333333,
+     "hand": 0.0
+    },
+    "hand": "L",
+    "length": 0.6666666666666666,
+    "loop": true
+   },
+   "layup": {
+    "events": {
+     "land": 0.8,
+     "release": 0.4666666666666667,
+     "takeoff": 0.26666666666666666
+    },
+    "hand": "R",
+    "length": 1.0,
+    "loop": false,
+    "two_hand_until": "takeoff"
+   },
+   "pass": {
+    "events": {
+     "release": 0.2
+    },
+    "length": 0.4666666666666667,
+    "loop": false,
+    "two_hand_until": "release"
+   },
+   "rebound": {
+    "events": {
+     "grab": 0.43333333333333335,
+     "land": 0.7333333333333333,
+     "takeoff": 0.2
+    },
+    "length": 0.9333333333333333,
+    "loop": false
+   },
+   "run": {
+    "events": {
+     "step": [
+      0.0,
+      0.3
+     ]
+    },
+    "length": 0.6,
+    "loop": true,
+    "speed": 5.4
+   },
+   "run_ball": {
+    "events": {
+     "bounce": 0.3,
+     "step": [
+      0.0,
+      0.3
+     ]
+    },
+    "hand": "R",
+    "length": 0.6,
+    "loop": true,
+    "speed": 5.0
+   },
+   "run_ball_L": {
+    "events": {
+     "bounce": 0.3,
+     "step": [
+      0.0,
+      0.3
+     ]
+    },
+    "hand": "L",
+    "length": 0.6,
+    "loop": true,
+    "speed": 5.0
+   },
+   "shoot": {
+    "events": {
+     "land": 0.9,
+     "release": 0.5333333333333333,
+     "takeoff": 0.3333333333333333
+    },
+    "length": 1.2,
+    "loop": false,
+    "two_hand_until": "release"
+   },
+   "steal": {
+    "events": {
+     "window": [
+      0.13333333333333333,
+      0.3
+     ]
+    },
+    "length": 0.5333333333333333,
+    "loop": false
+   },
+   "walk": {
+    "events": {
+     "step": [
+      0.0,
+      0.5
+     ]
+    },
+    "length": 1.0,
+    "loop": true,
+    "speed": 1.6
+   }
+  },
+  "info": {
+   "bones": 30,
+   "height": 1.96,
+   "tris": 25946,
+   "verts": 13374
+  }
+ },
  "kai": {
   "anims": {
    "block": {

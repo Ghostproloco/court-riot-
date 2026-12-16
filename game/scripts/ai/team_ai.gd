@@ -9,8 +9,7 @@ const SPOTS := {
 	"corner_l": Vector3(-6.85, 0, 0.6), "corner_r": Vector3(6.85, 0, 0.6),
 	"post_l": Vector3(-2.7, 0, 1.3), "post_r": Vector3(2.7, 0, 1.3), "elbow_l": Vector3(-2.4, 0, 5.4), "elbow_r": Vector3(2.4, 0, 5.4),
 }
-const PREF := {"kai": ["top", "wing_l", "wing_r", "elbow_l"], "nova": ["corner_r", "wing_r", "corner_l", "wing_l"],
-	"rocco": ["post_l", "post_r", "elbow_l", "elbow_r"]}
+var fake_bite := 0.3       # probabilidad de picar en una finta
 
 var game
 var team := 0
@@ -31,9 +30,9 @@ func _init(g, t: int, difficulty: String) -> void:
 	team = t
 	match difficulty:
 		"easy":
-			react = 0.45; timing_sd = 0.1; steal_rate = 0.15; help = false; block_rate = 0.35
+			react = 0.45; timing_sd = 0.1; steal_rate = 0.15; help = false; block_rate = 0.35; fake_bite = 0.45
 		"hard":
-			react = 0.17; timing_sd = 0.045; steal_rate = 0.5; help = true; block_rate = 0.7
+			react = 0.17; timing_sd = 0.045; steal_rate = 0.5; help = true; block_rate = 0.7; fake_bite = 0.18
 
 func mine() -> Array:
 	return game.teams[team]
@@ -44,6 +43,29 @@ func rivals() -> Array:
 func call_for_ball(p) -> void:
 	called = p
 	called_t = game.sim_time
+
+func _aip(p, key: String) -> float:
+	return float(p.prof.get("ai", {}).get(key, 0.0))
+
+## Un compañero pide el balón: el que lo lleva lo evalúa (hueco del receptor y riesgo de la línea).
+## Devuelve si pasa. Si no, contesta por qué.
+func consider_call(h, caller, cut := false) -> bool:
+	if h.busy() and h.state != Player.CATCH:
+		game.call_reply(caller, "ESPERA…", false)
+		return false
+	var open: float = game.openness(caller)
+	var risk: float = game.pass_lane_risk(h, caller)
+	var need: float = 0.85 if cut else 1.0
+	if risk >= 0.25:
+		game.call_reply(caller, "LÍNEA CERRADA", false)
+		return false
+	if open < need:
+		game.call_reply(caller, "TE CUBREN", false)
+		return false
+	plan[h] = {"kind": "pass", "to": caller}
+	timers[h] = 0.05 + react * 0.4     # reacciona rápido, pero no al instante
+	game.call_reply(caller, "¡AHÍ VA!", true)
+	return true
 
 func on_possession(team_with_ball: int) -> void:
 	if team_with_ball == team:
@@ -67,7 +89,7 @@ func _assign_marks() -> void:
 		for i in mini(us.size(), them.size()):
 			var a = us[i]
 			var b = them[perm[i]]
-			cost += a.dist_to(b) + (0.0 if a.cid == b.cid else 2.5)
+			cost += a.dist_to(b) + (0.0 if a.position_id == b.position_id else 2.5)
 		if cost < best_cost:
 			best_cost = cost
 			best = perm
@@ -91,7 +113,7 @@ func pick_mark_for(d, off: Array):
 	if marks.has(d):
 		return marks[d]
 	for o in off:
-		if o.cid == d.cid:
+		if o.position_id == d.position_id:
 			return o
 	return off[0] if not off.is_empty() else null
 
@@ -133,11 +155,18 @@ func _handler(p) -> void:
 	var rules = game.rules
 	if p.state == Player.SHOOT:
 		var bias: float = plan.get(p, {}).get("bias", 0.0)
-		p.intent.shoot_held = p.t < Db.ev("shoot", "release") + bias
+		p.intent.shoot_held = p.t < Db.ev("shoot", "release") + bias and not plan.get(p, {}).get("fake", false)
+		return
+	if p.state == Player.POST:
+		_post_play(p)
 		return
 	if p.busy():
 		return
 	var pl: Dictionary = plan.get(p, {})
+	if pl.get("kind", "") == "pass" and timers.get(p, 0.0) <= 0.0 and pl.get("to") != null:
+		game.request_pass(p, pl["to"])
+		plan[p] = {"kind": "hold"}
+		return
 	if timers.get(p, 0.0) <= 0.0:
 		timers[p] = react + game.rng.range_f(0.0, react)
 		pl = _decide(p)
@@ -164,6 +193,15 @@ func _handler(p) -> void:
 		"cross":
 			p.intent.action_down = true
 			plan[p] = {"kind": "hold"}
+		"post":
+			if p.can_post():
+				p.intent.action_down = true
+				plan[p] = {"kind": "hold", "post_t": game.rng.range_f(0.8, 2.2)}
+			else:
+				_go(p, Vector3(signf(p.position.x + 0.01) * 2.2, 0, 1.6), 0.6, 99.0)
+		"fake":
+			p.intent.shoot_down = true
+			plan[p] = {"kind": "hold", "fake": true}
 		"jab":
 			_go(p, pl["to"], 0.8, 99.0)
 		_:
@@ -181,18 +219,32 @@ func _decide(p) -> Dictionary:
 	var open: float = game.openness(p)
 	var pts := 3.0 if info["three"] else 2.0
 	# compañero que pidió el balón
-	if called != null and called != p and called.team == team and game.sim_time - called_t < 2.0 and game.openness(called) > 1.3:
+	if called != null and called != p and called.team == team and game.sim_time - called_t < 2.0:
 		var c = called
 		called = null
-		return {"kind": "pass", "to": c}
+		if c.human:
+			if consider_call(p, c):
+				return plan[p]
+		elif game.openness(c) > 1.3:
+			return {"kind": "pass", "to": c}
 	if clock < 2.2:
 		return {"kind": "drive"} if d < 4.0 and game.lane_open(p, 1.0) else {"kind": "shoot"}
 	if d < 3.2:
 		return {"kind": "drive"}
+	# pívot: juego de espaldas cerca de la zona
+	if _aip(p, "post") > 0.0 and d < 5.4 and game.rng.f() < _aip(p, "post"):
+		return {"kind": "post"}
 	if game.lane_open(p, 1.1) and p.a("finish") + p.a("dunk") > 1.2 and d < 9.0:
 		return {"kind": "drive"}
-	if my_p * pts >= 1.05 and open > 1.7:
+	# tiro si el valor esperado es bueno y hay espacio (el modelo ya no tiene «verde» seguro)
+	var want_ev := 0.86 + 0.12 * float(p.prof.get("ai", {}).get("three", 0.3) < 0.2 and info["three"])
+	if my_p * pts >= want_ev and open > 1.45:
 		return {"kind": "shoot"}
+	if clock < 5.0 and my_p * pts >= 0.7 and open > 1.2:
+		return {"kind": "shoot"}
+	# defensor encima y buen tirador: finta para hacerle saltar
+	if open < 1.3 and my_p * pts > 0.8 and game.rng.f() < 0.07:
+		return {"kind": "fake"}
 	# ¿un compañero tiene mejor tiro?
 	var best = null
 	var best_v := my_p * pts + 0.25
@@ -219,11 +271,40 @@ func _decide(p) -> Dictionary:
 		return {"kind": "jab", "to": p.position + Vector3(side * 1.8, 0, -1.2)}
 	return {"kind": "hold"}
 
+## Juego de espaldas de la IA: empuja hacia el aro y lanza el gancho.
+func _post_play(p) -> void:
+	var pl: Dictionary = plan.get(p, {})
+	var t_lim: float = pl.get("post_t", 1.5)
+	p.intent.move = Vector2(-p.position.x, -p.position.z).normalized()
+	if p.t > t_lim or p.dist_rim() < 2.0:
+		p.intent.shoot_down = true
+
 func _off_ball(p) -> void:
 	if p.busy():
+		if p.state == Player.SCREEN:
+			p.intent.move = Vector2.ZERO
 		return
 	var b: Ball = game.ball
 	var handler = b.holder
+	# pantalla para el compañero con balón (sobre todo los interiores)
+	if handler != null and handler.team == team and handler != p:
+		var sc: Dictionary = plan.get(p, {})
+		if sc.get("kind", "") == "screen":
+			var hd = _defender_of(handler)
+			if hd == null or game.sim_time - float(sc["t"]) > 3.0:
+				plan[p] = {}
+			else:
+				var spot: Vector3 = hd.position + _side(handler, hd) * 0.75
+				_go(p, spot, 0.5, 3.0)
+				if p.position.distance_to(spot) < 0.55:
+					p.intent.screen_down = true
+					plan[p] = {}
+				return
+		elif timers.get(p, 0.0) <= 0.0:
+			timers[p] = 1.0 + game.rng.range_f(0.0, 1.0)
+			if game.rng.f() < _aip(p, "screen") * 0.5 and handler.dist_to(p) < 7.0 and not game.rules.need_clear:
+				plan[p] = {"kind": "screen", "t": game.sim_time}
+				return
 	# cortes de vez en cuando
 	var ct: float = cut_t.get(p, game.rng.range_f(2.0, 5.0))
 	ct -= 1.0 / 60.0
@@ -241,12 +322,25 @@ func _off_ball(p) -> void:
 	if p.intent.move.length() < 0.1:
 		p.intent.face = Vector2(b.position.x - p.position.x, b.position.z - p.position.z)
 
+func _defender_of(h):
+	for q in rivals():
+		if q.mark == h:
+			return q
+	return null
+
+func _side(h, d) -> Vector3:
+	var v: Vector3 = d.position - h.position
+	v.y = 0
+	var n := Vector3(-v.z, 0, v.x).normalized()
+	# lado hacia el centro de la pista
+	return n if n.dot(-Vector3(h.position.x, 0, 0)) >= 0.0 else -n
+
 func _spot_for(p, handler) -> Vector3:
 	var taken := []
 	for m in mine():
 		if m != p and m.has_ball:
 			taken.append(m.position)
-	var prefs: Array = PREF.get(p.cid, ["wing_l", "wing_r", "corner_l", "corner_r"])
+	var prefs: Array = p.prof.get("ai", {}).get("spots", ["wing_l", "wing_r", "corner_l", "corner_r"])
 	var best: Vector3 = SPOTS[prefs[0]]
 	var bs := -1e9
 	for k in prefs:
@@ -264,7 +358,7 @@ func _spot_for(p, handler) -> Vector3:
 	return best
 
 func _owns(m, k: String) -> bool:
-	return PREF.get(m.cid, []).find(k) == 0
+	return m.prof.get("ai", {}).get("spots", []).find(k) == 0
 
 # ------------------------------------------------------------------ defensa
 
@@ -293,6 +387,8 @@ func _defend(p, b: Ball) -> void:
 		# disputar el tiro / bandeja / mate
 		if man.state in [Player.SHOOT, Player.LAYUP, Player.DUNK] and p.dist_to(man) < 2.1:
 			_maybe_contest_jump(p, man)
+		elif man.state == Player.FAKE and p.dist_to(man) < 2.1:
+			_maybe_bite(p, man)
 	else:
 		var sag := 1.6
 		if handler != null:
@@ -330,6 +426,15 @@ func _maybe_contest_jump(p, shooter) -> void:
 	if plan_j["jump"] and shooter.t >= plan_j["at"]:
 		p.intent.shoot_down = true
 		plan_j["jump"] = false
+
+var bite_plan := {}
+func _maybe_bite(p, shooter) -> void:
+	var k: String = "%s_%d" % [shooter.name, int(game.sim_time * 2.0)]
+	if bite_plan.get(p, "") == k:
+		return
+	bite_plan[p] = k
+	if game.rng.f() < fake_bite * (1.2 - 0.4 * p.a("block")):
+		p.intent.shoot_down = true      # salta: ha picado
 
 func _closest_helper(handler):
 	var best = null

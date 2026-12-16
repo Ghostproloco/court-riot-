@@ -5,6 +5,9 @@ var chars: Dictionary = {}
 var court: Dictionary = {}
 var rules: Dictionary = {}
 var anims: Dictionary = {}   # id_modelo -> {info, anims}
+var positions: Dictionary = {}
+var skills_doc: Dictionary = {}
+var skills: Dictionary = {}  # id -> definición
 
 func _ready() -> void:
 	chars = _json("res://data/characters.json")
@@ -12,6 +15,11 @@ func _ready() -> void:
 	court = _json("res://data/court.json")
 	rules = _json("res://data/rules.json")
 	anims = _json("res://assets/characters/anim_events.json")
+	positions = _json("res://data/positions.json")
+	positions.erase("_nota")
+	skills_doc = _json("res://data/skills.json")
+	for sk in skills_doc.get("list", []):
+		skills[sk["id"]] = sk
 	_setup_input()
 
 func _json(path: String) -> Dictionary:
@@ -27,6 +35,40 @@ func char_ids(only_ready := false) -> Array:
 	for k in chars.keys():
 		if not only_ready or chars[k]["ready"]:
 			out.append(k)
+	return out
+
+func position_of(cid: String) -> String:
+	return str(chars[cid].get("position", "SF"))
+
+## Perfil de la posición de un personaje (data/positions.json).
+func pos_profile(cid: String) -> Dictionary:
+	return positions.get(position_of(cid), positions.get("SF", {}))
+
+func pos_value(cid: String, key: String, fallback := 1.0) -> float:
+	return float(pos_profile(cid).get(key, fallback))
+
+## Valor de una habilidad a un nivel: base + per_level * (nivel - 1).
+func skill_value(id: String, key: String, level: int) -> float:
+	var v: Dictionary = skills[id]["values"][key]
+	return float(v["base"]) + float(v["per_level"]) * float(maxi(level, 1) - 1)
+
+func skill_ids_for(position: String) -> Array:
+	var out := []
+	for id in skills.keys():
+		if position in skills[id]["positions"]:
+			out.append(id)
+	return out
+
+## Texto de los efectos de una habilidad a un nivel, con números ("+0,30 m de alcance...").
+func skill_effects_text(id: String, level: int) -> Array:
+	var out := []
+	for line in skills[id].get("show", []):
+		var t: String = line
+		for key in skills[id]["values"].keys():
+			var v := skill_value(id, key, level)
+			t = t.replace("{%s%%}" % key, "%d %%" % int(round(v * 100.0)))
+			t = t.replace("{%s}" % key, ("%.2f" % v).replace(".", ","))
+		out.append(t)
 	return out
 
 func attr(cid: String, key: String) -> float:

@@ -1,7 +1,8 @@
 # COURT RIOT (nombre provisional)
 
 Baloncesto callejero 3 contra 3 en 3D, pensado para móvil en horizontal. Cancha propia («Block 7») al
-atardecer, personajes propios (KAI, ROCCO, NOVA; después BRICK, GHOST y VEX) y reglas arcade propias.
+atardecer, personajes propios (KAI base, NOVA escolta, GHOST alero, BRICK ala-pívot, ROCCO pívot; después VEX)
+y reglas arcade propias. Controlas **a un solo personaje** todo el partido, con habilidades equipables.
 No usa jugadores reales, marcas deportivas ni material de otros juegos.
 
 - Motor: **Godot 4.8 estable** (GDScript, renderizador *Compatibility*, válido para Android y web).
@@ -10,17 +11,19 @@ No usa jugadores reales, marcas deportivas ni material de otros juegos.
 - Sonido: sintetizado con Python (`tools/gen_sfx.py`).
 - Fuentes: Anton y Barlow Condensed (licencia OFL, ver `ASSET_MANIFEST.md`).
 
-## Estado (v0.1, Hitos 1 y 2)
+## Estado (v0.2: mi personaje, posiciones y habilidades)
 
 | | Estado |
 |---|---|
-| Menú (Jugar, Entrenamiento, Personajes, Personalización, Perfil, Ajustes) | implementado; probado con capturas en Linux |
-| Partido 3x3 contra la IA con reglas completas | implementado; probado con simulaciones automáticas |
+| Menú (Jugar, Entrenamiento, Personajes, Habilidades, Perfil, Ajustes) | implementado; probado con capturas en Linux |
+| Partido 1v1, 2v2 y 3v3 contra la IA con reglas completas | implementado; probado con simulaciones automáticas |
+| Control de un solo personaje, pedir balón, pantalla, corte, finta | implementado; pruebas automáticas (sin probar a mano en móvil) |
+| Cinco posiciones y 10 habilidades equipables | implementado; pruebas automáticas de efectos |
 | Controles táctiles | implementados; **no probados en un móvil real** |
 | Teclado y mando | implementados; teclado sin probar a mano (solo hay pruebas automáticas) |
 | Exportación Android (APK) | **bloqueada**: no hay SDK de Android en este entorno (ver `KNOWN_ISSUES.md`) |
 | Exportación web | hecha; probada en Chromium de escritorio y con pantalla de móvil simulada (táctil). **Sin probar en Safari de iPhone** |
-| Personalización, más personajes, online | pendientes (Hitos 4 y 5) |
+| Vestuario, talentos, carrera, online | pendientes (ver `ROADMAP.md` y `DUNK_NATION_PARITY.md`) |
 
 ## Cómo ejecutarlo
 
@@ -30,11 +33,18 @@ No usa jugadores reales, marcas deportivas ni material de otros juegos.
 
 ### Controles
 
-- **Táctil:** joystick a la izquierda (flotante o fijo); a la derecha TIRAR (mantén y suelta), PASAR, botón de
-  acción contextual (REGATE / ROBAR / TAPÓN / REBOTE) y SPRINT. Pausa arriba a la derecha.
-- **Teclado:** WASD o flechas · Espacio/J tirar · K pasar (en defensa: cambiar de jugador) · L acción ·
-  Shift sprint · Q cambiar de jugador · Esc/P pausa.
-- **Mando:** stick izquierdo · A tirar · B pasar · X acción · RB sprint · LB cambiar · Start pausa.
+Cuatro botones fijos cuya función cambia con la situación (el botón parpadea al cambiar):
+
+| | Botón grande | Botón 2 | Botón 3 | Botón 4 |
+|---|---|---|---|---|
+| Con balón | TIRAR (toque = finta) / BANDEJA / MATE / GANCHO | PASAR | REGATE / GIRO / ESPALDAS | SPRINT |
+| Sin balón en ataque | PEDIR | PANTALLA | CORTE | SPRINT |
+| En defensa | TAPÓN | DEFENSA (mantener) | ROBAR | SPRINT |
+
+- **Táctil:** joystick a la izquierda (flotante o fijo), botones a la derecha, pausa arriba a la derecha.
+- **Teclado:** WASD o flechas · Espacio/J botón grande · K botón 2 · L botón 3 · Shift sprint · Esc/P pausa
+  (Q cambia de jugador solo en el modo de control de equipo).
+- **Mando:** stick izquierdo · A · B · X · RB sprint · Start pausa.
 
 ### Versión web
 
@@ -49,7 +59,7 @@ Claude no sirve archivos `.pck`. El motor lo recibe con `engine.preloadFile()`.
 ## Pruebas
 
 ```
-godot --headless --path game res://tests/tests.tscn                # reglas, guardado, física, 6 partidos simulados, determinismo
+godot --headless --path game res://tests/tests.tscn                # 117 comprobaciones: reglas, guardado, física, partidos, control, habilidades...
 godot --headless --path game res://tests/tests.tscn -- --sims=30   # más partidos
 godot --headless --path game res://tools/check.tscn                # comprueba que todos los scripts compilan
 ```
@@ -65,7 +75,7 @@ Necesita Blender 5.x como módulo de Python (`pip install bpy`, Python 3.13) y P
 ```
 python blender/textures.py              # texturas de la cancha
 python blender/build_court.py           # cancha  -> game/assets/court/court_block7.glb + game/data/court.json
-python blender/build_character.py       # KAI, ROCCO y NOVA -> game/assets/characters/*.glb + anim_events.json
+python blender/build_character.py       # KAI, ROCCO, NOVA, GHOST y BRICK -> game/assets/characters/*.glb (+ ghost brick para solo esos)
 python blender/render_review.py kai     # imágenes de revisión en blender/review/
 python tools/gen_sfx.py                 # sonidos -> game/assets/sfx/
 ```
@@ -76,12 +86,12 @@ python tools/gen_sfx.py                 # sonidos -> game/assets/sfx/
 blender/        generadores de Blender (personajes, animaciones, cancha, texturas, revisión)
 tools/          generador de sonidos
 game/           proyecto de Godot
-  data/         personajes, reglas y geometría de la cancha (JSON)
+  data/         personajes, posiciones, habilidades, reglas y geometría de la cancha (JSON)
   scripts/      core (guardado, entradas, rng), data, match (reglas, cancha, partido), ball, player, ai,
                 camera, ui (HUD, menú, controles táctiles), audio, app
   tests/        pruebas automáticas
   tools/        utilidades de revisión (comprobar scripts, capturas)
-docs/           GAMEPLAY.md: modelo de tiro, robos, tapones y reglas
+docs/           GAMEPLAY.md: control, posiciones, habilidades, modelo de tiro, robos, tapones y reglas
 ```
 
-Más información: `ROADMAP.md`, `ART_BIBLE.md`, `ASSET_MANIFEST.md`, `KNOWN_ISSUES.md`, `CHANGELOG.md`.
+Más información: `DUNK_NATION_PARITY.md` (comparación con la referencia), `ROADMAP.md`, `ART_BIBLE.md`, `ASSET_MANIFEST.md`, `KNOWN_ISSUES.md`, `CHANGELOG.md`.

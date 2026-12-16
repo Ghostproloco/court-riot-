@@ -446,6 +446,44 @@ class Builder:
             self.add(L.loft("tie", [puff_c + Vector((0, 0.01, -0.072 * hs)), puff_c + Vector((0, 0.006, -0.05 * hs))],
                             [(0, (0.05 * hs, 0.048 * hs, 0.048 * hs, 2)), (1, (0.052 * hs, 0.05 * hs, 0.05 * hs, 2))], rings=3, seg=18,
                             cap0=False, cap1=False, material=self.m_accent), P_HEAD)
+        elif style == "ghost_durag":
+            m_durag = self.tm("durag", "#16181d", 0.45)
+            def keep(t, ca, sa):
+                line = 0.76 if sa > 0.3 else (0.6 if sa > -0.4 else 0.42)
+                return t > line
+            self.add(self.hair_shell("durag", 0.009, keep, material=m_durag, t0=0.4), P_HEAD)
+            # nudo en la frente y cola que cae por detrás del cuello
+            fr = L._catmull(path, 0.77)
+            rx, rf, rb, sq = L._lerp_keys(keys, 0.77)
+            knot = Vector((0, fr.y - rf - 0.004, fr.z))
+            self.add(L.ellipsoid("durag_knot", knot, (0.022 * hs, 0.01 * hs, 0.012 * hs), 10, 6, m_durag), P_HEAD)
+            bk = L._catmull(path, 0.5)
+            rb5 = L._lerp_keys(keys, 0.5)[2]
+            for k, sway in ((1, 0.012), (-1, -0.004)):
+                p0 = Vector((k * 0.012, bk.y + rb5 + 0.004, bk.z + 0.01))
+                tail = [p0, p0 + Vector((sway, 0.022, -0.06)), p0 + Vector((sway * 1.6, 0.03, -0.13))]
+                self.add(L.loft("durag_tail", tail, [(0, (0.026 * hs, 0.004, 0.004, 2)), (0.6, (0.024 * hs, 0.0035, 0.0035, 2)),
+                                                     (1, (0.02 * hs, 0.003, 0.003, 2))],
+                                rings=6, seg=10, side=(1, 0, 0), material=m_durag), P_HEAD)
+        elif style == "brick_flattop":
+            def keep(t, ca, sa):
+                line = 0.72 if sa > 0.3 else (0.58 if sa > -0.4 else 0.47)
+                return t > line
+            self.add(self.hair_shell("hair", 0.004, keep, material=self.m_hair, t0=0.42), P_HEAD)
+            # bloque plano (flat-top): sube recto desde la coronilla y se corta en horizontal
+            t_base = 0.86
+            c0 = L._catmull(path, t_base)
+            rx0, rf0, rb0, _sq = L._lerp_keys(keys, t_base)
+            top = Vector((0, c0.y, self.chin_z + self.hh + 0.05 * hs))
+            ft = L.loft("flattop", [Vector((0, c0.y, c0.z - 0.01)), Vector((0, c0.y, (c0.z + top.z) * 0.5)), top],
+                        [(0, (rx0 * 1.04, rf0 * 1.02, rb0 * 1.04, 2.6)), (0.5, (rx0 * 1.06, rf0 * 1.05, rb0 * 1.06, 3.2)),
+                         (1, (rx0 * 1.04, rf0 * 1.02, rb0 * 1.04, 3.6))], rings=5, seg=28, cap0=False, cap1=True, material=self.m_hair)
+            me = ft.data
+            for v in me.vertices:   # textura de pelo corto: pequeñas ondulaciones
+                d = Vector((v.co.x, v.co.y - c0.y, 0))
+                if d.length > 0.01:
+                    v.co += d.normalized() * 0.0018 * math.sin(v.co.z * 260 + v.co.x * 120)
+            self.add(ft, P_HEAD)
         if "headband" in P.get("extra", []):
             hb_keys = self._resample(self.head_path_keys(0.008)[1], 0.66, 0.76)
             hb_path = [L._catmull(path, 0.66 + 0.1 * i / 4) for i in range(5)]
@@ -515,6 +553,14 @@ class Builder:
             c0 = wr - d * 0.05
             self.add(L.loft("wristband", [c0, c0 + d * 0.045], [(0, (0.035, 0.034, 0.034, 2)), (1, (0.033, 0.032, 0.032, 2))], rings=3, seg=14,
                             side=(0, 1, 0), cap0=False, cap1=False, material=self.m_trim), P_WRIST_R)
+        if "sleeve_R" in ex:
+            sh, el, wr = J["shR"], J["elR"], J["wrR"]
+            lm = P["limb"] * 1.06
+            g = 0.005
+            path = [sh + (el - sh) * 0.12, sh + (el - sh) * 0.6, el, el + (wr - el) * 0.4, wr - (wr - el).normalized() * 0.055]
+            self.add(L.loft("sleeve", path, [(0, (0.054 * lm + g, 0.053 * lm + g, 0.052 * lm + g, 2)), (0.45, (0.038 * lm + g, 0.039 * lm + g, 0.038 * lm + g, 2)),
+                                             (0.65, (0.043 * lm + g, 0.043 * lm + g, 0.041 * lm + g, 2)), (1, (0.031 * lm + g, 0.028 * lm + g, 0.028 * lm + g, 2))],
+                            rings=18, seg=14, side=(0, 1, 0), cap0=False, cap1=False, material=self.m_trim), P_ARM_R)
         if "knee_sleeve_L" in ex:
             kn, an, hp = J["kneeL"], J["ankleL"], J["hipL"]
             a = kn + (hp - kn) * 0.12

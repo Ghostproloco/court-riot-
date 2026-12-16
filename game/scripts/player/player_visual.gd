@@ -25,9 +25,17 @@ var flash_t := 0.0
 func setup(player) -> void:
 	p = player
 	var cid: String = Db.chars[p.cid]["model"]
+	var scale_k := 1.0
+	if not ResourceLoader.exists("res://assets/characters/%s.glb" % cid):
+		# modelo de reserva mientras no exista el propio (se escala a su altura)
+		var fb := "rocco" if p.H > 1.95 else "nova"
+		scale_k = p.H / float(Db.chars[fb]["height"])
+		push_warning("Falta el modelo %s.glb: uso %s" % [cid, fb])
+		cid = fb
 	if not _scenes.has(cid):
 		_scenes[cid] = load("res://assets/characters/%s.glb" % cid)
 	model = _scenes[cid].instantiate()
+	model.scale = Vector3.ONE * scale_k
 	add_child(model)
 	ap = model.find_children("*", "AnimationPlayer", true, false)[0]
 	skel = model.find_children("*", "Skeleton3D", true, false)[0]
@@ -72,7 +80,9 @@ func set_controlled(on: bool) -> void:
 
 func update(dt: float) -> void:
 	model.position.y = p.air
-	rotation.y = 0.0
+	rotation.y = p.yaw - p.rotation.y   # el nodo del jugador no gira; el dibujo sí
+	if p.state != Player.SPIN:
+		model.rotation.y = 0.0
 	flash_t = maxf(0.0, flash_t - dt)
 	mat.set_shader_parameter("flash", flash_t * 1.5)
 	var speed: float = Vector2(p.vel.x, p.vel.z).length()
@@ -95,6 +105,21 @@ func update(dt: float) -> void:
 			play("run", 0.15, clampf(speed / 5.4, 0.75, 1.45))
 	elif p.state == Player.STUN:
 		play("brake", 0.08)
+	elif p.state == Player.FAKE:
+		# finta: arranca el gesto de tiro y vuelve
+		play("shoot", 0.06)
+		var u := clampf(p.t / Player.FAKE_LEN, 0.0, 1.0)
+		var want_f := Db.ev("shoot", "takeoff") * 0.85 * sin(PI * u)
+		ap.seek(want_f, true)
+	elif p.state == Player.SCREEN:
+		play("defense", 0.12, 0.0)
+	elif p.state == Player.POST:
+		var base_p := "run_ball" if speed > 0.5 else "idle_ball"
+		play(base_p + ("_L" if p.hand == "L" else ""), 0.15, 0.7)
+	elif p.state == Player.SPIN:
+		play("crossover", 0.06)
+		ap.seek(clampf(p.t, 0.0, ap.current_animation_length - 0.001), true)
+		model.rotation.y = -TAU * smoothstep(0.0, 1.0, clampf(p.t / 0.5, 0.0, 1.0))
 	else:
 		var n: String = p.state
 		if n == "crossover" and p.st.get("from", "R") == "L":

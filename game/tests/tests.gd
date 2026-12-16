@@ -29,8 +29,26 @@ func _ready() -> void:
 	test_sims(sims)
 	print("== determinismo")
 	test_determinism()
+	print("== alineaciones y formatos 1v1 / 2v2 / 3v3")
+	test_formats()
+	print("== control de un solo personaje")
+	test_single_control()
+	print("== pedir el balón")
+	test_call_for_ball()
+	print("== finta y tiro mantenido")
+	test_fake()
+	print("== posiciones")
+	test_positions()
+	print("== habilidades")
+	test_skills()
+	print("== espaciado")
+	test_spacing()
+	print("== progreso (monedas, habilidades, migración)")
+	test_progress()
 	print("== entradas táctiles")
 	await test_vinput()
+	print("== margen PEDIR -> TIRAR")
+	await test_grace()
 	print("RESULTADO: %d bien, %d fallos" % [passes, fails])
 	get_tree().quit(1 if fails > 0 else 0)
 
@@ -238,3 +256,338 @@ func test_determinism() -> void:
 	ok(str(a.log_events) == str(b.log_events) and a.rules.score == b.rules.score, "misma semilla, mismo partido")
 	a.queue_free()
 	b.queue_free()
+
+# ------------------------------------------------------------------ cambio de dirección (mi personaje, posiciones, habilidades)
+
+func _hm(cfg: Dictionary) -> Match:
+	var c := {"mode": "match", "headless": true, "seed": 5, "human": "kai", "format": 3, "control": "single",
+		"difficulty": "normal", "minutes": 3.0, "target": 21, "lineup_seed": 0}
+	c.merge(cfg, true)
+	var m := Match.new()
+	m.configure(c)
+	add_child(m)
+	m.set_physics_process(false)
+	return m
+
+func _run(m: Match, secs: float) -> void:
+	for i in int(secs * 60.0):
+		m.step(1.0 / 60.0)
+
+func _by_cid(m: Match, team: int, cid: String):
+	for p in m.teams[team]:
+		if p.cid == cid:
+			return p
+	return null
+
+func _pos_list(arr: Array) -> Array:
+	var out := []
+	for c in arr:
+		out.append(Db.position_of(c))
+	return out
+
+func test_formats() -> void:
+	ok(_pos_list(Match.build_lineups("kai", 3, 0)[0]) == ["PG", "C", "SF"], "base: compañeros pívot y alero")
+	ok(_pos_list(Match.build_lineups("rocco", 3, 0)[0]) == ["C", "PG", "SF"], "pívot: compañeros base y alero")
+	ok(_pos_list(Match.build_lineups("ghost", 3, 0)[0]) == ["SF", "PG", "C"], "alero: compañeros base y pívot")
+	ok(_pos_list(Match.build_lineups("kai", 2, 0)[0]) == ["PG", "C"], "2v2 base: con pívot")
+	ok(Match.build_lineups("brick", 1, 0)[0].size() == 1 and Match.build_lineups("brick", 1, 0)[1].size() == 1, "1v1: uno contra uno")
+	var rivals := {}
+	for sd in 6:
+		rivals[str(_pos_list(Match.build_lineups("kai", 3, sd)[1]))] = true
+	ok(rivals.size() >= 3, "el rival rota entre alineaciones (%d)" % rivals.size())
+	for fmt in [1, 2]:
+		var m := Match.new()
+		m.configure({"mode": "match", "headless": true, "ai_only": true, "seed": 300 + fmt, "minutes": 2.0, "target": 11,
+			"difficulty": "normal", "human": "nova", "format": fmt})
+		add_child(m)
+		m.set_physics_process(false)
+		for i in int(4.0 * 60.0 * 60.0):
+			m.step(1.0 / 60.0)
+			if m.phase == "over":
+				break
+		ok(m.teams[0].size() == fmt and m.teams[1].size() == fmt, "%dv%d: tamaños de equipo" % [fmt, fmt])
+		ok(m.phase == "over", "%dv%d: el partido termina" % [fmt, fmt])
+		ok(m.invariant_errors.is_empty(), "%dv%d: sin posesión duplicada ni balón perdido %s" % [fmt, fmt, str(m.invariant_errors.slice(0, 3))])
+		print("  %dv%d: %d-%d" % [fmt, fmt, m.rules.score[0], m.rules.score[1]])
+		m.queue_free()
+
+func test_single_control() -> void:
+	var m := _hm({})
+	var kai = _by_cid(m, 0, "kai")
+	var ghost = _by_cid(m, 0, "ghost")
+	_run(m, 1.2)
+	ok(m.controlled == kai, "controlo a KAI desde el saque")
+	ok(kai.has_ball, "el base sube el balón")
+	m.request_pass(kai, ghost)
+	_run(m, 1.0)
+	ok(ghost.has_ball, "el pase llega al compañero")
+	ok(m.controlled == kai, "tras pasar sigo controlando a KAI")
+	var r = m.teams[1][0]
+	m.ball.give(r)
+	m._gain(r, "steal")
+	ok(m.controlled == kai, "tras perder el balón sigo controlando a KAI")
+	_run(m, 2.0)
+	ok(m.controlled == kai and m.invariant_errors.is_empty(), "sin cambios de control ni errores")
+	m.queue_free()
+	# modo equipo (aparte): el control sigue al balón
+	var t := _hm({"control": "team"})
+	var kai2 = _by_cid(t, 0, "kai")
+	var ghost2 = _by_cid(t, 0, "ghost")
+	_run(t, 1.2)
+	t.request_pass(kai2, ghost2)
+	_run(t, 1.0)
+	ok(t.controlled == ghost2, "modo equipo: el control pasa al que recibe")
+	t.queue_free()
+
+func _clear_rivals(m: Match, away: Vector3) -> void:
+	for d in m.teams[1]:
+		d.position = away + Vector3(d.slot * 0.9, 0, 0)
+		d.vel = Vector3.ZERO
+
+func test_call_for_ball() -> void:
+	var m := _hm({})
+	var kai = _by_cid(m, 0, "kai")
+	var ghost = _by_cid(m, 0, "ghost")
+	_run(m, 1.2)
+	m.request_pass(kai, ghost)
+	_run(m, 1.0)
+	ok(ghost.has_ball, "GHOST tiene el balón")
+	# solo y con la línea limpia: el compañero pasa
+	kai.position = Vector3(-6.6, 0, 1.0)
+	ghost.position = Vector3(-4.5, 0, 5.5)
+	_clear_rivals(m, Vector3(5.0, 0, 7.0))
+	m.call_for_ball(kai)
+	var got := false
+	for i in 90:
+		m.step(1.0 / 60.0)
+		_clear_rivals(m, Vector3(5.0, 0, 7.0))
+		if kai.has_ball:
+			got = true
+			break
+	ok(got, "pedir el balón estando solo: me lo pasan")
+	# marcado de cerca: lo evalúa y NO pasa
+	m.request_pass(kai, ghost)
+	_run(m, 1.0)
+	var n0 := m.log_events.size()
+	kai.position = Vector3(-6.6, 0, 1.0)
+	var d = m.teams[1][0]
+	d.position = kai.position + Vector3(0.6, 0, 0.3)
+	m.call_for_ball(kai)
+	var refused := false
+	for e in m.log_events.slice(n0):
+		if e[1] == "call" and not e[2]["ok"]:
+			refused = true
+	ok(refused, "pedir el balón estando cubierto: el compañero no lo fuerza")
+	m.queue_free()
+
+func test_fake() -> void:
+	var m := _hm({"no_skills": true})
+	var kai = _by_cid(m, 0, "kai")
+	_run(m, 1.2)
+	kai.position = Vector3(0, 0, 6.0)
+	kai.cancel_to_free()
+	kai.intent.clear()
+	kai.intent.shoot_down = true
+	kai.intent.shoot_held = true
+	kai.step(1.0 / 60.0)
+	ok(kai.state == Player.SHOOT, "pulsar TIRAR empieza el tiro sin espera")
+	kai.intent.clear()
+	kai.intent.shoot_up = true
+	kai.step(1.0 / 60.0)
+	ok(kai.state == Player.FAKE and kai.has_ball, "toque breve = finta (conserva el balón)")
+	for i in 30:
+		kai.intent.clear()
+		kai.step(1.0 / 60.0)
+	ok(kai.state == Player.FREE, "la finta termina y vuelve a poder actuar")
+	kai.intent.clear()
+	kai.intent.shoot_down = true
+	kai.intent.shoot_held = true
+	kai.step(1.0 / 60.0)
+	var released := false
+	for i in 80:
+		kai.intent.clear()
+		kai.intent.shoot_held = true
+		kai.step(1.0 / 60.0)
+		if m.ball.state == Ball.S.SHOT:
+			released = true
+			break
+	ok(released, "mantener TIRAR lanza el tiro en el punto alto")
+	print("  tiro mantenido: calidad %s, prob %.2f" % [m.last_shot.get("info", {}).get("timing", "?"), float(m.last_shot.get("info", {}).get("p", 0.0))])
+	ok(released and m.last_shot.get("info", {}).get("timing", "") in ["good", "perfect"], "mantener cuenta como tiro «bien» (%s)" % m.last_shot.get("info", {}).get("timing", "?"))
+	m.queue_free()
+
+func test_positions() -> void:
+	var m := _hm({"format": 3, "human": "kai"})
+	var pg = _by_cid(m, 0, "kai")
+	var c = _by_cid(m, 0, "rocco")
+	var sf = _by_cid(m, 0, "ghost")
+	ok(pg.position_id == "PG" and c.position_id == "C" and sf.position_id == "SF", "posiciones asignadas")
+	var diff := 0
+	for k in ["speed", "accel", "turn", "pass_speed", "shot_tempo", "reach", "dunk_range", "screen_power", "box_out"]:
+		if absf(pg.pv(k, 0.0) - c.pv(k, 0.0)) > 0.01:
+			diff += 1
+	ok(diff >= 8, "base y pívot difieren en movimiento, alcance y ritmo (%d valores)" % diff)
+	ok(pg.pv("speed") * pg.pv("accel") > c.pv("speed") * c.pv("accel") * 1.2, "el base acelera bastante más que el pívot")
+	# movimientos base
+	m.ball.give(c)
+	c.position = Vector3(-2.6, 0, 2.6)
+	c.cancel_to_free()
+	ok(c.can_post(), "el pívot puede jugar de espaldas cerca de la zona")
+	m.ball.give(pg)
+	pg.position = Vector3(-2.6, 0, 2.6)
+	ok(not pg.can_post(), "el base no juega de espaldas")
+	pg.energy = 1.0
+	pg.cancel_to_free()
+	pg.begin_crossover()
+	ok(absf(pg.energy - 0.96) < 0.001, "el regate del base gasta la mitad de energía")
+	# giro del alero: va hacia el aro con un defensor delante
+	m.ball.give(sf)
+	sf.position = Vector3(0, 0, 5.0)
+	sf.cancel_to_free()
+	sf.vel = Vector3(0, 0, -4.0)
+	var d = m.teams[1][0]
+	d.position = Vector3(0, 0, 3.6)
+	ok(sf.can_spin(), "el alero puede girar ante un defensor yendo al aro")
+	m.ball.give(pg)
+	pg.position = Vector3(0, 0, 5.0)
+	pg.vel = Vector3(0, 0, -4.0)
+	pg.cancel_to_free()
+	ok(not pg.can_spin(), "el base no tiene el giro como movimiento base")
+	m.queue_free()
+
+func test_skills() -> void:
+	ok(Db.skills.size() >= 10, "catálogo con %d habilidades" % Db.skills.size())
+	var per := {}
+	for id in Db.skills:
+		for pos in Db.skills[id]["positions"]:
+			per[pos] = per.get(pos, 0) + 1
+	var each := true
+	for pos in ["PG", "SG", "SF", "PF", "C"]:
+		each = each and per.get(pos, 0) >= 2
+	ok(each, "al menos 2 habilidades por posición %s" % str(per))
+	var m := _hm({"human": "brick", "no_ai_skills": true})
+	var br = _by_cid(m, 0, "brick")
+	br.skills = {}
+	var dist: float = 3.3 + br.pv("dunk_range", 0.0) + 0.3
+	ok(not br.can_dunk(dist), "sin habilidad: no hay mate desde %.2f m" % dist)
+	br.skills = {"pf_potente": 1}
+	ok(br.can_dunk(dist), "con Mate potente: mate desde %.2f m" % dist)
+	# bloqueo de rebote: el rival cerca pierde alcance
+	var rival = m.teams[1][0]
+	rival.position = Vector3(0, 0, 2.4)
+	br.position = Vector3(0, 0, 1.6)
+	br.skills = {}
+	var f0: float = m.rebound_factor(rival)
+	br.skills = {"c_bloqueo": 2}
+	var f1: float = m.rebound_factor(rival)
+	print("  rebote del rival: %.2f sin bloqueo, %.2f con bloqueo" % [f0, f1])
+	ok(f1 < f0 - 0.2, "Bloqueo de rebote quita alcance al rival (%.2f -> %.2f)" % [f0, f1])
+	# tiro tras parada: no penaliza el desequilibrio
+	br.skills = {}
+	br.cancel_to_free()
+	br.state = Player.SHOOT
+	br.st = {"mods": {}}
+	var a0: Dictionary = m.shot_chance(br, 0.0, 4.0)
+	br.st = {"mods": {"no_balance": true, "bonus": 0.05}}
+	var a1: Dictionary = m.shot_chance(br, 0.0, 4.0)
+	print("  tiro en carrera: %.2f sin habilidad, %.2f con Tiro tras parada" % [a0["p"], a1["p"]])
+	ok(float(a1["p"]) > float(a0["p"]) + 0.03, "Tiro tras parada sube el acierto en carrera (%.2f -> %.2f)" % [a0["p"], a1["p"]])
+	br.cancel_to_free()
+	m.queue_free()
+	# efecto en partido: mismo partido con y sin las habilidades del humano (en este caso la IA juega por él)
+	var used := 0
+	var mm := Match.new()
+	mm.configure({"mode": "match", "headless": true, "ai_only": true, "seed": 21, "minutes": 2.0, "target": 21, "difficulty": "normal", "human": "kai"})
+	add_child(mm)
+	mm.set_physics_process(false)
+	for i in int(150 * 60):
+		mm.step(1.0 / 60.0)
+		if mm.phase == "over":
+			break
+	for e in mm.log_events:
+		if e[1] == "skill":
+			used += 1
+	print("  habilidades activadas en un partido de 2 min: %d" % used)
+	ok(used > 0, "las habilidades se activan en partido (%d veces)" % used)
+	mm.queue_free()
+	# niveles: más nivel, más efecto
+	ok(Db.skill_value("pf_potente", "range_bonus", 3) > Db.skill_value("pf_potente", "range_bonus", 1), "la mejora aumenta el efecto")
+	ok(Db.skill_effects_text("sg_recibe", 2).size() > 0, "los efectos se explican con números")
+
+func test_spacing() -> void:
+	var m := Match.new()
+	m.configure({"mode": "match", "headless": true, "ai_only": true, "seed": 44, "minutes": 2.0, "target": 21, "difficulty": "normal", "human": "kai"})
+	add_child(m)
+	m.set_physics_process(false)
+	var sum := 0.0
+	var n := 0
+	for i in int(100 * 60):
+		m.step(1.0 / 60.0)
+		if m.phase == "over":
+			break
+		if m.phase == "live" and i % 30 == 0 and m.ball.state == Ball.S.HELD:
+			var off: Array = m.teams[m.ball.holder.team]
+			var mind := 99.0
+			for a in off.size():
+				for b in range(a + 1, off.size()):
+					mind = minf(mind, off[a].dist_to(off[b]))
+			sum += mind
+			n += 1
+	var avg := sum / maxf(1, n)
+	print("  distancia mínima media entre atacantes: %.2f m (%d muestras)" % [avg, n])
+	ok(avg > 2.6, "los atacantes mantienen espacios (distancia mínima media %.1f m)" % avg)
+	m.queue_free()
+
+func test_progress() -> void:
+	var backup := FileAccess.get_file_as_string(Save.PATH) if FileAccess.file_exists(Save.PATH) else ""
+	var v1 := Save._migrate({"schema": 1, "unlocked": ["kai", "rocco", "nova"]})
+	ok("ghost" in v1["unlocked"] and "brick" in v1["unlocked"] and v1["schema"] == 2, "migración v1 -> v2 añade GHOST y BRICK")
+	Save.data = Save._sanitize(Save._merge(Save.defaults(), {}))
+	ok(Save.skill_level("pg_relampago") == 1 and Save.skill_level("pg_lectura") == 0, "gratis desbloqueada, de pago bloqueada")
+	ok(not Save.buy_skill("pg_lectura"), "sin monedas no se compra")
+	Save.add_coins(1000)
+	ok(Save.buy_skill("pg_lectura") and Save.skill_level("pg_lectura") == 1, "comprar habilidad")
+	ok(Save.upgrade_skill("pg_relampago") and Save.skill_level("pg_relampago") == 2, "mejorar habilidad")
+	Save.set_loadout("kai", ["pg_lectura", "sg_atras", "c_tapon"])
+	ok(Save.loadout("kai").size() <= int(Db.skills_doc["slots"]) and not "c_tapon" in Save.loadout("kai"), "equipación limitada y solo compatibles")
+	Save.add_char_xp("kai", 350)
+	ok(Save.char_level("kai") == 2, "nivel de personaje sube")
+	Save.save_game()
+	Save.load_game()
+	ok(Save.skill_level("pg_relampago") == 2 and Save.skill_level("pg_lectura") == 1 and Save.char_level("kai") == 2, "el progreso persiste tras guardar y cargar")
+	if backup != "":
+		var f := FileAccess.open(Save.PATH, FileAccess.WRITE)
+		f.store_string(backup)
+		f.close()
+	else:
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(Save.PATH))
+	Save.load_game()
+
+func test_grace() -> void:
+	var m := _hm({})
+	var kai = _by_cid(m, 0, "kai")
+	var ghost = _by_cid(m, 0, "ghost")
+	_run(m, 1.2)
+	m.ball.give(ghost)
+	var hi := HumanInput.new()
+	var it := Intent.new()
+	VInput.clear()
+	VInput.active = true
+	hi.fill(it, m)                       # contexto: sin balón en ataque (PEDIR)
+	m.ball.give(kai)
+	VInput.press("shoot")
+	await get_tree().physics_frame
+	it.clear()
+	hi.fill(it, m)
+	ok(not it.shoot_down, "toque justo al recibir (era PEDIR): no tira")
+	VInput.release("shoot")
+	await get_tree().physics_frame
+	m.sim_time += 0.3
+	VInput.press("shoot")
+	await get_tree().physics_frame
+	it.clear()
+	hi.fill(it, m)
+	ok(it.shoot_down, "pasado el margen, TIRAR funciona")
+	VInput.release("shoot")
+	VInput.clear()
+	m.queue_free()

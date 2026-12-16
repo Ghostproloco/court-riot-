@@ -31,8 +31,17 @@ Leyenda: ✅ hecho y probado · 🟡 hecho sin probar del todo · ⬜ pendiente 
 - ⬜ Tutorial corto en Entrenamiento
 - ⬜ Música propia
 
+## v0.2 · Cambio de dirección (prioridades del encargo)
+- ✅ P1 Auditoría (`DUNK_NATION_PARITY.md`)
+- ✅ P2 Control de un personaje, juego sin balón (pedir, pantalla, corte), controles contextuales, finta
+- ✅ P3 Cinco posiciones (GHOST y BRICK nuevos) con 2+ habilidades por posición y página de habilidades
+- ✅ P6 1v1 y 2v2 contra la IA
+- 🟡 P4 Cámara centrada en mi personaje (sin valorar jugando); ⬜ arco defensivo, animaciones nuevas, modelos ligeros
+- ⬜ P5 Vestuario modular, talentos, capítulo 1 de carrera, entrenamiento con ejercicios
+- ⬜ P7 Online y social (servidor autoritativo; antes se explicarán costes)
+
 ## Hito 4 · Contenido
-- ⬜ BRICK, GHOST y VEX
+- ✅ BRICK y GHOST · ⬜ VEX
 - ⬜ Personalización: equipaciones, zapatillas y celebraciones desbloqueables (solo cosméticos, sin pagos)
 - ⬜ Más canchas
 

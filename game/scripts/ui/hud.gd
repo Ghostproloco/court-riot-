@@ -27,6 +27,8 @@ var fb_text := ""
 var fb_col := WHITE
 var fb_t := 0.0
 var toast_tw: Tween
+var skill_l: Label
+var skill_tw: Tween
 var banner_tw: Tween
 
 func setup(g) -> void:
@@ -71,6 +73,14 @@ func setup(g) -> void:
 	banner_l.add_theme_color_override("font_outline_color", ASPHALT)
 	banner_l.modulate.a = 0.0
 	root.add_child(banner_l)
+	skill_l = _label("", 30, WHITE, f_big)
+	skill_l.set_anchors_preset(Control.PRESET_CENTER_LEFT)
+	skill_l.position = Vector2(30, -120)
+	skill_l.size = Vector2(520, 44)
+	skill_l.add_theme_constant_override("outline_size", 8)
+	skill_l.add_theme_color_override("font_outline_color", ASPHALT)
+	skill_l.modulate.a = 0.0
+	root.add_child(skill_l)
 	train_l = _label("", 22, WHITE, f_txt)
 	train_l.position = Vector2(24, 20)
 	train_l.visible = game.training
@@ -210,6 +220,19 @@ func toast(text: String, col: Color, dur := 1.0) -> void:
 	toast_tw.tween_interval(dur)
 	toast_tw.tween_property(toast_l, "modulate:a", 0.0, 0.25)
 
+## Aviso de habilidad activada (tuya en naranja, del rival en cian).
+func skill_flash(name: String, mine: bool) -> void:
+	skill_l.text = ("HABILIDAD · " if mine else "RIVAL · ") + name.to_upper()
+	skill_l.add_theme_color_override("font_color", ORANGE if mine else CYAN)
+	if skill_tw:
+		skill_tw.kill()
+	skill_l.modulate.a = 1.0
+	skill_l.position.x = 10
+	skill_tw = create_tween()
+	skill_tw.tween_property(skill_l, "position:x", 30.0, 0.12)
+	skill_tw.tween_interval(0.9)
+	skill_tw.tween_property(skill_l, "modulate:a", 0.0, 0.3)
+
 func banner(text: String, dur := 1.0) -> void:
 	banner_l.text = text
 	if banner_tw:
@@ -243,7 +266,7 @@ func _draw_overlay() -> void:
 		# barra vertical: abajo = inicio del tiro, arriba = último momento posible; franja verde = perfecto
 		var rel := Db.ev("shoot", "release")
 		var t0 := 0.1
-		var t1 := rel + 0.24
+		var t1 := rel + 0.06
 		var hgt := 110.0
 		var pw := 0.035 + (0.015 if p.cid == "nova" else 0.0)
 		var fy := func(tt: float) -> float: return y + hgt * (1.0 - clampf((tt - t0) / (t1 - t0), 0.0, 1.0))
@@ -268,7 +291,17 @@ func _draw_overlay() -> void:
 	var ey := vs.y - 330.0 * float(Save.setting("ui_scale"))
 	draw_layer.draw_rect(Rect2(ex, ey, 160, 10), Color(ASPHALT, 0.7))
 	draw_layer.draw_rect(Rect2(ex, ey, 160 * p.energy, 10), CYAN if p.energy > 0.25 else ORANGE)
-	draw_layer.draw_string(f_txt, Vector2(ex, ey - 6), "ENERGÍA · " + Db.chars[p.cid]["name"], HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(WHITE, 0.8))
+	var pos_name: String = str(p.prof.get("short", p.position_id))
+	draw_layer.draw_string(f_txt, Vector2(ex, ey - 6), "ENERGÍA · %s · %s" % [Db.chars[p.cid]["name"], pos_name], HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(WHITE, 0.8))
+	# habilidades equipadas: nombre y recarga
+	var sy := ey + 30.0
+	for id in p.skills.keys():
+		var cd: float = p.skill_cd.get(id, 0.0)
+		var ready := cd <= 0.0
+		var nm: String = Db.skills[id]["name"]
+		draw_layer.draw_rect(Rect2(ex, sy - 15, 8, 8), CYAN if ready else Color(WHITE, 0.3))
+		draw_layer.draw_string(f_txt, Vector2(ex + 14, sy - 6), nm + ("" if ready else "  %.1f" % cd), HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(WHITE, 0.85 if ready else 0.45))
+		sy += 20.0
 
 # ------------------------------------------------------------------ pausa
 
@@ -322,6 +355,16 @@ func _to_menu() -> void:
 # ------------------------------------------------------------------ resultados
 
 ## XP: 100 por jugar, +150 si ganas, +5 por punto, +8 por asistencia, +4 por rebote, +10 por robo o tapón.
+## Monedas (economía local de prueba, ver KNOWN_ISSUES): 20 por jugar, +30 si ganas, +1 por punto propio.
+static func coins_for(result: Dictionary) -> int:
+	var c := 20
+	for p in result["players"]:
+		if p["human"]:
+			c += int(p["stats"]["pts"])
+			if p["team"] == result["winner"]:
+				c += 30
+	return c
+
 static func xp_for(result: Dictionary) -> int:
 	var xp := 100
 	for p in result["players"]:
@@ -346,6 +389,10 @@ func show_results(result: Dictionary) -> void:
 				var key: String = {"pts": "points", "ast": "assists", "reb": "rebounds", "stl": "steals", "blk": "blocks", "fgm": "fgm", "fga": "fga"}[k]
 				prof[key] += p["stats"][k]
 	var lv := Save.add_xp(xp)
+	var coins := coins_for(result)
+	Save.add_coins(coins)
+	var my_cid: String = game.controlled.cid if game.controlled != null else Save.data["selected"]
+	var clv := Save.add_char_xp(my_cid, xp / 2)
 	var bg := ColorRect.new()
 	bg.color = Color(0.05, 0.05, 0.06, 0.82)
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -381,6 +428,10 @@ func show_results(result: Dictionary) -> void:
 		xl.text += "   ¡SUBES DE NIVEL!"
 	xl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vb.add_child(xl)
+	var cl := _label("+%d MONEDAS (total %d)   ·   %s NIVEL %d%s" % [coins, int(Save.data["coins"]), Db.chars[my_cid]["name"],
+		clv["level"], "  ¡SUBE!" if clv["level"] > clv["level_before"] else ""], 24, CYAN, f_txt)
+	cl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	vb.add_child(cl)
 	var hb := HBoxContainer.new()
 	hb.alignment = BoxContainer.ALIGNMENT_CENTER
 	hb.add_theme_constant_override("separation", 20)

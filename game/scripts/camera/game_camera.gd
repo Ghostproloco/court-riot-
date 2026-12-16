@@ -1,5 +1,5 @@
-## Cámara de tres cuartos desde medio campo: sigue al balón con suavidad, siempre con la canasta y los
-## defensores a la vista. Sacudidas muy breves y desactivables en Ajustes.
+## Cámara de tres cuartos desde medio campo: sigue sobre todo a TU personaje (modo «mi personaje») y un poco
+## al balón, siempre con la canasta y los defensores a la vista. Sacudidas breves y desactivables en Ajustes.
 class_name GameCamera
 extends Camera3D
 
@@ -28,9 +28,11 @@ func _apply(dt: float) -> void:
 		var b: Vector3 = game.ball.position
 		want = Vector3(b.x, 0, b.z)
 		if game.controlled != null:
-			want = want.lerp(game.controlled.flat_pos(), 0.3)
+			# en modo «mi personaje» pesa más mi jugador que el balón (sin perder el balón de vista)
+			var w := 0.55 if game.is_single() else 0.3
+			want = want.lerp(game.controlled.flat_pos(), w)
 	want.x = clampf(want.x, -3.6, 3.6)
-	want.z = clampf(want.z, 1.2, 8.5)
+	want.z = clampf(want.z, 1.2, 9.6)
 	focus = focus.lerp(want, 1.0 - exp(-3.5 * dt))
 	# en pantallas más anchas (móviles de 19,5:9) se ve más cancha a los lados: acercamos un poco
 	var vs := get_viewport().get_visible_rect().size

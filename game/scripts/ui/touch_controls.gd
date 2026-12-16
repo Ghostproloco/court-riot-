@@ -14,6 +14,8 @@ var stick_base := Vector2.ZERO
 var stick_pos := Vector2.ZERO
 var stick_on := false
 var visible_now := true
+var _last_lab := {}
+var _flash := {}        # botón -> segundos de destello tras cambiar de función
 
 func setup(g) -> void:
 	game = g
@@ -52,19 +54,7 @@ func layout() -> Dictionary:
 	}
 
 func labels() -> Dictionary:
-	var p = game.controlled
-	if p == null:
-		return {}
-	var b: Ball = game.ball
-	if p.has_ball:
-		var shoot := "TIRAR"
-		if p.dist_rim() < 3.4:
-			shoot = "MATE" if p.can_dunk(p.dist_rim()) else "BANDEJA"
-		return {"shoot": shoot, "pass": "PASAR", "action": "REGATE", "sprint": "SPRINT"}
-	var offense: bool = b.state in [Ball.S.HELD, Ball.S.PASS] and b.last_touch_team == p.team
-	if offense:
-		return {"shoot": "SALTAR", "pass": "PEDIR", "action": "", "sprint": "SPRINT"}
-	return {"shoot": "REBOTE" if b.is_free() else "TAPÓN", "pass": "CAMBIO", "action": "ROBAR", "sprint": "PRESIÓN"}
+	return HumanInput.labels(game, game.controlled)
 
 func _input(event: InputEvent) -> void:
 	if event is InputEventKey or event is InputEventJoypadButton:
@@ -129,7 +119,9 @@ func _update_stick() -> void:
 	var l := d.length()
 	VInput.stick = Vector2.ZERO if l < dz else d.normalized() * ((l - dz) / (1.0 - dz))
 
-func _process(_dt: float) -> void:
+func _process(dt: float) -> void:
+	for k in _flash.keys():
+		_flash[k] = maxf(0.0, _flash[k] - dt)
 	pad.queue_redraw()
 
 func _draw_pad() -> void:
@@ -138,6 +130,10 @@ func _draw_pad() -> void:
 	var op := float(Save.setting("opacity"))
 	var L := layout()
 	var lab := labels()
+	for k in lab.keys():
+		if _last_lab.get(k, "") != lab[k]:
+			_flash[k] = 0.35
+	_last_lab = lab
 	var c0 := Color("#f2ede4")
 	# joystick
 	var base: Vector2 = stick_base if stick_on else L["stick"][0]
@@ -157,6 +153,9 @@ func _draw_pad() -> void:
 			col = Color(0.2, 0.2, 0.22)
 		pad.draw_circle(c, r, Color(col, (0.9 if held else 0.62) * op))
 		pad.draw_arc(c, r, 0, TAU, 48, Color(c0, 0.7 * op), 3.0 if not held else 5.0)
+		var fl: float = _flash.get(b, 0.0)
+		if fl > 0.0:
+			pad.draw_arc(c, r + 6.0 + (0.35 - fl) * 30.0, 0, TAU, 48, Color(c0, fl * 2.0 * op), 3.0)
 		if txt != "":
 			var fs := int(r * (0.42 if txt.length() <= 6 else 0.32))
 			var w := font.get_string_size(txt, HORIZONTAL_ALIGNMENT_CENTER, -1, fs).x

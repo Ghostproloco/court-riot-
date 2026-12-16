@@ -1,15 +1,20 @@
 ## Lo que un jugador quiere hacer este fotograma. Lo rellenan HumanInput o la IA (mismas reglas para ambos).
+## Los campos son ACCIONES, no botones: HumanInput traduce cada botón según la situación (ver HumanInput.context).
 class_name Intent
 extends RefCounted
 
 var move := Vector2.ZERO      # dirección en el suelo (x, z del mundo), longitud 0..1
 var sprint := false
-var shoot_down := false       # acaba de pulsar TIRAR / TAPÓN
-var shoot_up := false         # acaba de soltar TIRAR
+var shoot_down := false       # TIRAR con balón / SALTAR (tapón o rebote) sin balón
+var shoot_up := false         # acaba de soltar TIRAR (toque breve = finta)
 var shoot_held := false
-var pass_down := false        # PASAR (con balón) / PEDIR (sin balón)
-var action_down := false      # REGATE (con balón) / ROBAR (sin balón)
-var switch_down := false      # CAMBIAR de jugador (defensa)
+var pass_down := false        # PASAR (con balón)
+var action_down := false      # REGATE / GIRO / ESPALDAS (con balón) · ROBAR (en defensa)
+var call_down := false        # PEDIR el balón (sin balón, en ataque)
+var screen_down := false      # poner PANTALLA (sin balón, en ataque)
+var cut_down := false         # CORTE hacia el aro (sin balón, en ataque)
+var guard_held := false       # DEFENSA intensa: pegarse a tu marca (en defensa, mantener)
+var switch_down := false      # CAMBIAR de jugador (solo en el modo de control de equipo)
 var pass_dir := Vector2.ZERO  # dirección preferida para el pase
 var face := Vector2.ZERO      # hacia dónde mirar si no se mueve (defensa)
 var release_bias := 0.0       # solo IA: segundos de error al soltar el tiro
@@ -22,6 +27,10 @@ func clear() -> void:
 	shoot_held = false
 	pass_down = false
 	action_down = false
+	call_down = false
+	screen_down = false
+	cut_down = false
+	guard_held = false
 	switch_down = false
 	pass_dir = Vector2.ZERO
 	face = Vector2.ZERO

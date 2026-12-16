@@ -1,7 +1,40 @@
-# Jugabilidad de COURT RIOT: reglas, tiro, defensa e IA
+# Jugabilidad de COURT RIOT: control, posiciones, habilidades, reglas, tiro, defensa e IA
 
-Todo esto está en el código (`game/scripts/match/match.gd`, `rules.gd`, `player/player.gd`, `ai/team_ai.gd`).
+Todo esto está en el código (`game/scripts/match/match.gd`, `rules.gd`, `player/player.gd`, `ai/team_ai.gd`)
+y en los datos (`game/data/positions.json`, `skills.json`, `characters.json`).
 Si cambias un número allí, actualízalo aquí.
+
+## Control: MI PERSONAJE (por defecto) o EQUIPO
+
+- **Mi personaje:** eliges personaje (y con él su posición) y lo controlas **todo el partido**. Al pasar, al
+  perder el balón o al recuperarlo, el control **no cambia**. Tus compañeros los lleva la IA.
+- **Equipo** (Ajustes → CONTROL): el modo anterior; el control pasa al que tiene el balón y en defensa puedes
+  cambiar de jugador.
+- La cámara sigue sobre todo a tu personaje (peso 0,55 frente al balón en modo «mi personaje»).
+
+### Botones contextuales
+
+Cuatro botones en posición fija (abajo a la derecha) y joystick a la izquierda. La **función** de cada botón
+cambia según la situación y el botón parpadea 0,35 s cuando cambia:
+
+| Botón | Con balón | Sin balón en ataque | Balón en el aire / suelto | En defensa |
+|---|---|---|---|---|
+| Grande | TIRAR / BANDEJA / MATE / GANCHO | PEDIR | REBOTE | TAPÓN |
+| 2 | PASAR | PANTALLA | — | DEFENSA (mantener) · CAMBIO en modo equipo |
+| 3 | REGATE · GIRO (alero) · ESPALDAS / ENCARAR (pívot) | CORTE | — | ROBAR |
+| 4 | SPRINT | SPRINT | SPRINT | SPRINT |
+
+- **TIRAR:** el tiro empieza al pulsar (sin espera). Si sueltas en menos de 0,17 s es una **finta** (0,38 s,
+  conservas el balón). Si mantienes, el balón sale solo en el punto alto con calificación BIEN. Soltar justo en
+  el punto alto da PERFECTO (pequeña ventaja). El medidor visual está **apagado por defecto** (Ajustes).
+- **PEDIR:** el compañero con balón lo **evalúa**: pasa si estás solo (defensor a más de 1 m; 0,85 m en un
+  corte) y la línea de pase tiene riesgo < 0,25. Si no, responde «TE CUBREN» o «LÍNEA CERRADA». No es un
+  pase forzado.
+- **PANTALLA:** te plantas hasta 1,6 s (moverte tras 0,35 s la cancela). El primer defensor rival que choca
+  queda frenado (velocidad ×0,35) entre 0,15 y 0,75 s según la potencia de pantalla de tu posición y la fuerza
+  de ambos. Aviso «¡PANTALLA!».
+- **CORTE:** arrancada de 0,8 s hacia el aro (+20 % de velocidad) y pide el balón automáticamente.
+- **DEFENSA (mantener):** te colocas solo entre tu marca y el aro, a 1,05 m, de cara a ella.
 
 ## Reglas de la casa (no son el reglamento oficial de 3x3)
 
@@ -30,21 +63,82 @@ comprueban en cada paso que nunca hay dos poseedores ni un `HELD` sin poseedor.
   aro, y solo **una vez por tiro**.
 - Lo que se dibuja (el balón en la mano durante el bote) es solo visual: la lógica no depende de ello.
 
+## Posiciones
+
+Cada personaje tiene una posición (`positions.json`). La posición cambia **movimiento, alcance, ritmo y
+decisiones de la IA**, no solo atributos; los atributos del personaje se aplican encima.
+
+| | Base (PG) KAI | Escolta (SG) NOVA | Alero (SF) GHOST | Ala-pívot (PF) BRICK | Pívot (C) ROCCO |
+|---|---|---|---|---|---|
+| Velocidad × | 1,04 | 1,02 | 1,00 | 0,96 | 0,92 |
+| Aceleración × | 1,12 | 1,05 | 1,00 | 0,94 | 0,90 |
+| Giro × | 1,15 | 1,05 | 1,00 | 0,92 | 0,88 |
+| Velocidad de pase × | 1,15 | 1,00 | 1,00 | 0,95 | 0,92 |
+| Ritmo del tiro × | 1,00 | 1,12 | 1,04 | 0,96 | 0,94 |
+| Alcance extra (tapón/rebote) | 0 | 0 | 0,04 m | 0,08 m | 0,14 m |
+| Rango de mate extra | 0 | 0 | 0,2 m | 0,45 m | 0,3 m |
+| Potencia de pantalla | 0,6 | 0,6 | 0,8 | 1,25 | 1,35 |
+| Bloqueo de rebote | 0,6 | 0,6 | 0,8 | 1,15 | 1,3 |
+| Movimiento base | regate a mitad de energía | gatillo rápido | **giro** | contacto | **juego de espaldas + gancho** |
+
+- **Giro (alero):** con balón, yendo hacia el aro a más de 2,2 m/s con un defensor delante a menos de 1,9 m,
+  el botón 3 hace un giro de 0,5 s que lo rodea; el defensor puede quedarse clavado 0,35 s
+  (`0,25 + 0,4·manejo − 0,35·velocidad del defensor`).
+- **Juego de espaldas (pívot):** con balón entre 1,2 y 5,6 m del aro, el botón 3 te pone de espaldas. Empujando
+  hacia el aro ganas terreno (más si eres fuerte y el defensor no). TIRAR lanza un **gancho** (medio paso, más
+  difícil de taponar: ×0,6; base −0,05 y −0,06 por metro a partir de 1,6 m). El botón 3 vuelve a encarar.
+- **Alineaciones:** tus compañeros completan lo que te falta (base → pívot + alero; alero → base + pívot;
+  interior → base + alero; 2 contra 2: base ↔ pívot). El rival rota entre PG-SF-C, SG-PF-C y PG-SG-PF (3v3),
+  PG-C y SG-PF (2v2) o tu misma posición (1v1).
+- **Saque:** sube el balón quien tiene más manejo + rol de base.
+
+## Habilidades equipables
+
+Catálogo en `game/data/skills.json` (10 habilidades, al menos 2 por posición). Cada una tiene: id, nombre,
+descripción, posiciones compatibles, tipo de activación (contextual o pasiva), condición, animación de vista
+previa, recarga, precio de desbloqueo, valores por nivel y texto de efectos con números.
+
+- **Ranuras: 2** por personaje (decisión provisional propia, no se atribuye a ninguna referencia). Nivel máximo 3;
+  mejorar cuesta 150 y 300 monedas. Las de precio 0 empiezan desbloqueadas.
+- Se activan solas al hacer la acción base en la condición indicada (no hay botón extra). Aviso «HABILIDAD ·
+  nombre» (o «RIVAL · nombre») y lista de recargas bajo la barra de energía.
+- **IA:** lleva las gratuitas de su posición a nivel 1 (nivel 2 en difícil), así nadie tiene ventaja ilimitada.
+
+| Habilidad | Posiciones | Efecto a nivel 1 (mejora por nivel) |
+|---|---|---|
+| Cambio relámpago | PG, SF | regate ×0,75 de duración (−0,05), +8 % de dejar atrás (+4), impulso ×1,25 |
+| Lectura de pase (pasiva) | PG, SG, SF | +0,3 m para interceptar (+0,1), +6 % de intercepción (+3) |
+| Recibir y tirar | SG, SF | tiro en el 1 s tras recibir: ×1,2 más rápido, +6 % (+2) |
+| Paso atrás | SG, PG | tirando hacia atrás con defensor a < 2,2 m: retrocede 1 m, presión ×0,55, base ×0,94; recarga 2,5 s |
+| Tiro tras parada | SF, SG, PG | tiro corriendo sin penalización de equilibrio, +5 % (+3) |
+| Bandeja a contramano | SF, PG, SG | bandeja con defensor cerca: tapón ×0,45, presión ×0,7 |
+| Mate potente | PF, C | +0,6 m de rango de mate (+0,15), tapón ×0,5, aturde 0,6 s a defensores a < 2 m |
+| Palmeo | PF, C, SF | rebote ofensivo en el aire a < 1,5 m del aro: lo empuja dentro (45 % +8) |
+| Tapón dirigido | C, PF | tapón ×1,12; 70 % (+10) de que el balón vaya a un compañero |
+| Bloqueo de rebote (pasiva) | C, PF | +15 % de alcance propio al rebote; −25 % al rival que tienes detrás |
+
+Página **HABILIDADES** del menú: lista (desbloqueadas, bloqueadas con precio, incompatibles con tu posición),
+detalle con números del nivel actual y del siguiente, EQUIPAR / QUITAR / COMPRAR / MEJORAR y vista previa
+animada con tu personaje al fondo.
+
 ## Modelo de tiro
 
-Al pulsar TIRAR empieza el salto; **el balón sale al soltar el botón**. El momento ideal es el evento de
-soltar de la animación (`release`, fotograma 16 de 30 fps = 0,533 s).
+Al pulsar TIRAR empieza el salto. El momento ideal de soltar es el evento `release` de la animación
+(fotograma 16 de 30 fps = 0,533 s; antes con el ritmo de la posición y de «Recibir y tirar»).
 
 `timing = momento de soltar − release` (negativo = pronto, positivo = tarde).
 
+El acierto depende **sobre todo** de atributos, distancia y defensa; el momento de soltar suma o resta poco:
+
 | Timing | Calificación | Multiplicador |
 |---|---|---|
-| \|t\| ≤ 0,035 s (NOVA: 0,050 s) | **PERFECTO** | × 1,35 |
+| \|t\| ≤ 0,035 s (NOVA: 0,050 s) | **PERFECTO** | × 1,12 |
 | \|t\| ≤ 0,09 s | BIEN | × 1,0 |
-| \|t\| ≤ 0,18 s | PRONTO / TARDE | × 0,6 |
-| \|t\| > 0,18 s | PRONTO / TARDE | × 0,3 |
+| \|t\| ≤ 0,18 s | PRONTO / TARDE | × 0,85 |
+| \|t\| > 0,18 s | PRONTO / TARDE | × 0,6 |
 
-Si no sueltas, el tiro sale solo 0,24 s después de `release` (tarde).
+Si mantienes el botón, el tiro sale solo 0,06 s después de `release` (cuenta como BIEN). Soltar antes de
+0,17 s es una finta. Si el botón acaba de pasar de PEDIR a TIRAR (te llega el balón), un toque en los 0,2 s siguientes se ignora para no tirar sin querer.
 
 **Probabilidad base** según la distancia `d` al aro y los atributos (0..1):
 
@@ -60,8 +154,9 @@ Si no sueltas, el tiro sale solo 0,24 s después de `release` (tarde).
 - **Cansancio:** `0,85 + 0,15·energía` (la energía baja al esprintar).
 - **Equilibrio:** × 0,85 si tiras corriendo a más de 3 m/s.
 - **Especialidad:** NOVA × 1,08 en triples con poca presión; ROCCO × 1,06 cerca del aro.
-- **Reglas fijas:** PERFECTO con presión < 0,35 entra siempre. Con presión ≥ 0,85 el máximo es 35 %.
-  El resultado se limita a 2 %–97 %.
+- **Habilidades:** suman a la base o multiplican la presión o el resultado (ver tabla de habilidades).
+- **Reglas fijas:** ya **no** hay tiro «verde» que entra siempre. Con presión ≥ 0,85 el máximo es 35 %.
+  El resultado se limita a 2 %–95 %.
 
 **Aleatoriedad reproducible:** todas las tiradas usan un generador xorshift32 (`scripts/core/rng.gd`) con la
 semilla del partido. Misma semilla y mismas entradas = mismo partido (lo comprueba una prueba).
@@ -95,9 +190,13 @@ tiro va a entrar y no tiene ventajas físicas.
 - **Defensa:** asigna marcas buscando la permutación de menor coste (prefiere el mismo puesto), se coloca
   entre su par y el aro, se hunde según lo lejos que esté el balón y ayuda si un rival supera a su defensor.
   Antes de cada tiro decide una sola vez si salta a taponar y cuándo, con error.
-- **Ataque:** el poseedor decide entre sacar el balón, penetrar, tirar, pasar, cambio de mano, amague o
-  esperar. Los demás ocupan puestos según su rol (KAI arriba, NOVA en esquinas y alas, ROCCO en el poste),
-  hacen cortes y piden el balón.
+- **Ataque:** el poseedor decide entre sacar el balón, penetrar, tirar (valor esperado ≥ 0,86 con 1,45 m de
+  espacio, o ≥ 0,7 con poco reloj), pasar, finta (7 % si le cubren), juego de espaldas (pívot), cambio de mano,
+  amague o esperar. Los demás ocupan los huecos de su posición (`positions.json` → `ai.spots`), hacen cortes,
+  ponen pantallas al compañero con balón (sobre todo PF y C) y piden el balón.
+- **Petición del humano:** se evalúa al momento (ver PEDIR); si acepta, pasa tras 0,05 s + 40 % de su reacción.
+- **Fintas:** el defensor del tirador «pica» (salta) con probabilidad 45 % / 30 % / 18 % (fácil / normal /
+  difícil), menos si su atributo de tapón es alto.
 - **Rebote:** bloquea al rival, persigue el balón con una predicción sencilla y salta.
 
 **Dificultad:**
@@ -110,5 +209,13 @@ tiro va a entrar y no tiene ventajas físicas.
 | Ayudas defensivas | no | sí | sí |
 | Salta a taponar | 35 % | 55 % | 70 % |
 
-Referencia de las simulaciones IA contra IA (6 partidos, v0.1): unos 28 puntos por partido entre los dos
-equipos y alrededor de 60 % de acierto. Es una medida de equilibrio, no un objetivo cerrado.
+Referencia de las simulaciones IA contra IA (6 partidos, v0.2): unos 27 puntos por partido entre los dos
+equipos y alrededor de 49 % de acierto (en v0.1, con el tiro «verde», eran 28 y 60 %). Es una medida de
+equilibrio entre IAs, **no** prueba que el juego sea divertido para una persona: eso necesita partidas reales.
+
+## Economía y progreso (local, de prueba)
+
+- **Monedas:** 20 por partido, +30 si ganas, +1 por cada punto tuyo. Sirven para desbloquear y mejorar
+  habilidades. Se guardan en el dispositivo: **se pueden manipular** y no valen para nada competitivo.
+- **Nivel de cuenta** (XP como antes) y **nivel de personaje** (la mitad de la XP del partido va al personaje
+  que usaste; 300 + 100·(n−1) por nivel, máximo 10). Todavía no da ventajas.

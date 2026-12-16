@@ -5,9 +5,10 @@ imágenes ni sonidos de terceros. Las únicas piezas externas son las fuentes y 
 
 | Recurso | Archivo | Origen | Licencia |
 |---|---|---|---|
-| KAI, ROCCO, NOVA (malla, esqueleto, 20 animaciones) | `game/assets/characters/*.glb` | `blender/build_character.py` + `anims.py` | propia |
+| KAI, NOVA, GHOST, BRICK, ROCCO (malla, esqueleto, 20 animaciones; GHOST ~25 900 y BRICK ~26 400 triángulos) | `game/assets/characters/*.glb` | `blender/build_character.py` + `anims.py` | propia |
 | Tiempos de eventos de animación | `game/assets/characters/anim_events.json` | `blender/anims.py` | propia |
 | Cancha Block 7 | `game/assets/court/court_block7.glb` | `blender/build_court.py` | propia |
+| Posiciones y habilidades (datos) | `game/data/positions.json`, `skills.json` | escritos a mano | propia |
 | Geometría de colisión | `game/data/court.json` | `blender/build_court.py` | propia |
 | Texturas (asfalto, cancha, valla, red, grafiti, ventanas, carteles, balón) | `game/assets/court/tex/*.png` | `blender/textures.py` (Pillow) | propia |
 | Efectos de sonido y público | `game/assets/sfx/*.wav` | `tools/gen_sfx.py` (síntesis) | propia |

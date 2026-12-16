@@ -1,5 +1,5 @@
 ## Menú principal sobre la cancha: tu personaje bota el balón al fondo.
-## Páginas: principal, jugar, personajes, personalización (pendiente, Hito 4), perfil y ajustes.
+## Páginas: principal, jugar, personajes, habilidades, personalización (pendiente), perfil y ajustes.
 class_name MainMenu
 extends Node3D
 
@@ -23,6 +23,8 @@ var dummy: Player
 var ball: Ball
 var cam: Camera3D
 var show_t := 0.0
+var preview_anim := ""      # animación de vista previa de una habilidad (personaje del fondo)
+var skill_sel := ""
 
 func _ready() -> void:
 	f_big = load("res://assets/fonts/Anton-Regular.ttf")
@@ -64,13 +66,26 @@ func _build_showcase() -> void:
 
 func _process(dt: float) -> void:
 	show_t += dt
+	if dummy != null and preview_anim != "":
+		var info := Db.anim_info(preview_anim)
+		var length: float = float(info.get("length", 1.0))
+		dummy.state = preview_anim
+		dummy.st = {"released": true, "delay": 0.0, "from": "R"}
+		dummy.t = fmod(show_t, length + 0.6)
+		if dummy.t > length:
+			dummy.t = length - 0.001
+		dummy.air = 0.0
+	elif dummy != null and dummy.state != Player.FREE:
+		dummy.state = Player.FREE
+		dummy.t = 0.0
 	if dummy != null and dummy.visual != null:
 		dummy.visual.update(dt)
 		ball.visual_pos = dummy.visual.ball_visual()
 		ball.update_visual(dt)
 	var a := show_t * 0.08
 	cam.position = Vector3(-1.2 + sin(a) * 1.2 + 1.6, 1.6, 6.0 + 4.2)
-	cam.look_at(Vector3(-0.2, 1.15, 6.0), Vector3.UP)
+	var tx := -1.25 if preview_anim != "" else -0.2
+	cam.look_at(Vector3(tx, 1.15, 6.0), Vector3.UP)
 
 # ------------------------------------------------------------------ ayudas de interfaz
 
@@ -146,10 +161,12 @@ func _header(p: Control, title: String, back := true) -> void:
 		p.add_child(b)
 
 func go(name: String) -> void:
+	preview_anim = ""
 	match name:
 		"main": _page_main()
 		"play": _page_play()
 		"chars": _page_chars()
+		"skills": _page_skills()
 		"custom": _page_custom()
 		"profile": _page_profile()
 		"settings": _page_settings()
@@ -178,7 +195,7 @@ func _page_main() -> void:
 	vb.add_child(_button("JUGAR", func(): go("play"), ORANGE, 34))
 	vb.add_child(_button("ENTRENAMIENTO", func(): _app().start_match({"mode": "training"})))
 	vb.add_child(_button("PERSONAJES", func(): go("chars")))
-	vb.add_child(_button("PERSONALIZACIÓN", func(): go("custom")))
+	vb.add_child(_button("HABILIDADES", func(): go("skills")))
 	vb.add_child(_button("PERFIL", func(): go("profile")))
 	vb.add_child(_button("AJUSTES", func(): go("settings")))
 	var c: Dictionary = Db.chars[Save.data["selected"]]
@@ -192,7 +209,9 @@ func _page_main() -> void:
 	card.add_child(cv)
 	cv.add_child(_label("%s  #%s" % [c["name"], c["number"]], 38, ORANGE, f_big))
 	var prof: Dictionary = Save.data["profile"]
-	cv.add_child(_label("%s · NIVEL %d" % [c["role"].to_upper(), prof["level"]], 22, WHITE, f_semi))
+	var pos: Dictionary = Db.pos_profile(Save.data["selected"])
+	cv.add_child(_label("%s · NIVEL %d" % [str(pos.get("name", c["role"])).to_upper(), Save.char_level(Save.data["selected"])], 22, WHITE, f_semi))
+	cv.add_child(_label("MONEDAS %d · CUENTA NIVEL %d" % [int(Save.data["coins"]), prof["level"]], 18, CYAN, f_semi))
 	var ver := _label("v0.1 · prototipo", 16, Color(WHITE, 0.5), f_semi)
 	ver.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
 	ver.position = Vector2(58, -34)
@@ -200,7 +219,7 @@ func _page_main() -> void:
 
 func _page_play() -> void:
 	var p := _new_page()
-	_header(p, "PARTIDO 3 CONTRA 3")
+	_header(p, "PARTIDO RÁPIDO")
 	var box := PanelContainer.new()
 	box.add_theme_stylebox_override("panel", _panel_style())
 	box.position = Vector2(48, 120)
@@ -208,11 +227,21 @@ func _page_play() -> void:
 	var vb := VBoxContainer.new()
 	vb.add_theme_constant_override("separation", 14)
 	box.add_child(vb)
-	vb.add_child(_label("Juegas con %s. Tus compañeros los lleva la IA; cambia de jugador en defensa." % Db.chars[Save.data["selected"]]["name"], 22, WHITE, f_semi))
+	var me: String = Save.data["selected"]
+	var who := "Controlas solo a %s (%s) todo el partido. Tus compañeros juegan solos: pídeles el balón." % [
+		Db.chars[me]["name"], str(Db.pos_profile(me).get("name", "")).to_upper()]
+	if Save.setting("control") == "team":
+		who = "Modo equipo: controlas a quien lleva el balón (cámbialo en Ajustes)."
+	vb.add_child(_label(who, 22, WHITE, f_semi))
+	var eq: Array = []
+	for id in Save.loadout(me):
+		eq.append(Db.skills[id]["name"])
+	vb.add_child(_label("Habilidades: " + (", ".join(eq) if not eq.is_empty() else "ninguna (equípalas en HABILIDADES)"), 20, CYAN, f_semi))
+	vb.add_child(_choice("FORMATO", "format", [[1, "1 VS 1"], [2, "2 VS 2"], [3, "3 VS 3"]]))
 	vb.add_child(_choice("DIFICULTAD", "difficulty", [["easy", "FÁCIL"], ["normal", "NORMAL"], ["hard", "DIFÍCIL"]]))
 	vb.add_child(_choice("TIEMPO", "minutes", [[2, "2 MIN"], [3, "3 MIN"], [5, "5 MIN"]]))
 	vb.add_child(_choice("GANA QUIEN LLEGA A", "target", [[11, "11"], [15, "15"], [21, "21"]]))
-	var rules := _label("Reglas de la casa: canasta de 2 o de 3 (fuera del arco), posesión de 12 s; tras robo o rebote\ndefensivo hay que sacar el balón fuera del arco; empate al final: gana la siguiente canasta.", 19, Color(WHITE, 0.75), f_semi)
+	var rules := _label("Reglas de la casa (configurables): canasta de 2 o de 3 (fuera del arco), posesión de 12 s; tras robo o\nrebote defensivo hay que sacar el balón fuera del arco; empate al final: gana la siguiente canasta.", 19, Color(WHITE, 0.75), f_semi)
 	vb.add_child(rules)
 	var go_b := _button("EMPEZAR", func(): _app().start_match({"mode": "match"}), ORANGE, 36)
 	vb.add_child(go_b)
@@ -285,15 +314,21 @@ func _char_card(cid: String) -> Control:
 	vb.add_theme_constant_override("separation", 2)
 	card.add_child(vb)
 	vb.add_child(_label("%s  #%s" % [c["name"], c["number"]], 40, ORANGE if ready else Color(WHITE, 0.5), f_big))
-	vb.add_child(_label("%s · %.2f m" % [c["role"].to_upper(), float(c["height"])], 20, CYAN, f_semi))
+	var pp: Dictionary = Db.pos_profile(cid)
+	vb.add_child(_label("%s · %.2f m · NV %d" % [str(pp.get("name", c["role"])).to_upper(), float(c["height"]), Save.char_level(cid)], 20, CYAN, f_semi))
 	for k in ["speed", "handling", "three", "dunk", "rebound", "block"]:
 		vb.add_child(_attr_bar(ATTR_NAMES[k], int(c["attr"][k]), ready))
 	var spec := _label(c["specialty"], 17, Color(WHITE, 0.8), f_semi)
 	spec.autowrap_mode = TextServer.AUTOWRAP_WORD
 	spec.custom_minimum_size = Vector2(256, 70)
 	vb.add_child(spec)
+	if pp.has("base_move"):
+		var bm := _label(str(pp["base_move"]), 16, CYAN, f_semi)
+		bm.autowrap_mode = TextServer.AUTOWRAP_WORD
+		bm.custom_minimum_size = Vector2(256, 60)
+		vb.add_child(bm)
 	if not ready:
-		vb.add_child(_label("PRÓXIMAMENTE (HITO 4)", 24, Color(WHITE, 0.55), f_big))
+		vb.add_child(_label("PRÓXIMAMENTE", 24, Color(WHITE, 0.55), f_big))
 	elif sel:
 		vb.add_child(_label("ELEGIDO", 26, ORANGE, f_big))
 	else:
@@ -305,6 +340,142 @@ func _char_card(cid: String) -> Control:
 		b.alignment = HORIZONTAL_ALIGNMENT_CENTER
 		vb.add_child(b)
 	return card
+
+# ------------------------------------------------------------------ habilidades
+
+const POS_ORDER := ["PG", "SG", "SF", "PF", "C"]
+
+func _page_skills() -> void:
+	var p := _new_page()
+	var me: String = Save.data["selected"]
+	var pos := Db.position_of(me)
+	_header(p, "HABILIDADES")
+	var slots := int(Db.skills_doc.get("slots", 2))
+	var eq: Array = Save.loadout(me)
+	var top := _label("%s · %s   ·   EQUIPADAS %d / %d   ·   MONEDAS %d" % [Db.chars[me]["name"], str(Db.pos_profile(me).get("name", pos)).to_upper(),
+		eq.size(), slots, int(Save.data["coins"])], 22, CYAN, f_semi)
+	top.position = Vector2(52, 102)
+	p.add_child(top)
+	# lista (izquierda)
+	var sc := ScrollContainer.new()
+	sc.position = Vector2(48, 128)
+	sc.size = Vector2(430, 0)
+	sc.set_anchors_preset(Control.PRESET_LEFT_WIDE)
+	sc.offset_left = 48
+	sc.offset_top = 140
+	sc.offset_right = 48 + 400
+	sc.offset_bottom = -16
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	p.add_child(sc)
+	var list := VBoxContainer.new()
+	list.add_theme_constant_override("separation", 6)
+	sc.add_child(list)
+	var ids: Array = Db.skills.keys()
+	ids.sort_custom(func(a, b):
+		var ca: bool = pos in Db.skills[a]["positions"]
+		var cb: bool = pos in Db.skills[b]["positions"]
+		if ca != cb:
+			return ca
+		return POS_ORDER.find(Db.skills[a]["positions"][0]) < POS_ORDER.find(Db.skills[b]["positions"][0]))
+	if skill_sel == "" or not Db.skills.has(skill_sel):
+		skill_sel = eq[0] if not eq.is_empty() else ids[0]
+	for id in ids:
+		var sk: Dictionary = Db.skills[id]
+		var compat: bool = pos in sk["positions"]
+		var lv := Save.skill_level(id)
+		var state := "EQUIPADA" if id in eq else ("BLOQUEADA · %d" % int(sk["unlock"]) if lv == 0 else "NV %d" % lv)
+		if not compat:
+			state = "NO ES DE TU POSICIÓN"
+		var bg := ORANGE if id == skill_sel else (Color("#3a2a20") if id in eq else PANEL)
+		var b := _button("%s   ·   %s" % [str(sk["name"]).to_upper(), state], func(): skill_sel = id; go("skills"), bg, 19, 390)
+		b.custom_minimum_size = Vector2(390, 52)
+		if not compat or lv == 0:
+			b.modulate = Color(1, 1, 1, 0.6)
+		list.add_child(b)
+	# detalle (derecha)
+	_skill_detail(p, skill_sel, me, pos, eq, slots)
+
+func _skill_detail(p: Control, id: String, me: String, pos: String, eq: Array, slots: int) -> void:
+	var sk: Dictionary = Db.skills[id]
+	var lv := Save.skill_level(id)
+	var compat: bool = pos in sk["positions"]
+	preview_anim = str(sk.get("anim", ""))
+	var box := PanelContainer.new()
+	box.add_theme_stylebox_override("panel", _panel_style(0.88))
+	box.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	box.position = Vector2(-540, 140)
+	box.custom_minimum_size = Vector2(500, 0)
+	p.add_child(box)
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 6)
+	box.add_child(vb)
+	vb.add_child(_label(str(sk["name"]).to_upper(), 40, ORANGE, f_big))
+	var posn: Array = []
+	for q in sk["positions"]:
+		posn.append(str(Db.positions[q].get("short", q)) if Db.positions.has(q) else q)
+	vb.add_child(_label(("PASIVA" if sk["activation"] == "pasiva" else "SE ACTIVA SOLA") + "  ·  " + " / ".join(posn), 18, CYAN, f_semi))
+	var d := _label(str(sk["desc"]), 19, WHITE, f_semi)
+	d.autowrap_mode = TextServer.AUTOWRAP_WORD
+	d.custom_minimum_size = Vector2(470, 0)
+	vb.add_child(d)
+	var tr := _label("Cuándo: " + str(sk["trigger"]), 18, Color(WHITE, 0.75), f_semi)
+	tr.autowrap_mode = TextServer.AUTOWRAP_WORD
+	tr.custom_minimum_size = Vector2(470, 0)
+	vb.add_child(tr)
+	if float(sk.get("cooldown", 0.0)) > 0.0:
+		vb.add_child(_label("Recarga: %.1f s" % float(sk["cooldown"]), 18, Color(WHITE, 0.75), f_semi))
+	var show_lv := maxi(lv, 1)
+	vb.add_child(_label("EFECTO A NIVEL %d%s" % [show_lv, "" if lv > 0 else " (al comprarla)"], 20, WHITE, f_txt))
+	for line in Db.skill_effects_text(id, show_lv):
+		vb.add_child(_label("·  " + line, 18, WHITE, f_semi))
+	var maxl := int(Db.skills_doc.get("max_level", 3))
+	if lv > 0 and lv < maxl:
+		vb.add_child(_label("CON LA MEJORA (NIVEL %d)" % (lv + 1), 20, CYAN, f_txt))
+		for line in Db.skill_effects_text(id, lv + 1):
+			vb.add_child(_label("·  " + line, 18, CYAN, f_semi))
+	var hb := HBoxContainer.new()
+	hb.add_theme_constant_override("separation", 8)
+	vb.add_child(hb)
+	if lv == 0:
+		var price := int(sk["unlock"])
+		var b := _button("COMPRAR · %d" % price, func():
+			if Save.buy_skill(id):
+				Sfx.play("perfect", -8.0)
+			go("skills"), ORANGE, 24, 230)
+		b.disabled = int(Save.data["coins"]) < price
+		hb.add_child(b)
+	else:
+		if compat:
+			if id in eq:
+				hb.add_child(_button("QUITAR", func():
+					var e2: Array = Save.loadout(me)
+					e2.erase(id)
+					Save.set_loadout(me, e2)
+					go("skills"), PANEL, 24, 170))
+			else:
+				var b2 := _button("EQUIPAR", func():
+					var e3: Array = Save.loadout(me)
+					if e3.size() >= slots:
+						e3.pop_front()
+					e3.append(id)
+					Save.set_loadout(me, e3)
+					go("skills"), ORANGE, 24, 170)
+				hb.add_child(b2)
+		var cost := Save.upgrade_cost(id)
+		if cost > 0:
+			var b3 := _button("MEJORAR · %d" % cost, func():
+				if Save.upgrade_skill(id):
+					Sfx.play("perfect", -8.0)
+				go("skills"), PANEL, 24, 220)
+			b3.disabled = int(Save.data["coins"]) < cost
+			hb.add_child(b3)
+		elif lv >= maxl:
+			hb.add_child(_label("NIVEL MÁXIMO", 22, CYAN, f_big))
+	if not compat:
+		vb.add_child(_label("Tu personaje es %s: esta habilidad no se puede equipar." % str(Db.pos_profile(me).get("name", pos)), 18, ORANGE, f_semi))
+	elif eq.size() >= slots and not id in eq and lv > 0:
+		vb.add_child(_label("Ranuras llenas: al equipar se quita %s." % Db.skills[eq[0]]["name"], 17, Color(WHITE, 0.7), f_semi))
+	vb.add_child(_label("Monedas: se ganan jugando (economía local de prueba, sin dinero real).", 16, Color(WHITE, 0.55), f_semi))
 
 func _attr_bar(name: String, v: int, ready: bool) -> Control:
 	var hb := HBoxContainer.new()
@@ -389,6 +560,8 @@ func _page_settings() -> void:
 	var vb := VBoxContainer.new()
 	vb.add_theme_constant_override("separation", 10)
 	box.add_child(vb)
+	vb.add_child(_choice("CONTROL", "control", [["single", "MI PERSONAJE"], ["team", "EQUIPO"]]))
+	vb.add_child(_label("Mi personaje: controlas al mismo jugador todo el partido. Equipo: el control pasa al que tiene el balón.", 17, Color(WHITE, 0.65), f_semi))
 	vb.add_child(_choice("JOYSTICK", "joystick", [["floating", "FLOTANTE"], ["fixed", "FIJO"]]))
 	vb.add_child(_slider("ZONA MUERTA", "deadzone", 0.0, 0.5, 0.01))
 	vb.add_child(_slider("TAMAÑO INTERFAZ", "ui_scale", 0.7, 1.4, 0.05))
@@ -399,8 +572,10 @@ func _page_settings() -> void:
 	vb.add_child(_choice("CALIDAD", "quality", [["low", "BAJA"], ["medium", "MEDIA"], ["high", "ALTA"]]))
 	vb.add_child(_slider("VOLUMEN", "sfx", 0.0, 1.0, 0.05))
 	vb.add_child(_choice("PÚBLICO", "crowd", [[true, "SÍ"], [false, "NO"]]))
-	vb.add_child(_label("Teclado: WASD mover · Espacio/J tirar (mantén y suelta) · K pasar/cambiar · L acción · Shift sprint · Q cambiar · Esc pausa", 18, Color(WHITE, 0.7), f_semi))
-	vb.add_child(_label("Mando: stick izq. · A tirar · B pasar · X acción · RB sprint · LB cambiar · Start pausa", 18, Color(WHITE, 0.7), f_semi))
+	vb.add_child(_label("Los 4 botones no se mueven; su función cambia según la situación (el botón parpadea al cambiar):", 18, Color(WHITE, 0.8), f_semi))
+	vb.add_child(_label("Con balón: TIRAR (toque = finta, mantener = tiro) · PASAR · REGATE/GIRO/ESPALDAS · SPRINT", 18, Color(WHITE, 0.7), f_semi))
+	vb.add_child(_label("Sin balón: PEDIR · PANTALLA · CORTE · SPRINT · En defensa: TAPÓN · DEFENSA (mantener) · ROBAR · SPRINT", 18, Color(WHITE, 0.7), f_semi))
+	vb.add_child(_label("Teclado: WASD · Espacio/J botón 1 · K botón 2 · L botón 3 · Shift sprint · Esc pausa. Mando: A · B · X · RB.", 18, Color(WHITE, 0.7), f_semi))
 
 func _slider(title: String, key: String, lo: float, hi: float, step: float) -> Control:
 	var hb := HBoxContainer.new()
