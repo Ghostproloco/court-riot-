@@ -46,4 +46,7 @@
 4. Probar en un móvil real (no se ha hecho nunca): rueda, indicador, tamaños y rendimiento.
 
 ## Entrega
-- Web publicada como artefacto (ver el informe de la sesión) y rama `claude/web` del mismo repositorio.
+- Web v0.5 publicada como artefacto privado de la persona (versión 1797407330-4a5d; en la próxima
+  publicación solo cambian `index.html` e `index.data.js` si no cambia el motor). También está en la rama
+  `claude/web` del mismo repositorio (commit 576a153).
+- Commit del juego: 94d60c9 y siguientes, en `claude/court-riot-v0-1`.
