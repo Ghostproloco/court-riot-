@@ -8,8 +8,14 @@ var anims: Dictionary = {}   # id_modelo -> {info, anims}
 var positions: Dictionary = {}
 var skills_doc: Dictionary = {}
 var skills: Dictionary = {}  # id -> definición
+var wardrobe: Dictionary = {}  # documento de data/wardrobe.json
+var items: Dictionary = {}     # id de prenda -> definición
+var talents_doc: Dictionary = {}
+var career_doc: Dictionary = {}
+var drills_doc: Dictionary = {}
 
 func _ready() -> void:
+	_font_fallbacks()
 	chars = _json("res://data/characters.json")
 	chars.erase("_nota")
 	court = _json("res://data/court.json")
@@ -20,6 +26,12 @@ func _ready() -> void:
 	skills_doc = _json("res://data/skills.json")
 	for sk in skills_doc.get("list", []):
 		skills[sk["id"]] = sk
+	wardrobe = _json("res://data/wardrobe.json")
+	for it in wardrobe.get("items", []):
+		items[it["id"]] = it
+	talents_doc = _json("res://data/talents.json")
+	career_doc = _json("res://data/career.json")
+	drills_doc = _json("res://data/drills.json")
 	_setup_input()
 
 func _json(path: String) -> Dictionary:
@@ -74,6 +86,50 @@ func skill_effects_text(id: String, level: int) -> Array:
 func attr(cid: String, key: String) -> float:
 	return float(chars[cid]["attr"].get(key, 50)) / 100.0
 
+func item_id(cid: String, slot: String, variant: String) -> String:
+	return "%s_%s_%s" % [cid, slot, variant]
+
+## Prendas de un personaje para una ranura (en orden: base, alt).
+func items_for(cid: String, slot: String) -> Array:
+	var out := []
+	for it in wardrobe.get("items", []):
+		if it["cid"] == cid and it["slot"] == slot:
+			out.append(it)
+	return out
+
+func talents_for(cid: String) -> Array:
+	return talents_doc.get("by_position", {}).get(position_of(cid), [])
+
+func talent(cid: String, tid: String) -> Dictionary:
+	for t in talents_for(cid):
+		if t["id"] == tid:
+			return t
+	return {}
+
+const ATTR_SHORT := {"speed": "VELOCIDAD", "accel": "ACELERACIÓN", "handling": "MANEJO", "passing": "PASE", "three": "TRIPLE",
+	"mid": "MEDIA DIST.", "finish": "BANDEJA", "dunk": "MATE", "steal": "ROBO", "block": "TAPÓN", "rebound": "REBOTE",
+	"strength": "FUERZA", "jump": "SALTO", "stamina": "AGUANTE"}
+
+## Qué significa en el juego un atributo (0..1): el número concreto que cambia, con la misma fórmula
+## que usa el partido (match.gd / player.gd). Sirve para enseñar el efecto real de una mejora.
+func attr_meaning(key: String, v: float) -> String:
+	match key:
+		"three": return "triple sin defensa a 7 m: %d %%" % int(round(100.0 * (0.16 + 0.42 * v)))
+		"mid": return "tiro de 4,5 m sin defensa: %d %%" % int(round(100.0 * (0.27 + 0.43 * v - 0.018 * 2.3)))
+		"finish": return "bandeja sin defensa: %d %%" % int(round(100.0 * (0.58 + 0.34 * v)))
+		"speed": return "velocidad máxima: %.2f m/s" % lerpf(4.4, 6.3, v)
+		"accel": return "aceleración: %.1f m/s²" % lerpf(16.0, 34.0, v)
+		"passing": return "velocidad del pase: %.1f m/s" % lerpf(10.5, 15.0, v)
+		"steal": return "alcance para interceptar: %.2f m" % (0.55 + 0.4 * v)
+		"rebound": return "alcance extra al rebote: %.2f m" % (0.25 * v)
+		"block": return "tapón base (mano encima): %d %%" % int(round(100.0 * (0.12 + 0.38 * v)))
+		"handling": return "balón protegido al botar: %d %% menos robos" % int(round(24.0 * v))
+		"stamina": return "recuperación de energía: %.2f por s" % (0.12 + 0.1 * v)
+		"dunk": return "mate: %d de 100" % int(round(100.0 * v))
+		"jump": return "salto: %d de 100" % int(round(100.0 * v))
+		"strength": return "fuerza en choques: %d de 100" % int(round(100.0 * v))
+	return ""
+
 ## Eventos de una animación (en segundos). Todos los personajes comparten tiempos.
 func anim_info(name: String) -> Dictionary:
 	var m: Dictionary = anims.get("kai", {}).get("anims", {})
@@ -116,3 +172,44 @@ func _setup_input() -> void:
 			a.axis = axes[action][0]
 			a.axis_value = axes[action][1]
 			InputMap.action_add_event(action, a)
+
+func challenge(id: String) -> Dictionary:
+	for c in career_doc.get("challenges", []):
+		if c["id"] == id:
+			return c
+	return {}
+
+func drill_def(id: String) -> Dictionary:
+	for d in drills_doc.get("list", []):
+		if d["id"] == id:
+			return d
+	return {}
+
+
+## Las fuentes de la interfaz (Anton y Barlow) no traen flechas ni símbolos
+## (→ ↶ ✓ ✗ 🔒…). Se les añade de respaldo un recorte de DejaVu Sans Bold y de
+## FreeSerif con solo esos caracteres. load() comparte el recurso en caché, así
+## que basta con hacerlo una vez aquí, antes de que se cree la interfaz; las
+## fuentes se guardan en ui_fonts para que la caché no las suelte y las recargue
+## sin respaldo.
+const UI_FONTS := ["res://assets/fonts/Anton-Regular.ttf",
+	"res://assets/fonts/BarlowCondensed-Bold.ttf",
+	"res://assets/fonts/BarlowCondensed-SemiBold.ttf"]
+const SYMBOL_FONTS := ["res://assets/fonts/DejaVuSans-Bold-simbolos.ttf",
+	"res://assets/fonts/FreeSerif-simbolos.ttf"]
+
+
+var ui_fonts: Array[Font] = []
+
+
+func _font_fallbacks() -> void:
+	var extra: Array[Font] = []
+	for path in SYMBOL_FONTS:
+		var f := load(path) as Font
+		if f:
+			extra.append(f)
+	for path in UI_FONTS:
+		var f := load(path) as Font
+		if f:
+			f.fallbacks = extra
+			ui_fonts.append(f)

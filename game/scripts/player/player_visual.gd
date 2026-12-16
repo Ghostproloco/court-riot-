@@ -69,7 +69,38 @@ func setup(player) -> void:
 	ring.position.y = 0.02
 	ring.visible = false
 	add_child(ring)
+	apply_outfit(p.outfit)
 	play("idle", 0.0)
+
+var hint: MeshInstance3D
+
+## Aro blanco de ayuda (ejercicios: «pasa a este»).
+func set_hint(on: bool) -> void:
+	if hint == null:
+		hint = MeshInstance3D.new()
+		var tm := TorusMesh.new()
+		tm.inner_radius = 0.56
+		tm.outer_radius = 0.68
+		tm.rings = 32
+		tm.ring_segments = 6
+		hint.mesh = tm
+		hint.scale = Vector3(1, 0.05, 1)
+		var rm := StandardMaterial3D.new()
+		rm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		rm.albedo_color = Color("#f2ede4")
+		hint.material_override = rm
+		hint.position.y = 0.03
+		add_child(hint)
+	hint.visible = on
+
+## Vestuario modular: cada prenda es una malla del GLB llamada <modelo>_<ranura>_<variante>. Se muestra
+## una variante por ranura (por defecto la «base»). El cuerpo (<modelo>_body) siempre está.
+func apply_outfit(o: Dictionary) -> void:
+	for mi in model.find_children("*", "MeshInstance3D", true, false):
+		var parts := String(mi.name).split("_")
+		if parts.size() >= 3 and parts[parts.size() - 1] in ["base", "alt"]:
+			var slot: String = parts[parts.size() - 2]
+			mi.visible = parts[parts.size() - 1] == str(o.get(slot, "base"))
 
 func play(name: String, blend := 0.12, speed := 1.0) -> void:
 	if cur != name:

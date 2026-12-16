@@ -34,8 +34,9 @@ require('fs').mkdirSync(OUT, {recursive: true});
   const TIRAR = [761, 309], PASAR = [674, 333], JOY = [102, 290];
   const report = [];
 
-  await tap(110, 218, 80, 1500);              // ENTRENAMIENTO
-  await tap(200, 154, 80, 4000);              // LABORATORIO DE CONTROLES
+  await tap(100, 246, 80, 1500);              // ENTRENAMIENTO (v0.4: menú en dos columnas)
+  await p.screenshot({path: OUT + 'menu_entrenamiento.png'});
+  await tap(110, 178, 80, 4000);              // LABORATORIO DE CONTROLES (columna LIBRE)
   await p.screenshot({path: OUT + 'lab_inicio.png'});
   const me = 'kai';
   // ¿quién tiene el balón? (según los últimos eventos)

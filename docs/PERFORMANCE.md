@@ -79,3 +79,24 @@ Los JSON completos están en `docs/media/bench_antes.json` y `docs/media/bench_d
   temperatura tras 5 minutos. Sin eso no se puede prometer nada.
 - Si una GPU móvil va justa: bajar a 4 px de detalle de malla en calidad baja (−42 % de primitivas), quitar las
   sombras de los personajes en calidad baja o reducir la resolución de render (`scaling_3d_scale`).
+
+## v0.4 · coste del vestuario modular
+
+Cada prenda es ahora una malla aparte (cuerpo + camiseta + pantalón + zapatillas + accesorios), para poder
+combinar base y alternativa. Misma escena, mismo entorno (`docs/media/bench_v04.json`):
+
+| Caso | v0.3 | v0.4 |
+|---|---|---|
+| Llamadas de dibujo, completo | 87 | **134** (+47: 6 jugadores × 4 piezas más, × 2 por las sombras) |
+| Primitivas, completo | 88 436 | **76 722** (−13 %: el detalle por distancia simplifica mejor las piezas sueltas) |
+| Llamadas sin sombras | 60 | 83 |
+| Coste de los 6 personajes (completo − sin personajes) | 35,8 ms | 45,3 ms (+26 %) |
+
+Los milisegundos totales **no se pueden comparar entre sesiones**: el caso «sin personajes» (mismas llamadas y
+primitivas en las dos versiones) pasó de 120 a 165 ms, así que la máquina iba más lenta en esta medición. Lo
+comparable dentro de la misma sesión es el coste de los personajes (+26 %) y las cifras deterministas (llamadas
+y primitivas).
+
+Qué falta: en GPU de móvil 134 llamadas no deberían ser un problema, pero **no está medido en un iPhone**. Si lo
+fuera, el siguiente paso es unir en una sola malla las piezas visibles de cada jugador al equiparlas (mismo
+esqueleto y mismo material), conservando el detalle por distancia.

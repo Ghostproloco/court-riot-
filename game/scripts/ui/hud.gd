@@ -29,6 +29,9 @@ var fb_t := 0.0
 var toast_tw: Tween
 var skill_l: Label
 var lab_l: Label
+var sc_box: PanelContainer       # desafío / ejercicio: objetivos en vivo
+var sc_l: RichTextLabel
+var intro_panel: Control
 const SEM_NAMES := {"shoot": "TIRAR", "call": "PEDIR", "jump": "SALTO", "pass": "PASAR", "screen": "PANTALLA",
 	"guard": "DEFENSA", "switch": "CAMBIO", "move": "REGATE", "cut": "CORTE", "steal": "ROBAR"}
 var skill_tw: Tween
@@ -92,7 +95,7 @@ func setup(g) -> void:
 		root.add_child(lab_l)
 	train_l = _label("", 22, WHITE, f_txt)
 	train_l.position = Vector2(24, 20)
-	train_l.visible = game.training
+	train_l.visible = game.training and game.scenario == null
 	root.add_child(train_l)
 	var pb := Button.new()
 	pb.text = "II"
@@ -212,7 +215,9 @@ func _process(dt: float) -> void:
 		clear_l.text = ""
 	if lab_l != null:
 		lab_l.text = lab_text()
-	if game.training and not game.lab:
+	if sc_l != null and game.scenario != null:
+		sc_l.text = scenario_text(game.scenario)
+	if game.training and not game.lab and game.scenario == null:
 		var tr: Dictionary = Save.data["training"]
 		train_l.text = "ENTRENAMIENTO  ·  ACIERTOS %d / %d  ·  PERFECTOS %d" % [tr["makes"], tr["attempts"], tr["perfects"]]
 	fb_t = maxf(0.0, fb_t - dt)
@@ -416,20 +421,26 @@ func show_results(result: Dictionary) -> void:
 	VInput.clear()
 	var won: bool = result["winner"] == 0
 	var xp := xp_for(result)
-	var prof: Dictionary = Save.data["profile"]
-	prof["games"] += 1
-	if won:
-		prof["wins"] += 1
-	for p in result["players"]:
-		if p["human"]:
-			for k in ["pts", "ast", "reb", "stl", "blk", "fgm", "fga"]:
-				var key: String = {"pts": "points", "ast": "assists", "reb": "rebounds", "stl": "steals", "blk": "blocks", "fgm": "fgm", "fga": "fga"}[k]
-				prof[key] += p["stats"][k]
-	var lv := Save.add_xp(xp)
-	var coins := coins_for(result)
-	Save.add_coins(coins)
+	var coins := int(round(coins_for(result) * (1.0 + Save.coin_bonus())))
 	var my_cid: String = game.controlled.cid if game.controlled != null else Save.data["selected"]
-	var clv := Save.add_char_xp(my_cid, xp / 2)
+	# una sola entrega por partido (clave única del partido): volver a mostrar esta pantalla no paga dos veces
+	var g := Save.grant(game.match_id, {"coins": coins, "xp": xp, "char": my_cid, "char_xp": xp / 2})
+	if g["granted"]:
+		var prof: Dictionary = Save.data["profile"]
+		prof["games"] += 1
+		if won:
+			prof["wins"] += 1
+		for p in result["players"]:
+			if p["human"]:
+				for k in ["pts", "ast", "reb", "stl", "blk", "fgm", "fga"]:
+					var key: String = {"pts": "points", "ast": "assists", "reb": "rebounds", "stl": "steals", "blk": "blocks", "fgm": "fgm", "fga": "fga"}[k]
+					prof[key] += p["stats"][k]
+		Save.save_game()
+	var lv: Dictionary = g.get("account", {"level_before": Save.data["profile"]["level"], "level": Save.data["profile"]["level"], "xp": Save.data["profile"]["xp"], "next": Save.xp_for_next(Save.data["profile"]["level"])})
+	var clv: Dictionary = g.get("char", {"level_before": Save.char_level(my_cid), "level": Save.char_level(my_cid)})
+	if not g["granted"]:
+		xp = 0
+		coins = 0
 	var bg := ColorRect.new()
 	bg.color = Color(0.05, 0.05, 0.06, 0.82)
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -482,3 +493,173 @@ func show_results(result: Dictionary) -> void:
 		_style_button(b, ORANGE if it[0] == "REPETIR" else Color("#2a2d33"))
 		b.pressed.connect(it[1])
 		hb.add_child(b)
+
+# ------------------------------------------------------------------ desafíos y ejercicios
+
+## Panel de objetivos (arriba a la izquierda) e introducción con EMPEZAR (el partido espera en pausa).
+func scenario_start(sc) -> void:
+	sc_box = PanelContainer.new()
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(ASPHALT, 0.78)
+	sb.set_corner_radius_all(6)
+	sb.content_margin_left = 14
+	sb.content_margin_right = 14
+	sb.content_margin_top = 8
+	sb.content_margin_bottom = 8
+	sc_box.add_theme_stylebox_override("panel", sb)
+	sc_box.position = Vector2(20, 16)
+	sc_box.custom_minimum_size = Vector2(430, 0)
+	sc_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	sc_l = RichTextLabel.new()
+	sc_l.bbcode_enabled = true
+	sc_l.fit_content = true
+	sc_l.scroll_active = false
+	sc_l.custom_minimum_size = Vector2(430, 0)
+	sc_l.add_theme_font_override("normal_font", f_txt)
+	sc_l.add_theme_font_override("bold_font", f_big)
+	sc_l.add_theme_font_size_override("normal_font_size", 19)
+	sc_l.add_theme_font_size_override("bold_font_size", 22)
+	sc_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	sc_box.add_child(sc_l)
+	root.add_child(sc_box)
+	sc_l.text = scenario_text(sc)
+	if sc.kind == "drill":
+		_intro(sc.title, sc.what, str(sc.def.get("detail", "")), "Objetivo: %d aciertos. Si fallas te diremos por qué y se repite." % sc.goal)
+	else:
+		var objs := []
+		for o in sc.objectives_status():
+			objs.append(("✗ " if o["fail"] else "• ") + str(o["text"]))
+		var su: Dictionary = sc.def.get("setup", {})
+		var sub := "%s · %s · %d s" % [str(sc.def.get("who", "")), ["", "1 CONTRA 1", "2 CONTRA 2", "3 CONTRA 3"][int(su.get("format", 3))], int(su.get("time", 120))]
+		_intro(str(sc.def["title"]), str(sc.def.get("intro", "")), sub + "\n" + str(sc.def.get("tip", "")), "\n".join(objs))
+
+func _intro(title: String, body: String, small: String, goals: String) -> void:
+	game.paused = true
+	var bg := ColorRect.new()
+	bg.color = Color(0.05, 0.05, 0.06, 0.8)
+	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(bg)
+	intro_panel = bg
+	var vb := VBoxContainer.new()
+	vb.set_anchors_preset(Control.PRESET_CENTER)
+	vb.position = Vector2(-400, -230)
+	vb.custom_minimum_size = Vector2(800, 0)
+	vb.add_theme_constant_override("separation", 10)
+	bg.add_child(vb)
+	var t := _label(title, 54, ORANGE, f_big)
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	vb.add_child(t)
+	for pair in [[body, 25, WHITE], [small, 20, Color(WHITE, 0.7)], [goals, 22, CYAN]]:
+		if str(pair[0]) == "":
+			continue
+		var l := _label(str(pair[0]), pair[1], pair[2], f_txt)
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.custom_minimum_size = Vector2(800, 0)
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		vb.add_child(l)
+	var b := Button.new()
+	b.text = "EMPEZAR"
+	b.add_theme_font_override("font", f_big)
+	b.add_theme_font_size_override("font_size", 32)
+	b.custom_minimum_size = Vector2(300, 66)
+	b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_style_button(b, ORANGE)
+	b.pressed.connect(func():
+		bg.queue_free()
+		intro_panel = null
+		VInput.clear()
+		game.paused = false)
+	vb.add_child(b)
+
+func scenario_text(sc) -> String:
+	var out := "[b]%s[/b]\n" % (sc.title if sc.kind == "drill" else str(sc.def["title"]))
+	if sc.kind == "drill":
+		out += "%s\n[color=#16c6d8]ACIERTOS %d / %d[/color]  ·  intentos %d\n" % [sc.what, sc.ok_count, sc.goal, sc.tries]
+		if sc.feedback != "":
+			out += "[color=%s]%s[/color]" % ["#7ee08a" if sc.feedback_ok else "#ff8a4a", sc.feedback]
+		return out
+	for o in sc.objectives_status():
+		var col := "#7ee08a" if o["ok"] else ("#ff8a4a" if o["fail"] else "#f2ede4")
+		var mark := "✓" if o["ok"] else ("!" if o["fail"] else "○")
+		out += "[color=%s]%s %s  %d/%d[/color]\n" % [col, mark, o["text"], o["cur"], o["goal"]]
+	return out.strip_edges()
+
+## Resultado del desafío o ejercicio: victoria/derrota con el motivo, recompensa (o «ya recibida») y
+## REINTENTAR / SIGUIENTE / MENÚ.
+func show_scenario_result(sc) -> void:
+	VInput.clear()
+	var bg := ColorRect.new()
+	bg.color = Color(0.05, 0.05, 0.06, 0.82)
+	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(bg)
+	results_panel = bg
+	var vb := VBoxContainer.new()
+	vb.set_anchors_preset(Control.PRESET_CENTER)
+	vb.position = Vector2(-420, -230)
+	vb.custom_minimum_size = Vector2(840, 0)
+	vb.add_theme_constant_override("separation", 10)
+	bg.add_child(vb)
+	var head := ("SUPERADO" if sc.won else "NO SUPERADO") if sc.kind == "career" else ("EJERCICIO COMPLETADO" if sc.won else "OTRA VEZ")
+	var t := _label(head, 68, ORANGE if sc.won else CYAN, f_big)
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	vb.add_child(t)
+	var why := _label(sc.why, 26, WHITE, f_txt)
+	why.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	why.custom_minimum_size = Vector2(840, 0)
+	why.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	vb.add_child(why)
+	var st := _label(scenario_text(sc).replace("[b]", "").replace("[/b]", ""), 20, Color(WHITE, 0.8), f_txt)
+	# quita las etiquetas de color del texto de objetivos
+	var re := RegEx.new()
+	re.compile("\\[/?color[^\\]]*\\]")
+	st.text = re.sub(st.text, "", true)
+	st.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	st.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	st.custom_minimum_size = Vector2(840, 0)
+	vb.add_child(st)
+	var rw := ""
+	if sc.won:
+		var g: Dictionary = sc.reward_out
+		if g.get("granted", false):
+			var parts := ["+%d MONEDAS" % int(g.get("coins", 0))]
+			var r: Dictionary = sc.reward_for()
+			if int(r.get("xp", 0)) > 0:
+				parts.append("+%d XP" % int(r["xp"]))
+			for it in g.get("items", []):
+				parts.append("PRENDA NUEVA: " + str(Db.items[it]["name"]).to_upper())
+			rw = "RECOMPENSA  ·  " + "   ·   ".join(parts)
+		else:
+			rw = "Recompensa ya recibida la primera vez (no se repite)."
+	if rw != "":
+		var rl := _label(rw, 26, ORANGE, f_big)
+		rl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		rl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		rl.custom_minimum_size = Vector2(840, 0)
+		vb.add_child(rl)
+	var hb := HBoxContainer.new()
+	hb.alignment = BoxContainer.ALIGNMENT_CENTER
+	hb.add_theme_constant_override("separation", 20)
+	vb.add_child(hb)
+	var items := [["REINTENTAR", _restart]]
+	var nxt := _next_cfg(sc)
+	if sc.won and not nxt.is_empty():
+		items = [["SIGUIENTE", func(): get_tree().get_first_node_in_group("app").start_match(nxt)], ["REPETIR", _restart]]
+	items.append(["MENÚ", func(): get_tree().get_first_node_in_group("app").show_menu("career" if sc.kind == "career" else "train")])
+	for it in items:
+		var b := Button.new()
+		b.text = it[0]
+		b.add_theme_font_override("font", f_big)
+		b.add_theme_font_size_override("font_size", 30)
+		b.custom_minimum_size = Vector2(230, 64)
+		_style_button(b, ORANGE if it == items[0] else Color("#2a2d33"))
+		b.pressed.connect(it[1])
+		hb.add_child(b)
+
+func _next_cfg(sc) -> Dictionary:
+	if sc.kind != "career":
+		return {}
+	var cs: Array = Career.challenges()
+	for i in cs.size() - 1:
+		if cs[i]["id"] == sc.def["id"]:
+			return Career.match_cfg(cs[i + 1]["id"])
+	return {}

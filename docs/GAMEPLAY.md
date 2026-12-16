@@ -34,10 +34,22 @@ cambia según la situación y el botón parpadea 0,35 s cuando cambia:
 - **PEDIR:** el compañero con balón lo **evalúa**: pasa si estás solo (defensor a más de 1 m; 0,85 m en un
   corte) y la línea de pase tiene riesgo < 0,25. Si no, responde «TE CUBREN» o «LÍNEA CERRADA». No es un
   pase forzado.
-- **PANTALLA:** te plantas hasta 1,6 s (moverte tras 0,35 s la cancela). El primer defensor rival que choca
-  queda frenado (velocidad ×0,35) entre 0,15 y 0,75 s según la potencia de pantalla de tu posición y la fuerza
-  de ambos. Aviso «¡PANTALLA!».
-- **CORTE:** arrancada de 0,8 s hacia el aro (+20 % de velocidad) y pide el balón automáticamente.
+- **PANTALLA (v0.4):** te plantas hasta 1,6 s (moverte tras 0,35 s la cancela). La pantalla funciona **solo por
+  posición y contacto**: tu cuerpo ocupa sitio y el defensor tiene que rodearte (no te atraviesa ni se le
+  desplaza). Si choca contigo, pierde el paso un instante según lo rápido que venía contra ti:
+  `0,06 + 0,04 × velocidad de choque × k` segundos (entre 0,06 y 0,35), con
+  `k = potencia de pantalla × (0,6 + 0,4 × tu fuerza) / (0,6 + 0,4 × su fuerza)`. Mientras dura, **acelera
+  al 35 %** (no corre menos: le cuesta arrancar). Si te movías a más de 1,2 m/s es **pantalla en movimiento**:
+  no hay desequilibrio. Aviso «¡PANTALLA!» o «PANTALLA EN MOVIMIENTO».
+  La v0.3 frenaba al defensor a ×0,35 de velocidad hasta 0,75 s y la prueba lo hacía correr recto contra el
+  pantallista sin rodearlo: de ahí la ventaja exagerada de 3,9 m. Medido ahora en la misma jugada con
+  ambos rodeando (`tools/screen_lab.tscn`): ventaja máxima +0,69 m a los 0,65 s (antes +1,86 m), presión
+  sobre el tiro si tira en ese momento 0,62 → 0,17 durante 0,6 s, choque a 1,2 m/s y 0,14 s de desequilibrio.
+- **CORTE:** arrancada de 0,8 s hacia el aro (+20 % de velocidad) y pide el balón automáticamente. Desde la
+  v0.4 el compañero **lee el corte mientras corres** (hasta 0,8 s, «CORTANDO…»): si en ese tiempo se abre la
+  línea de pase y te separas 0,85 m, pasa; si no, contesta «TE CUBREN» o «LÍNEA CERRADA».
+- **PASAR:** el pase va al compañero hacia el que apuntas con el joystick. Sin joystick, al más libre. Desde la
+  v0.4, estar muy solo ya no le gana a la dirección del joystick (el hueco cuenta como mucho 3 m).
 - **DEFENSA (mantener):** te colocas solo entre tu marca y el aro, a 1,05 m, de cara a ella.
 
 ### Cómo se lee una pulsación (v0.3)
@@ -234,6 +246,11 @@ tiro va a entrar y no tiene ventajas físicas.
   el gancho al llegar a 2,2 m o al agotar su tiempo (0,8–2,2 s); si el defensor se separa más de 2,6 m, encara. Los demás ocupan los huecos de su posición (`positions.json` → `ai.spots`), hacen cortes,
   ponen pantallas al compañero con balón (sobre todo PF y C) y piden el balón.
 - **Petición del humano:** se evalúa al momento (ver PEDIR); si acepta, pasa tras 0,05 s + 40 % de su reacción.
+  Un corte se sigue leyendo 0,8 s (ver CORTE).
+- **Pantallas (v0.4):** el defensor ve los cuerpos que tiene delante (1,3 m en normal; 0,9 fácil, 1,7 difícil)
+  y los **rodea** por el lado más corto, con el mismo joystick que un humano. El atacante con balón **usa la
+  pantalla** de un compañero: si el pantallista está a menos de 2,8 m y su defensor pegado a él, pasa rozando
+  al pantallista por el otro lado y decide (tirar o penetrar) al salir.
 - **Fintas:** el defensor del tirador «pica» (salta) con probabilidad 45 % / 30 % / 18 % (fácil / normal /
   difícil), menos si su atributo de tapón es alto.
 - **Rebote:** bloquea al rival, persigue el balón con una predicción sencilla y salta.
@@ -256,8 +273,60 @@ equilibrio entre IAs, **no** prueba que el juego sea divertido para una persona:
 
 - **Monedas:** 20 por partido, +30 si ganas, +1 por cada punto tuyo. Sirven para desbloquear y mejorar
   habilidades. Se guardan en el dispositivo: **se pueden manipular** y no valen para nada competitivo.
-- **Nivel de cuenta** (XP como antes) y **nivel de personaje** (la mitad de la XP del partido va al personaje
-  que usaste; 300 + 100·(n−1) por nivel, máximo 10). Todavía no da ventajas.
+- Tres niveles distintos (v0.4), cada uno con un efecto concreto y un límite:
+
+| | Cómo sube | Qué da | Límite |
+|---|---|---|---|
+| **Cuenta** | toda la XP (partidos, carrera, ejercicios) | +5 % de monedas por nivel desde el 2 | +25 % (nivel 6); no cambia nada en la cancha |
+| **Personaje** | la mitad de la XP de cada partido con él; 300 + 100·(n−1) por nivel | 1 punto de talento en los niveles 2, 4, 6 y 8 | nivel 10, 4 puntos |
+| **Habilidad** | con monedas (150 y 300) | sus efectos por nivel (página HABILIDADES) | nivel 3, 2 equipadas |
+
+- **Talentos** (`data/talents.json`): 3 por posición, 2 rangos cada uno, +2 a un atributo por rango (o +1/+1).
+  Como mucho **+4 por atributo** y nunca más de 99. La página PROGRESIÓN muestra el efecto con el número real
+  del juego (p. ej. «TRIPLE 74 → 76 (triple a 7 m sin defensa: 47 % → 48 %)»). Reiniciar es gratis. La IA no
+  tiene talentos.
+- **Recompensas una sola vez:** cada partido tiene una clave única y cada desafío o ejercicio la suya
+  (`career:c1_3`, `drill:pase`). Se guardan en `granted`: repetir, reiniciar la app o volver a abrir el
+  resultado no vuelve a pagar. Comprar una prenda o habilidad que ya tienes no cobra.
+
+## Vestuario (v0.4)
+
+Cuatro ranuras (camiseta, pantalón, zapatillas, accesorios) con dos variantes por personaje: la base y un
+conjunto alternativo propio (camiseta de manga corta, pantalón largo, otras zapatillas y accesorios). Solo
+estética: **no cambia atributos**. Se compra con monedas (150/150/120/80) o se gana en la carrera; se ve en el
+menú (el modelo gira) y en el partido, también con los colores del equipo rival. Cada prenda es una malla del
+GLB (`<modelo>_<ranura>_<variante>`) con el mismo esqueleto; se muestra una variante por ranura.
+
+## Carrera · capítulo 1 «La cancha del Block 7» (v0.4)
+
+Cinco desafíos en orden (`data/career.json`); cada uno se abre al superar el anterior. Juegas con tu personaje
+(salvo el 4, con ROCCO); los compañeros completan las posiciones que faltan sin repetir personaje. Todos tienen
+introducción, objetivos medidos con los eventos del partido, condición de derrota, REINTENTAR y una recompensa
+que se entrega una sola vez.
+
+| | Desafío | Formato | Gana | Pierde | Recompensa (1.ª vez) |
+|---|---|---|---|---|---|
+| 1 | Pase y desmarque | 2c2, 150 s | 3 pases recibidos tras PEDIR/CORTE y 2 asistencias | 3 pérdidas | accesorios alternativos |
+| 2 | Tiro y selección | 1c1, 120 s | 4 canastas, 2 con presión < 0,4 | 4 tiros con presión ≥ 0,7 | zapatillas alternativas |
+| 3 | Defensa | 2c2, 120 s, saca el rival | aguantar el tiempo con 3 recuperaciones | el rival llega a 9 | pantalón alternativo |
+| 4 | Rebote y juego interior (con ROCCO) | 2c2 | 3 rebotes y 2 canastas interiores | se acaba el tiempo | camiseta alternativa de ROCCO |
+| 5 | Final 3c3 | a 11, 180 s | ganar el partido | perderlo | 250 monedas y la camiseta alternativa de tu personaje |
+
+## Entrenamiento guiado (v0.4)
+
+Además de TIRO LIBRE y del LABORATORIO DE CONTROLES, seis ejercicios (`data/drills.json`, `scripts/match/drill.gd`).
+Cada repetición coloca a los jugadores, dice qué hacer, detecta la ejecución con los mismos eventos del partido
+y explica el fallo con números; se completa con 2 o 3 aciertos (la primera vez: +40 monedas, +60 XP). En los
+ejercicios la IA no roba.
+
+| Ejercicio | Acierto | Ejemplos de explicación del fallo |
+|---|---|---|
+| Finta | finta (toque < 0,17 s) y luego tiro o 1,2 m de penetración en 1,6 s | «Mantuviste TIRAR 0,48 s: eso es un tiro» |
+| Pase | pase al compañero sin defensor (aro blanco) | «Pasaste a GHOST, con el defensor a 0,9 m» · «Te lo cortaron» |
+| Pantalla | pantalla quieta a < 1,4 m del defensor con choque, o que tu compañero saque 1,8 m | «Pusiste la pantalla a 3,3 m» · «Te moviste a los 0,4 s» |
+| Corte | CORTE y recibir a menos de 4 m del aro | «Pediste el balón sin cortar y tu defensor estaba en medio» |
+| Rebote | saltar con el balón bajando y cogerlo | «Saltaste pronto: el balón aún subía 0,9 m por encima del aro» |
+| Posición | base: cambio de mano a < 1,6 m y 2 m hacia el aro · escolta: tirar < 1 s tras recibir · alero: giro a > 2,2 m/s · ala-pívot: mate · pívot: espaldas y gancho | «Salió un cambio de mano: ibas a 0,0 m/s» |
 
 ## Iluminación (v0.3)
 

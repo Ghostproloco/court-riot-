@@ -19,6 +19,11 @@ func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--sims="):
 			sims = int(a.split("=")[1])
+	if "--solo-v04" in OS.get_cmdline_user_args():
+		await _v04()
+		print("RESULTADO: %d bien, %d fallos" % [passes, fails])
+		get_tree().quit(1 if fails > 0 else 0)
+		return
 	print("== reglas")
 	test_rules()
 	print("== guardado")
@@ -46,13 +51,20 @@ func _ready() -> void:
 	print("== progreso (monedas, habilidades, migración)")
 	test_progress()
 	print("== efecto real de pantalla, corte y defensa intensa")
-	test_off_ball_effects()
+	await test_off_ball_effects()
 	print("== entradas táctiles")
 	await test_vinput()
 	print("== entrada de extremo a extremo (laboratorio de controles)")
 	test_input_e2e()
+	await _v04()
 	print("RESULTADO: %d bien, %d fallos" % [passes, fails])
 	get_tree().quit(1 if fails > 0 else 0)
+
+func _v04() -> void:
+	var t4 = load("res://tests/tests_v04.gd").new()
+	add_child(t4)
+	await t4.run(self)
+	t4.queue_free()
 
 # ------------------------------------------------------------------ reglas
 
@@ -558,7 +570,7 @@ func test_spacing() -> void:
 func test_progress() -> void:
 	var backup := FileAccess.get_file_as_string(Save.PATH) if FileAccess.file_exists(Save.PATH) else ""
 	var v1 := Save._migrate({"schema": 1, "unlocked": ["kai", "rocco", "nova"]})
-	ok("ghost" in v1["unlocked"] and "brick" in v1["unlocked"] and v1["schema"] == 2, "migración v1 -> v2 añade GHOST y BRICK")
+	ok("ghost" in v1["unlocked"] and "brick" in v1["unlocked"] and v1["schema"] == Save.SCHEMA, "migración v1 -> actual añade GHOST y BRICK")
 	Save.data = Save._sanitize(Save._merge(Save.defaults(), {}))
 	ok(Save.skill_level("pg_relampago") == 1 and Save.skill_level("pg_lectura") == 0, "gratis desbloqueada, de pago bloqueada")
 	ok(not Save.buy_skill("pg_lectura"), "sin monedas no se compra")
@@ -709,31 +721,33 @@ func _drive(m: Match, ps: Array, secs: float, set_intent: Callable) -> void:
 			p.step(1.0 / 60.0)
 		m._separate()
 
-func _screen_trial(with_screen: bool) -> Array:
-	var m := _hm({"format": 3, "human": "kai"})
-	var s = _by_cid(m, 0, "rocco")
-	var d = m.teams[1][0]
-	for p in m.players:
-		p.position = Vector3(20, 0, 20) + Vector3(p.team * 2, 0, m.players.find(p))
-		p.cancel_to_free()
-	m.ball.give(_by_cid(m, 0, "kai"))
-	d.position = Vector3(0, 0, 7.0)
-	d.vel = Vector3(0, 0, -4.0)
-	s.position = Vector3(0.1, 0, 5.4) if with_screen else Vector3(6, 0, 5.4)
-	s.begin_screen()
-	_drive(m, [s, d], 1.0, func(): d.intent.move = Vector2(0, -1))
-	var r := [d.position.z, d.screened_t, s.st.get("hit", false)]
-	m.queue_free()
-	return r
-
 func test_off_ball_effects() -> void:
-	# PANTALLA: un defensor que corre hacia la zona choca con el pantallista y pierde terreno
-	var free_run := _screen_trial(false)
-	var blocked := _screen_trial(true)
-	var lost: float = blocked[0] - free_run[0]
-	print("  pantalla: el defensor avanza %.2f m sin pantalla y %.2f m con ella (pierde %.2f m)" % [7.0 - free_run[0], 7.0 - blocked[0], lost])
-	ok(bool(blocked[2]), "la pantalla registra el choque")
-	ok(lost > 0.8, "la pantalla frena al defensor de verdad (pierde %.2f m en 1 s)" % lost)
+	# PANTALLA (v0.4): jugada 2v2 de tests/screen_scenario.gd. El defensor de la IA sigue al base con su lógica
+	# normal; la pantalla solo actúa por cuerpo (colisión), rodeo y un desequilibrio breve tras el choque.
+	var res := {}
+	for ws in [false, true]:
+		var m := _hm({"format": 2, "human": "kai", "lineup_seed": 0})
+		res[ws] = await ScreenScenario.run(m, ws, 1.6)
+		m.queue_free()
+	var gain := 0.0
+	var win := 0
+	var fs: Array = res[false]["frames"]
+	var fc: Array = res[true]["frames"]
+	for i in mini(fs.size(), fc.size()):
+		var sep_c := Vector2(fc[i]["kai"][0] - fc[i]["d1"][0], fc[i]["kai"][1] - fc[i]["d1"][1]).length()
+		var sep_s := Vector2(fs[i]["kai"][0] - fs[i]["d1"][0], fs[i]["kai"][1] - fs[i]["d1"][1]).length()
+		gain = maxf(gain, sep_c - sep_s)
+		if float(fs[i]["contest"]) - float(fc[i]["contest"]) >= 0.2:
+			win += 1
+	var hit: Dictionary = res[true]["hit"]
+	print("  pantalla: choque a %.2f m/s, desequilibrio %.2f s; ventaja máxima +%.2f m; %.2f s con menos presión de tiro" % [
+		float(hit.get("closing", 0.0)), float(hit.get("dur", 0.0)), gain, win / 60.0])
+	ok(not hit.is_empty(), "la pantalla registra el choque con el defensor")
+	ok(gain > 0.35 and gain < 1.3, "la pantalla da ventaja sin exagerar (+%.2f m; esperado 0,35..1,3)" % gain)
+	ok(win >= 12, "la pantalla abre una ventana de tiro con menos presión (%.2f s)" % (win / 60.0))
+	ok(float(res[true]["max_jump"]) <= float(res[true]["max_speed"]) + 0.6, "el defensor no se desplaza a saltos (%.2f m/s)" % res[true]["max_jump"])
+	ok(float(res[true]["max_speed"]) <= 7.5, "el defensor no supera su velocidad (%.2f m/s)" % res[true]["max_speed"])
+	ok(float(res[true]["path_d1"]) > float(res[false]["path_d1"]) + 0.2, "el defensor rodea la pantalla (%.2f m frente a %.2f m)" % [res[true]["path_d1"], res[false]["path_d1"]])
 	# CORTE: arrancada hacia el aro más rápida que correr sin más y pide el balón con prioridad
 	var dist := []
 	for cut in [false, true]:

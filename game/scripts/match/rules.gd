@@ -23,12 +23,14 @@ var winner := -1
 var running := false          # el reloj corre solo con balón vivo
 var shot_clock_on := true     # se para con el balón en el aire tras un tiro
 var training := false
+var no_overtime := false      # desafíos: al acabar el tiempo termina aunque haya empate (winner -1)
 
 func setup(cfg: Dictionary) -> void:
 	target = int(cfg.get("target", 21))
 	time_limit = float(cfg.get("time_limit", 180.0))
 	shot_clock_max = float(cfg.get("shot_clock", 12.0))
 	training = bool(cfg.get("training", false))
+	no_overtime = bool(cfg.get("no_overtime", false))
 	score = [0, 0]
 	time_left = time_limit
 	shot_clock = shot_clock_max
@@ -57,7 +59,9 @@ func tick(dt: float) -> void:
 
 func _time_up() -> void:
 	running = false
-	if score[0] == score[1]:
+	if score[0] == score[1] and no_overtime:
+		_finish(-1)
+	elif score[0] == score[1]:
 		overtime = true
 		event.emit("overtime", {})
 	else:

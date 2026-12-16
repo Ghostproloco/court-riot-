@@ -29,7 +29,7 @@ Leyenda: ✅ hecho y probado · 🟡 hecho sin probar del todo · ⬜ pendiente 
 - ⬜ Repetición del mate tras una interrupción (que se pueda saltar)
 - ⬜ Mejor transición entre animaciones; recepción y pase en movimiento
 - ⬜ Pelo y sisas de las camisetas (ver `KNOWN_ISSUES.md`)
-- ⬜ Tutorial corto en Entrenamiento
+- ✅ Ejercicios guiados en Entrenamiento (v0.4)
 - ⬜ Música propia
 
 ## v0.2 · Cambio de dirección (prioridades del encargo)
@@ -41,13 +41,16 @@ Leyenda: ✅ hecho y probado · 🟡 hecho sin probar del todo · ⬜ pendiente 
   a ~6 FPS, moverse mientras se pulsa); animaciones propias de giro, pantalla, espaldas y gancho; cámara con
   encuadre de mi personaje + balón + aro; iluminación corregida; −56 % llamadas de dibujo y −40 % primitivas.
   🟡 Sin probar en un móvil real. ⬜ Arco defensivo.
-- ⬜ Siguiente fase (tras P4): vestuario, carrera y entrenamiento.
-- ⬜ P5 Vestuario modular, talentos, capítulo 1 de carrera, entrenamiento con ejercicios
+- ✅ P5 (v0.4) Pantalla revisada (posición y contacto, IA que rodea y usa pantallas) · cámara en el saque ·
+  vestuario modular con conjunto alternativo para los 5 · carrera capítulo 1 (5 desafíos) · entrenamiento
+  guiado (6 ejercicios con detección y explicación del fallo) · progresión de cuenta, personaje (talentos) y
+  habilidad · recompensas y compras sin duplicados. 🟡 Sin probar en un móvil real.
+- ⬜ Siguiente: capítulo 2 de la carrera, más prendas (otras ranuras y celebraciones), arco defensivo.
 - ⬜ P7 Online y social (servidor autoritativo; antes se explicarán costes)
 
 ## Hito 4 · Contenido
 - ✅ BRICK y GHOST · ⬜ VEX
-- ⬜ Personalización: equipaciones, zapatillas y celebraciones desbloqueables (solo cosméticos, sin pagos)
+- 🟡 Personalización: conjunto alternativo por personaje (v0.4). ⬜ Celebraciones y más prendas (solo cosméticos, sin pagos)
 - ⬜ Más canchas
 
 ## Hito 5 · Multijugador

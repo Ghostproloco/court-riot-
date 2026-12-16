@@ -34,6 +34,9 @@ var sim_time := 0.0
 var paused := false
 var log_events: Array = []   # para pruebas y depuración
 var invariant_errors: Array = []
+var match_id := ""            # clave única de este partido (recompensas sin duplicados)
+var scenario = null           # desafío de carrera o ejercicio guiado (Scenario / Drill)
+var drill_miss = null         # ejercicio de rebote: el tiro de este jugador falla siempre
 var echo_log := false        # web con ?debug=1: copia los eventos a la consola del navegador (pruebas)
 
 func configure(c: Dictionary) -> void:
@@ -44,11 +47,14 @@ func _ready() -> void:
 	if OS.has_feature("web"):
 		echo_log = bool(JavaScriptBridge.eval("location.search.indexOf('debug=1') >= 0", true))
 	lab = cfg.get("mode", "match") == "lab"
-	training = cfg.get("mode", "match") in ["training", "lab"]
+	var mode: String = cfg.get("mode", "match")
+	training = mode in ["training", "lab", "drill"]
 	rng.reseed(int(cfg.get("seed", Time.get_ticks_usec() & 0x7fffffff)))
+	match_id = "match:%d:%d" % [int(Time.get_unix_time_from_system()), Time.get_ticks_usec()]
 	var diff: String = cfg.get("difficulty", "normal")
 	rules.setup({"target": cfg.get("target", Db.rules["target_score"]), "time_limit": float(cfg.get("minutes", 3)) * 60.0,
-		"shot_clock": Db.rules["shot_clock"], "training": training, "first": 0})
+		"shot_clock": Db.rules["shot_clock"], "training": training, "first": int(cfg.get("first", 0)),
+		"no_overtime": mode == "career" and Db.challenge(str(cfg.get("challenge", ""))).get("end", "") != "match"})
 	rules.event.connect(_on_rule)
 	if not headless:
 		world = CourtWorld.new()
@@ -73,6 +79,14 @@ func _ready() -> void:
 	if training:
 		roster0 = [mine]
 		roster1 = []
+	if mode == "drill":
+		var dr: Array = Drill.roster(str(cfg.get("drill", "finta")), mine)
+		roster0 = dr[0]
+		roster1 = dr[1]
+	if cfg.has("roster0"):
+		roster0 = cfg["roster0"]
+	if cfg.has("roster1"):
+		roster1 = cfg["roster1"]
 	if lab:
 		roster0 = [mine, "kai" if mine != "kai" else "nova"]
 		if cfg.get("lab_defender", false):
@@ -82,6 +96,9 @@ func _ready() -> void:
 	for i in roster1.size():
 		_spawn(1, i, roster1[i])
 	_equip_skills(diff)
+	if not headless:
+		for p in players:
+			p.visual.apply_outfit(p.outfit)
 	ai = [TeamAI.new(self, 0, diff), TeamAI.new(self, 1, diff)]
 	human_input = HumanInput.new()
 	VInput.ctx_provider = func() -> String: return HumanInput.context(self, controlled)
@@ -100,7 +117,24 @@ func _ready() -> void:
 		add_child(touch)
 		touch.setup(self)
 		Sfx.crowd_on(true)
-	_start_check(0, true)
+	_start_check(int(cfg.get("first", 0)), true)
+	if mode == "career":
+		scenario = Scenario.new()
+		scenario.setup(self, Db.challenge(str(cfg.get("challenge", ""))))
+	elif mode == "drill":
+		scenario = Drill.new()
+		scenario.setup(self, Db.drill_def(str(cfg.get("drill", "finta"))))
+	if scenario != null:
+		scenario.ended.connect(_on_scenario_ended)
+		if hud != null:
+			hud.scenario_start(scenario)
+
+func _on_scenario_ended(_won: bool) -> void:
+	phase = "over"
+	rules.running = false
+	_log("scenario_end", {"won": scenario.won, "why": scenario.why})
+	if hud != null:
+		hud.show_scenario_result(scenario)
 
 ## Alineaciones por posición. Mis compañeros completan lo que me falta (si soy base: pívot y alero;
 ## si soy interior: base y alero...). El rival rota entre varias combinaciones según la semilla.
@@ -130,11 +164,14 @@ static func build_lineups(human_cid: String, format: int, seed: int) -> Array:
 		r1.append(_cid_for(m, r1))
 	return [r0, r1]
 
+const NEAR_POS := {"PG": ["SG", "SF"], "SG": ["PG", "SF"], "SF": ["SG", "PF"], "PF": ["C", "SF"], "C": ["PF", "SF"]}
 static func _cid_for(pos: String, taken: Array) -> String:
-	var c: String = BY_POS.get(pos, "kai")
-	if not Db.chars.has(c) or not Db.chars[c].get("ready", true):
-		c = "kai"
-	return c
+	# el personaje de esa posición; si ya está en el equipo, el de la posición más parecida
+	for p in [pos] + NEAR_POS.get(pos, []) + ["PG", "SG", "SF", "PF", "C"]:
+		var c: String = BY_POS.get(p, "kai")
+		if Db.chars.has(c) and Db.chars[c].get("ready", true) and not c in taken:
+			return c
+	return "kai"
 
 ## Habilidades: el humano lleva su equipación guardada; la IA, las gratuitas de su posición
 ## (nivel 1; nivel 2 en difícil) para que nadie tenga ventaja ilimitada.
@@ -153,6 +190,14 @@ func _equip_skills(diff: String) -> void:
 					break
 				if int(Db.skills[id].get("unlock", 0)) == 0 and Db.skills[id]["positions"][0] == p.position_id:
 					p.skills[id] = lvl_ai
+	# talentos y vestuario: solo los del humano salen del guardado; la IA juega sin talentos
+	for p in players:
+		if p.team == 0 and p.slot == 0 and not cfg.get("ai_only", false):
+			if not cfg.get("no_talents", false):
+				p.attr_bonus = Save.talent_bonus(human_cid)
+			p.outfit = Save.outfit(human_cid)
+		if cfg.has("outfits") and cfg["outfits"].has(p.name):
+			p.outfit = cfg["outfits"][p.name]
 	if cfg.has("force_skills"):   # pruebas
 		for p in players:
 			if p.team == 0 and p.slot == 0:
@@ -215,6 +260,8 @@ func step(dt: float) -> void:
 		rules.tick(dt)
 	elif phase == "dead" and phase_t >= float(Db.rules.get("dead_ball_pause", 1.6)):
 		_start_check(next_team, false)
+	if scenario != null and phase in ["live", "dead", "check"]:
+		scenario.tick(dt)
 	_check_invariants()
 
 func _process(dt: float) -> void:
@@ -280,6 +327,8 @@ func _start_check(team: int, first: bool) -> void:
 			_control(handler)
 		else:
 			_control(_nearest(teams[0], handler.position))
+	if cam != null:
+		cam.cut()
 	if hud != null:
 		hud.banner("CHECK BALL" if not first else "COURT RIOT · BLOCK 7", 0.9)
 	if not headless and not first:
@@ -369,20 +418,28 @@ func _separate() -> void:
 					a.vel += Vector3(n.x, 0, n.y) * rel * wa
 					b.vel -= Vector3(n.x, 0, n.y) * rel * (1.0 - wa)
 
-## Un defensor choca con un atacante que pone pantalla: queda frenado un momento.
+## Un defensor choca con un atacante que pone pantalla (v0.4). El choque en sí lo resuelve _separate:
+## los cuerpos no se atraviesan y el defensor pierde la velocidad que llevaba contra el pantallista.
+## Aquí solo se añade el desequilibrio del golpe: durante un instante el defensor acelera menos.
+## No se le resta velocidad máxima ni se le mueve: cuánto dura depende de la velocidad del choque y de la
+## fuerza de los dos. Una pantalla en movimiento (pantallista a más de 1,2 m/s) no desequilibra.
 func _screen_contact(s, d) -> void:
 	if s.state != Player.SCREEN or s.team == d.team or d.airborne() or s.st.get("hit", false):
 		return
 	if d.has_ball:
 		return
+	var n := Vector3(s.position.x - d.position.x, 0, s.position.z - d.position.z)
+	n = n.normalized() if n.length() > 0.001 else Vector3(0, 0, -1)
+	var closing: float = maxf(0.0, (d.vel - s.vel).dot(n))
 	s.st["hit"] = true
 	s.st["hit_t"] = s.t
-	var dur: float = 0.25 + 0.25 * s.pv("screen_power") * (0.7 + 0.6 * s.a("strength")) - 0.15 * d.a("strength")
-	d.screened_t = clampf(dur, 0.15, 0.75)
-	d.vel *= 0.3
-	_log("screen", {"s": s.name, "d": d.name, "dur": d.screened_t})
+	var moving: bool = Vector2(s.vel.x, s.vel.z).length() > 1.2
+	var k: float = s.pv("screen_power") * (0.6 + 0.4 * s.a("strength")) / (0.6 + 0.4 * d.a("strength"))
+	var dur := 0.0 if moving else clampf(0.06 + 0.04 * closing * k, 0.06, 0.35)
+	d.screened_t = maxf(d.screened_t, dur)
+	_log("screen", {"s": s.name, "d": d.name, "dur": snappedf(dur, 0.01), "closing": snappedf(closing, 0.01), "moving": moving})
 	if s.team == 0 or d.team == 0:
-		_toast("¡PANTALLA!", Color("#f2ede4"), 0.6)
+		_toast("¡PANTALLA!" if not moving else "PANTALLA EN MOVIMIENTO", Color("#f2ede4"), 0.6)
 
 # ------------------------------------------------------------------ tiro
 
@@ -471,7 +528,7 @@ func release_shot(p, timing: float, speed0: float) -> void:
 	if ball.holder != p:
 		return
 	var info := shot_chance(p, timing, speed0)
-	var make := rng.f() < float(info["p"])
+	var make: bool = rng.f() < float(info["p"]) and p != drill_miss
 	var from: Vector3 = p.flat_pos() + p.forward() * 0.28 + Vector3.UP * (p.H * 1.2 + p.air)
 	_launch(p, from, make, info, 1.1 + 0.09 * float(info["dist"]))
 	if hud != null and p.team == 0:
@@ -485,7 +542,7 @@ func release_layup(p) -> void:
 	var kind := "hook" if p.st.get("hook", false) else "layup"
 	var info := shot_chance(p, 0.0, 0.0, kind)
 	info["kind"] = kind
-	var make := rng.f() < float(info["p"])
+	var make: bool = rng.f() < float(info["p"]) and p != drill_miss
 	var from: Vector3 = p.flat_pos() + p.forward() * 0.3 + Vector3.UP * (p.H * 1.28 + p.air)
 	_launch(p, from, make, info, 0.45)
 
@@ -512,7 +569,7 @@ func _launch(p, from: Vector3, make: bool, info: Dictionary, arc: float) -> void
 	rules.shot_released()
 	last_shot = shot
 	_log("shot", {"p": p.name, "make": make, "prob": info["p"], "timing": info["timing"], "contest": info["contest"],
-		"kind": info.get("kind", "jump")})
+		"kind": info.get("kind", "jump"), "tap": float(p.st.get("press_up", -1.0)) if p.state == Player.SHOOT else -1.0})
 	if not headless:
 		Sfx.play("whoosh", -14.0)
 
@@ -584,7 +641,7 @@ func choose_pass_target(p, dir: Vector2):
 		var s := 0.0
 		if dir.length() > 0.3:
 			s = to.normalized().dot(dir.normalized()) * 3.0
-		s += openness(m) * 0.6 - to.length() * 0.05
+		s += minf(openness(m), 3.0) * 0.6 - to.length() * 0.05   # el joystick manda: estar muy solo no le gana
 		if s > best_s:
 			best_s = s
 			best = m
@@ -687,10 +744,12 @@ func call_for_ball(p, cut := false) -> void:
 		return
 	if h.human:
 		return
+	_log("call_try", {"p": p.name, "cut": cut})
 	var ok: bool = ai[p.team].consider_call(h, p, cut)
 	_log("call", {"p": p.name, "ok": ok, "cut": cut})
 
 func call_reply(p, text: String, good: bool) -> void:
+	_log("reply", {"p": p.name, "text": text, "good": good})
 	if p.human:
 		_toast(text, Color("#16c6d8") if good else Color("#ff6a1a"), 0.8)
 
@@ -923,7 +982,7 @@ func _gain(p, how: String, shooter_team := -1) -> void:
 			_control(p)
 		elif p.team != prev:
 			_control(_nearest(teams[controlled.team], p.position))
-	_log("gain", {"p": p.name, "how": how})
+	_log("gain", {"p": p.name, "how": how, "def": shooter_team >= 0 and shooter_team != p.team})
 
 func _check_clear() -> void:
 	if rules.need_clear and ball.holder != null and ball.holder.team == rules.possession:
@@ -931,6 +990,7 @@ func _check_clear() -> void:
 			rules.cleared()
 
 func on_crossover(p) -> void:
+	_log("cross", {"p": p.name})
 	# un defensor justo delante puede perder el paso ("tobillos rotos")
 	for d in teams[1 - p.team]:
 		if d.dist_to(p) < 1.6 and not d.busy():
@@ -948,6 +1008,8 @@ func _on_scored(shot: Dictionary) -> void:
 	var team: int = shot["team"]
 	var pts: int = shot["points"]
 	var res := rules.basket(team, pts, shot.get("cleared", true))
+	if scenario != null:
+		scenario.on_score(shot, res["counted"])
 	if ball.state != Ball.S.DEAD and not training:
 		ball.state = Ball.S.DEAD
 	if res["counted"]:
@@ -983,6 +1045,7 @@ func _on_out(last_team: int) -> void:
 	if phase != "live":
 		return
 	if training:
+		_log("out_drill", {})
 		ball.make_loose(Vector3(0, 1, 6), Vector3.ZERO, -1)
 		ball.state = Ball.S.LOOSE
 		return
@@ -1023,6 +1086,10 @@ func _finish() -> void:
 		result["players"].append({"cid": p.cid, "team": p.team, "stats": p.stats.duplicate(), "human": p == controlled})
 	_log("finish", result)
 	finished.emit(result)
+	if scenario != null:
+		# desafío: el resultado y la recompensa los da el desafío (no se suma un partido normal)
+		scenario.on_match_over(result)
+		return
 	if hud != null:
 		hud.show_results(result)
 
@@ -1032,6 +1099,8 @@ func _toast(text: String, color := Color.WHITE, dur := 1.0) -> void:
 
 func _log(kind: String, info: Dictionary) -> void:
 	log_events.append([snappedf(sim_time, 0.01), kind, info])
+	if scenario != null and kind != "scenario_end":
+		scenario.on_event(kind, info)
 	if echo_log:
 		print("CR %s %s ctl=%s" % [kind, str(info), controlled.cid if controlled != null else "-"])
 	if log_events.size() > 4000:

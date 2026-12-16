@@ -13,6 +13,7 @@ var tilt := 0.0                 # mirada hacia arriba cuando el balón va alto
 var pull := 1.0                 # distancia relativa (1 = normal); sube si algo importante se sale
 var pull_want := 1.0
 var pull_vel := 0.0
+var ball_bias := 0.0            # 0..1: cuánto se desplaza el foco hacia el balón (sube si el balón se sale)
 const PULL_MAX := 1.35
 
 func _ready() -> void:
@@ -20,6 +21,12 @@ func _ready() -> void:
 	near = 0.1
 	far = 220.0
 	_apply(1.0)
+
+## Corte de cámara: tras recolocar a los jugadores para el saque, el foco salta a su sitio en vez de
+## barrer la cancha (como un corte de realización). Sin esto el balón quedaba fuera de imagen al empezar.
+var _cut := false
+func cut() -> void:
+	_cut = true
 
 func shake(a: float) -> void:
 	if Save.setting("shake"):
@@ -39,10 +46,16 @@ func _apply(dt: float) -> void:
 		if game.controlled != null:
 			# en modo «mi personaje» pesa más mi jugador que el balón (sin perder el balón de vista)
 			var w := 0.6 if game.is_single() else 0.3
-			want = want.lerp(game.controlled.flat_pos(), w)
+			# saque (check): el balón está arriba, junto a la cámara; si mi jugador está lejos (bajo el aro)
+			# el balón quedaba por debajo de la imagen. En el saque y cuando el balón se sale, pesa más el balón.
+			var bias_min := 0.6 if game.phase == "check" else 0.0
+			ball_bias = maxf(ball_bias, bias_min)
+			want = want.lerp(game.controlled.flat_pos(), w * (1.0 - ball_bias))
 	want.x = clampf(want.x, -5.0, 5.0)
 	want.z = clampf(want.z, 1.0, 10.0)
-	focus = focus.lerp(want, 1.0 - exp(-3.5 * dt))
+	var was_cut := _cut
+	focus = want if _cut else focus.lerp(want, 1.0 - exp(-3.5 * dt))
+	_cut = false
 	# balón alto (tiro, rebote): inclina la mirada hacia arriba en vez de alejar la cámara
 	var tilt_want := clampf((ball_h - 2.6) * 0.55, 0.0, 1.6)
 	tilt = lerpf(tilt, tilt_want, 1.0 - exp(-2.5 * dt))
@@ -66,6 +79,9 @@ func _apply(dt: float) -> void:
 				out = true
 			if sp.x < mx + 0.06 or sp.x > 1.0 - mx - 0.06 or sp.y < my + 0.06 or sp.y > 0.9:
 				roomy = false
+		var bsp := _screen(game.ball.position, vs)
+		var ball_out := bsp.x < 0.04 or bsp.x > 0.96 or bsp.y < 0.05 or bsp.y > 0.95
+		ball_bias = clampf(ball_bias + (dt * 1.6 if ball_out else -dt * 0.35), 0.0, 1.0)
 		if out:
 			pull_want = minf(pull_want + dt * 0.9, PULL_MAX)
 		elif roomy:
@@ -74,6 +90,18 @@ func _apply(dt: float) -> void:
 		pull_vel = lerpf(pull_vel, clampf((pull_want - pull) * 1.5, -0.22, 0.3), 1.0 - exp(-4.0 * dt))
 		pull += pull_vel * dt
 		_place()
+		if was_cut:
+			# en un corte el encuadre también salta: se aleja lo justo para que balón y jugador quepan ya
+			for k in 12:
+				var bs := _screen(game.ball.position, vs)
+				var ms := _screen(game.controlled.position, vs) if game.controlled != null else Vector2(0.5, 0.5)
+				if bs.y < 0.93 and bs.y > 0.06 and ms.y < 0.95 and pull < PULL_MAX:
+					break
+				if pull >= PULL_MAX:
+					break
+				pull = minf(pull + 0.04, PULL_MAX)
+				pull_want = maxf(pull_want, pull)
+				_place()
 	if shake_amt > 0.001:
 		global_position += Vector3(sin(_t * 71.0), sin(_t * 53.0 + 1.3), 0) * shake_amt * 0.12
 		shake_amt = maxf(0.0, shake_amt - dt * 2.5)

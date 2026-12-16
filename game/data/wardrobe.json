@@ -1,0 +1,377 @@
+{
+ "_nota": "Vestuario modular (v0.4). Cada prenda es una malla del GLB del personaje (<id>_<ranura>_<variante>). Solo cosmético: no cambia atributos. Precio en monedas de la economía local de prueba (sin dinero real); algunas prendas son también recompensa de la carrera.",
+ "slots": {
+  "top": "CAMISETA",
+  "bottom": "PANTALÓN",
+  "shoes": "ZAPATILLAS",
+  "acc": "ACCESORIOS"
+ },
+ "order": [
+  "top",
+  "bottom",
+  "shoes",
+  "acc"
+ ],
+ "items": [
+  {
+   "id": "kai_top_base",
+   "cid": "kai",
+   "slot": "top",
+   "var": "base",
+   "name": "Camiseta de tirantes del equipo",
+   "desc": "Equipación original.",
+   "price": 0
+  },
+  {
+   "id": "kai_top_alt",
+   "cid": "kai",
+   "slot": "top",
+   "var": "alt",
+   "name": "Camiseta de calentamiento",
+   "desc": "Manga corta holgada, mangas del color secundario.",
+   "price": 150
+  },
+  {
+   "id": "kai_bottom_base",
+   "cid": "kai",
+   "slot": "bottom",
+   "var": "base",
+   "name": "Pantalón corto del equipo",
+   "desc": "Equipación original.",
+   "price": 0
+  },
+  {
+   "id": "kai_bottom_alt",
+   "cid": "kai",
+   "slot": "bottom",
+   "var": "alt",
+   "name": "Pantalón largo de calle",
+   "desc": "Holgado por debajo de la rodilla, del color secundario con panel lateral del principal.",
+   "price": 150
+  },
+  {
+   "id": "kai_shoes_base",
+   "cid": "kai",
+   "slot": "shoes",
+   "var": "base",
+   "name": "Zapatillas de serie",
+   "desc": "Equipación original.",
+   "price": 0
+  },
+  {
+   "id": "kai_shoes_alt",
+   "cid": "kai",
+   "slot": "shoes",
+   "var": "alt",
+   "name": "Zapatillas alternativas",
+   "desc": "Bota media oscura, detalle naranja; calcetín alto negro",
+   "price": 120
+  },
+  {
+   "id": "kai_acc_base",
+   "cid": "kai",
+   "slot": "acc",
+   "var": "base",
+   "name": "Accesorios de serie",
+   "desc": "Muñequera derecha",
+   "price": 0
+  },
+  {
+   "id": "kai_acc_alt",
+   "cid": "kai",
+   "slot": "acc",
+   "var": "alt",
+   "name": "Accesorios alternativos",
+   "desc": "Cinta y dos muñequeras",
+   "price": 80
+  },
+  {
+   "id": "nova_top_base",
+   "cid": "nova",
+   "slot": "top",
+   "var": "base",
+   "name": "Camiseta de tirantes del equipo",
+   "desc": "Equipación original.",
+   "price": 0
+  },
+  {
+   "id": "nova_top_alt",
+   "cid": "nova",
+   "slot": "top",
+   "var": "alt",
+   "name": "Camiseta de calentamiento",
+   "desc": "Manga corta holgada, mangas del color secundario.",
+   "price": 150
+  },
+  {
+   "id": "nova_bottom_base",
+   "cid": "nova",
+   "slot": "bottom",
+   "var": "base",
+   "name": "Pantalón corto del equipo",
+   "desc": "Equipación original.",
+   "price": 0
+  },
+  {
+   "id": "nova_bottom_alt",
+   "cid": "nova",
+   "slot": "bottom",
+   "var": "alt",
+   "name": "Pantalón largo de calle",
+   "desc": "Holgado por debajo de la rodilla, del color secundario con panel lateral del principal.",
+   "price": 150
+  },
+  {
+   "id": "nova_shoes_base",
+   "cid": "nova",
+   "slot": "shoes",
+   "var": "base",
+   "name": "Zapatillas de serie",
+   "desc": "Equipación original.",
+   "price": 0
+  },
+  {
+   "id": "nova_shoes_alt",
+   "cid": "nova",
+   "slot": "shoes",
+   "var": "alt",
+   "name": "Zapatillas alternativas",
+   "desc": "Zapatilla baja blanca con suela cian; calcetín corto cian",
+   "price": 120
+  },
+  {
+   "id": "nova_acc_base",
+   "cid": "nova",
+   "slot": "acc",
+   "var": "base",
+   "name": "Accesorios de serie",
+   "desc": "Cinta del pelo",
+   "price": 0
+  },
+  {
+   "id": "nova_acc_alt",
+   "cid": "nova",
+   "slot": "acc",
+   "var": "alt",
+   "name": "Accesorios alternativos",
+   "desc": "Dos muñequeras y rodillera derecha",
+   "price": 80
+  },
+  {
+   "id": "ghost_top_base",
+   "cid": "ghost",
+   "slot": "top",
+   "var": "base",
+   "name": "Camiseta de tirantes del equipo",
+   "desc": "Equipación original.",
+   "price": 0
+  },
+  {
+   "id": "ghost_top_alt",
+   "cid": "ghost",
+   "slot": "top",
+   "var": "alt",
+   "name": "Camiseta de calentamiento",
+   "desc": "Manga corta holgada, mangas del color secundario.",
+   "price": 150
+  },
+  {
+   "id": "ghost_bottom_base",
+   "cid": "ghost",
+   "slot": "bottom",
+   "var": "base",
+   "name": "Pantalón corto del equipo",
+   "desc": "Equipación original.",
+   "price": 0
+  },
+  {
+   "id": "ghost_bottom_alt",
+   "cid": "ghost",
+   "slot": "bottom",
+   "var": "alt",
+   "name": "Pantalón largo de calle",
+   "desc": "Holgado por debajo de la rodilla, del color secundario con panel lateral del principal.",
+   "price": 150
+  },
+  {
+   "id": "ghost_shoes_base",
+   "cid": "ghost",
+   "slot": "shoes",
+   "var": "base",
+   "name": "Zapatillas de serie",
+   "desc": "Equipación original.",
+   "price": 0
+  },
+  {
+   "id": "ghost_shoes_alt",
+   "cid": "ghost",
+   "slot": "shoes",
+   "var": "alt",
+   "name": "Zapatillas alternativas",
+   "desc": "Bota alta blanca, detalle naranja; calcetín blanco",
+   "price": 120
+  },
+  {
+   "id": "ghost_acc_base",
+   "cid": "ghost",
+   "slot": "acc",
+   "var": "base",
+   "name": "Accesorios de serie",
+   "desc": "Manguito derecho",
+   "price": 0
+  },
+  {
+   "id": "ghost_acc_alt",
+   "cid": "ghost",
+   "slot": "acc",
+   "var": "alt",
+   "name": "Accesorios alternativos",
+   "desc": "Dos rodilleras y muñequera izquierda",
+   "price": 80
+  },
+  {
+   "id": "brick_top_base",
+   "cid": "brick",
+   "slot": "top",
+   "var": "base",
+   "name": "Camiseta de tirantes del equipo",
+   "desc": "Equipación original.",
+   "price": 0
+  },
+  {
+   "id": "brick_top_alt",
+   "cid": "brick",
+   "slot": "top",
+   "var": "alt",
+   "name": "Camiseta de calentamiento",
+   "desc": "Manga corta holgada, mangas del color secundario.",
+   "price": 150
+  },
+  {
+   "id": "brick_bottom_base",
+   "cid": "brick",
+   "slot": "bottom",
+   "var": "base",
+   "name": "Pantalón corto del equipo",
+   "desc": "Equipación original.",
+   "price": 0
+  },
+  {
+   "id": "brick_bottom_alt",
+   "cid": "brick",
+   "slot": "bottom",
+   "var": "alt",
+   "name": "Pantalón largo de calle",
+   "desc": "Holgado por debajo de la rodilla, del color secundario con panel lateral del principal.",
+   "price": 150
+  },
+  {
+   "id": "brick_shoes_base",
+   "cid": "brick",
+   "slot": "shoes",
+   "var": "base",
+   "name": "Zapatillas de serie",
+   "desc": "Equipación original.",
+   "price": 0
+  },
+  {
+   "id": "brick_shoes_alt",
+   "cid": "brick",
+   "slot": "shoes",
+   "var": "alt",
+   "name": "Zapatillas alternativas",
+   "desc": "Bota media negra, detalle cian; calcetín negro",
+   "price": 120
+  },
+  {
+   "id": "brick_acc_base",
+   "cid": "brick",
+   "slot": "acc",
+   "var": "base",
+   "name": "Accesorios de serie",
+   "desc": "Rodillera izquierda y muñequera derecha",
+   "price": 0
+  },
+  {
+   "id": "brick_acc_alt",
+   "cid": "brick",
+   "slot": "acc",
+   "var": "alt",
+   "name": "Accesorios alternativos",
+   "desc": "Cinta y manguito izquierdo",
+   "price": 80
+  },
+  {
+   "id": "rocco_top_base",
+   "cid": "rocco",
+   "slot": "top",
+   "var": "base",
+   "name": "Camiseta de tirantes del equipo",
+   "desc": "Equipación original.",
+   "price": 0
+  },
+  {
+   "id": "rocco_top_alt",
+   "cid": "rocco",
+   "slot": "top",
+   "var": "alt",
+   "name": "Camiseta de calentamiento",
+   "desc": "Manga corta holgada, mangas del color secundario.",
+   "price": 150
+  },
+  {
+   "id": "rocco_bottom_base",
+   "cid": "rocco",
+   "slot": "bottom",
+   "var": "base",
+   "name": "Pantalón corto del equipo",
+   "desc": "Equipación original.",
+   "price": 0
+  },
+  {
+   "id": "rocco_bottom_alt",
+   "cid": "rocco",
+   "slot": "bottom",
+   "var": "alt",
+   "name": "Pantalón largo de calle",
+   "desc": "Holgado por debajo de la rodilla, del color secundario con panel lateral del principal.",
+   "price": 150
+  },
+  {
+   "id": "rocco_shoes_base",
+   "cid": "rocco",
+   "slot": "shoes",
+   "var": "base",
+   "name": "Zapatillas de serie",
+   "desc": "Equipación original.",
+   "price": 0
+  },
+  {
+   "id": "rocco_shoes_alt",
+   "cid": "rocco",
+   "slot": "shoes",
+   "var": "alt",
+   "name": "Zapatillas alternativas",
+   "desc": "Bota media blanca, detalle cian; calcetín blanco",
+   "price": 120
+  },
+  {
+   "id": "rocco_acc_base",
+   "cid": "rocco",
+   "slot": "acc",
+   "var": "base",
+   "name": "Accesorios de serie",
+   "desc": "Rodillera izquierda",
+   "price": 0
+  },
+  {
+   "id": "rocco_acc_alt",
+   "cid": "rocco",
+   "slot": "acc",
+   "var": "alt",
+   "name": "Accesorios alternativos",
+   "desc": "Dos manguitos de tiro",
+   "price": 80
+  }
+ ]
+}

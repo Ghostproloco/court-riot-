@@ -28,6 +28,11 @@ POSES = [("idle", 0), ("idle_ball", 0), ("idle_ball", 10), ("run", 4), ("run_bal
 
 BALL_R = 0.12
 
+# --ropa=alt|base: revisión de deformación del vestuario (v0.4) en las poses más exigentes
+CLOTH_POSES = [("idle", 0), ("run", 4), ("run_ball", 12), ("defense", 5), ("shoot", 7), ("shoot", 15), ("shoot", 17),
+               ("layup", 13), ("dunk", 8), ("dunk", 17), ("dunk", 22), ("crossover", 4), ("rebound", 14), ("post", 12),
+               ("spin", 7), ("hook", 14), ("block", 12), ("celebrate", 14)]
+
 
 def setup(cid):
     bpy.ops.wm.open_mainfile(filepath=os.path.join(ROOT, "blender", "out", f"{cid}.blend"))
@@ -142,6 +147,36 @@ def main():
     sc, cam, arm, ball = setup(cid)
     H = arm.dimensions.z if arm.dimensions.z > 1 else 1.9
     H = max(o.dimensions.z for o in sc.objects if o.type == 'MESH' and o.name.endswith("_body"))
+    outfit = "base"
+    for a in sys.argv:
+        if a.startswith("--ropa="):
+            outfit = a.split("=")[1]
+    for o in sc.objects:   # solo una variante de cada prenda a la vista
+        if o.type == 'MESH' and o.name.startswith(cid + "_") and o.name.endswith(("_base", "_alt")):
+            o.hide_render = not o.name.endswith("_" + outfit)
+    if any(a.startswith("--ropa=") for a in sys.argv):
+        tiles, labels = [], []
+        for i, ang in enumerate((0, 140)):
+            a = math.radians(ang)
+            look(cam, (math.sin(a) * 5.2, -math.cos(a) * 5.2, H * 0.55), (0, 0, H * 0.5), 85)
+            p = os.path.join(TMP, f"rv{i}.png")
+            render(sc, p, 300, 400)
+            tiles.append(p)
+            labels.append("frente" if ang == 0 else "espalda")
+        for anim, fr in CLOTH_POSES:
+            arm.animation_data.action = bpy.data.actions[anim]
+            sc.frame_set(fr)
+            bpy.context.view_layer.update()
+            bp = ball_pos(arm, anim, fr, ev)
+            ball.location = bp if bp is not None else Vector((0, 0, -50))
+            a = math.radians(32)
+            look(cam, (math.sin(a) * 5.6, -math.cos(a) * 5.6, H * 0.62), (0, 0, H * 0.58), 62)
+            p = os.path.join(TMP, f"r_{anim}_{fr}.png")
+            render(sc, p, 300, 400)
+            tiles.append(p)
+            labels.append(f"{anim} {fr}")
+        grid(tiles, os.path.join(REV, f"{cid}_ropa_{outfit}.png"), 5, f"{cid.upper()} · vestuario {outfit}", labels)
+        return
     tiles = []
     arm.animation_data.action = bpy.data.actions["idle"]
     sc.frame_set(0)

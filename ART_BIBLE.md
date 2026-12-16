@@ -37,6 +37,25 @@ camiseta sin mangas con dorsal, pantalón de una pieza con franja lateral, calce
 Esqueleto común de 30 huesos (nombres del perfil humanoide: Hips, Spine, Chest… LeftHand, LeftFingers1…).
 Las animaciones se generan en `blender/anims.py` y se comparten entre los tres.
 
+## Vestuario (v0.4)
+Cada personaje tiene dos conjuntos propios: el **base** (camiseta sin mangas, pantalón corto ancho) y el
+**alternativo** de calentamiento: camiseta holgada de manga corta con mangas y bajo del color secundario y
+dorsal solo en la espalda; pantalón largo por debajo de la rodilla del color secundario, con panel lateral y bajo
+del color principal; zapatillas y accesorios distintos por personaje (cinta, muñequeras, manguitos, rodilleras).
+
+| | Zapatilla alternativa | Accesorios alternativos |
+|---|---|---|
+| KAI | media, oscura con naranja | cinta y dos muñequeras |
+| ROCCO | media, blanca con cian | dos manguitos |
+| NOVA | baja, blanca con suela cian | dos muñequeras y rodillera derecha |
+| GHOST | alta, blanca con naranja | dos rodilleras y muñequera izquierda |
+| BRICK | media, negra con cian | cinta y manguito izquierdo |
+
+Reglas: las prendas se pueden mezclar (base y alternativa por ranura); la camiseta alternativa va siempre por
+fuera del pantalón y su bajo se sujeta a la cadera, para que la cintura no asome al levantar los brazos. Los
+colores de equipo se aplican en el partido (principal y secundario), así que una misma prenda cambia de color
+en el equipo rival. Solo estético: no hay prendas con ventajas.
+
 ## Cancha Block 7
 Media pista con medidas reales de 3x3: aro a 3,05 m, arco de 6,75 m, zona pintada en naranja, círculo central
 cian con «COURT RIOT». Alrededor: valla metálica, muro de ladrillo con grafiti «RIOT», edificios con ventanas,

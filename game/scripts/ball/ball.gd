@@ -107,6 +107,7 @@ func give(p) -> void:
 	shot = {}
 	pass_info = {}
 	p.on_got_ball()
+	position = p.ball_anchor()   # ya en la mano: la cámara y el dibujo no ven un fotograma con el balón en su sitio anterior
 
 func _release_holder() -> void:
 	if holder != null:

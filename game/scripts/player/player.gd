@@ -54,9 +54,14 @@ var stats := {"pts": 0, "ast": 0, "reb": 0, "stl": 0, "blk": 0, "fga": 0, "fgm":
 var position_id := "SF"        # PG, SG, SF, PF, C
 var prof: Dictionary = {}      # perfil de la posición (data/positions.json)
 var skills := {}               # habilidades equipadas: id -> nivel
+var attr_bonus := {}           # talentos (solo el humano): atributo -> puntos (0..100), ya limitados
+var outfit := {}               # vestuario: ranura -> "base"|"alt" (solo visual)
+var frozen := false            # ejercicios: la IA no lo mueve (defensor quieto que mira al balón)
+var role := ""                 # ejercicios: papel de la IA ("stay", "hold", "shoot")
+var home := Vector3.ZERO       # ejercicios: dónde se queda
 var skill_cd := {}             # id -> segundos de recarga
 var caught_t := -99.0          # momento en que recibió el último pase (recibir y tirar)
-var screened_t := 0.0          # frenado por una pantalla
+var screened_t := 0.0          # desequilibrio tras chocar con una pantalla (acelera menos)
 var cut_t := 0.0               # corte hacia el aro en curso
 var called_t := -99.0          # último momento en que pidió el balón
 var buf := {}                  # pulsación humana guardada mientras está ocupado {f, pid, age, tap}
@@ -92,7 +97,7 @@ func use_skill(id: String) -> void:
 		game.skill_used(self, id)
 
 func a(key: String) -> float:
-	return Db.attr(cid, key)
+	return Db.attr(cid, key) + float(attr_bonus.get(key, 0)) / 100.0
 
 func forward() -> Vector3:
 	return Vector3(sin(yaw), 0, cos(yaw))
@@ -278,8 +283,6 @@ func _set_state(s: String, data := {}) -> void:
 
 func _max_speed() -> float:
 	var v := lerpf(4.4, 6.3, a("speed")) * pv("speed")
-	if screened_t > 0.0:
-		v *= 0.35
 	if cut_t > 0.0:
 		v *= 1.2
 	if has_ball:
@@ -293,7 +296,10 @@ func _max_speed() -> float:
 	return v
 
 func _accel() -> float:
-	return lerpf(16.0, 34.0, a("accel")) * pv("accel")
+	var acc := lerpf(16.0, 34.0, a("accel")) * pv("accel")
+	if screened_t > 0.0:
+		acc *= 0.35   # desequilibrado tras chocar con una pantalla: le cuesta arrancar, no corre menos
+	return acc
 
 func _move(dt: float, max_speed: float, accel: float) -> void:
 	var want := Vector3(intent.move.x, 0, intent.move.y) * max_speed
@@ -732,6 +738,12 @@ func _steal(dt: float) -> void:
 func begin_jump(kind: String) -> void:
 	_set_state(kind, {"done": false})
 	vel *= 0.5
+	if game != null:
+		game._log("jump", {"p": name, "kind": kind})
+
+func visual_hint(on: bool) -> void:
+	if visual != null:
+		visual.set_hint(on)
 
 func _jump_action(dt: float) -> void:
 	var anim := state

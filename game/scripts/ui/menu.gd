@@ -25,6 +25,10 @@ var cam: Camera3D
 var show_t := 0.0
 var preview_anim := ""      # animación de vista previa de una habilidad (personaje del fondo)
 var skill_sel := ""
+var cam_mode := ""          # "wardrobe": cámara de cuerpo entero y el personaje gira
+var ward_cid := ""          # personaje del vestuario / progresión
+var ward_sel := ""          # prenda en vista previa
+var career_sel := -1        # desafío seleccionado en la carrera
 
 func _ready() -> void:
 	f_big = load("res://assets/fonts/Anton-Regular.ttf")
@@ -43,11 +47,16 @@ func _ready() -> void:
 
 # ------------------------------------------------------------------ fondo 3D
 
-func _build_showcase() -> void:
+func _build_showcase(cid := "", outfit := {}) -> void:
+	if cid == "":
+		cid = Save.data["selected"]
+	if outfit.is_empty():
+		outfit = Save.outfit(cid)
 	if dummy != null:
 		dummy.queue_free()
 	dummy = Player.new()
-	dummy.setup(null, 0, 0, Save.data["selected"])
+	dummy.setup(null, 0, 0, cid)
+	dummy.outfit = outfit
 	dummy.position = Vector3(-1.2, 0, 6.0)
 	dummy.yaw = 0.35
 	dummy.has_ball = true
@@ -82,6 +91,12 @@ func _process(dt: float) -> void:
 		dummy.visual.update(dt)
 		ball.visual_pos = dummy.visual.ball_visual()
 		ball.update_visual(dt)
+	if cam_mode == "wardrobe" and dummy != null:
+		dummy.yaw += dt * 0.55
+		dummy.rotation.y = dummy.yaw
+		cam.position = Vector3(-1.2 - 0.9, 1.25, 6.0 + 4.6)
+		cam.look_at(Vector3(-1.2 - 1.05, 1.0, 6.0), Vector3.UP)
+		return
 	var a := show_t * 0.08
 	cam.position = Vector3(-1.2 + sin(a) * 1.2 + 1.6, 1.6, 6.0 + 4.2)
 	var tx := -1.25 if preview_anim != "" else -0.2
@@ -162,7 +177,13 @@ func _header(p: Control, title: String, back := true) -> void:
 
 func go(name: String) -> void:
 	preview_anim = ""
+	if cam_mode == "wardrobe" and name != "wardrobe":
+		cam_mode = ""
+		_build_showcase()
 	match name:
+		"wardrobe": _page_wardrobe()
+		"progress": _page_progress()
+		"career": _page_career()
 		"main": _page_main()
 		"play": _page_play()
 		"chars": _page_chars()
@@ -184,21 +205,30 @@ func _page_main() -> void:
 	logo.position = Vector2(56, 22)
 	p.add_child(logo)
 	var logo2 := _label("RIOT", 108, ORANGE, f_big)
-	logo2.position = Vector2(56, 122)
+	logo2.position = Vector2(56, 118)
 	p.add_child(logo2)
 	var sub := _label("3 CONTRA 3 · CANCHA BLOCK 7", 22, CYAN, f_semi)
-	sub.position = Vector2(62, 252)
+	sub.position = Vector2(62, 248)
 	p.add_child(sub)
+	var cols := HBoxContainer.new()
+	cols.position = Vector2(56, 296)
+	cols.add_theme_constant_override("separation", 14)
+	p.add_child(cols)
 	var vb := VBoxContainer.new()
-	vb.position = Vector2(56, 300)
 	vb.add_theme_constant_override("separation", 6)
-	p.add_child(vb)
-	vb.add_child(_button("JUGAR", func(): go("play"), ORANGE, 34))
-	vb.add_child(_button("ENTRENAMIENTO", func(): go("train")))
-	vb.add_child(_button("PERSONAJES", func(): go("chars")))
-	vb.add_child(_button("HABILIDADES", func(): go("skills")))
-	vb.add_child(_button("PERFIL", func(): go("profile")))
-	vb.add_child(_button("AJUSTES", func(): go("settings")))
+	cols.add_child(vb)
+	var vb2 := VBoxContainer.new()
+	vb2.add_theme_constant_override("separation", 6)
+	cols.add_child(vb2)
+	for it in [["JUGAR", "play", ORANGE], ["CARRERA", "career", Color("#3a2a20")], ["ENTRENAMIENTO", "train", PANEL], ["PERSONAJES", "chars", PANEL],
+			["PERFIL", "profile", PANEL]]:
+		var b := _button(it[0], func(): go(it[1]), it[2], 30, 300)
+		b.custom_minimum_size.y = 60
+		vb.add_child(b)
+	for it in [["VESTUARIO", "wardrobe"], ["HABILIDADES", "skills"], ["PROGRESIÓN", "progress"], ["AJUSTES", "settings"]]:
+		var b := _button(it[0], func(): go(it[1]), PANEL, 30, 300)
+		b.custom_minimum_size.y = 60
+		vb2.add_child(b)
 	var c: Dictionary = Db.chars[Save.data["selected"]]
 	var card := PanelContainer.new()
 	card.add_theme_stylebox_override("panel", _panel_style(0.7))
@@ -213,7 +243,7 @@ func _page_main() -> void:
 	var pos: Dictionary = Db.pos_profile(Save.data["selected"])
 	cv.add_child(_label("%s · NIVEL %d" % [str(pos.get("name", c["role"])).to_upper(), Save.char_level(Save.data["selected"])], 22, WHITE, f_semi))
 	cv.add_child(_label("MONEDAS %d · CUENTA NIVEL %d" % [int(Save.data["coins"]), prof["level"]], 18, CYAN, f_semi))
-	var ver := _label("v0.1 · prototipo", 16, Color(WHITE, 0.5), f_semi)
+	var ver := _label("v0.4 · prototipo", 16, Color(WHITE, 0.5), f_semi)
 	ver.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
 	ver.position = Vector2(58, -34)
 	p.add_child(ver)
@@ -345,17 +375,106 @@ func _char_card(cid: String) -> Control:
 func _page_train() -> void:
 	var p := _new_page()
 	_header(p, "ENTRENAMIENTO")
-	var box := PanelContainer.new()
-	box.add_theme_stylebox_override("panel", _panel_style())
-	box.position = Vector2(48, 120)
-	p.add_child(box)
-	var vb := VBoxContainer.new()
-	vb.add_theme_constant_override("separation", 12)
-	box.add_child(vb)
-	vb.add_child(_button("TIRO LIBRE", func(): _app().start_match({"mode": "training"}), ORANGE, 30, 420))
-	vb.add_child(_label("Media pista para ti solo: tira, entra a canasta y repite.", 20, Color(WHITE, 0.75), f_semi))
-	vb.add_child(_button("LABORATORIO DE CONTROLES", func(): _app().start_match({"mode": "lab"}), PANEL, 30, 420))
-	vb.add_child(_label("Un compañero guarda el balón hasta que lo pidas. Prueba pedir, recibir, tirar y fintas;\nen pantalla se registra cada pulsación (perdidas y duplicadas).", 20, Color(WHITE, 0.75), f_semi))
+	var me: String = Save.data["selected"]
+	var cols := HBoxContainer.new()
+	cols.position = Vector2(48, 112)
+	cols.add_theme_constant_override("separation", 14)
+	p.add_child(cols)
+	var c1 := _col(cols, "LIBRE", 360)
+	c1.add_child(_button("TIRO LIBRE", func(): _app().start_match({"mode": "training"}), PANEL, 26, 320))
+	c1.add_child(_wrap("Media pista para ti solo: tira, entra a canasta y repite.", 17, Color(WHITE, 0.75)))
+	c1.add_child(_button("LABORATORIO DE CONTROLES", func(): _app().start_match({"mode": "lab"}), PANEL, 22, 320))
+	c1.add_child(_wrap("Un compañero guarda el balón hasta que lo pidas; se registra cada pulsación (perdidas y duplicadas).", 17, Color(WHITE, 0.75)))
+	var c2 := _col(cols, "EJERCICIOS GUIADOS · %s" % Db.chars[me]["name"], 700)
+	c2.add_child(_wrap("Cada ejercicio te dice qué hacer, detecta si lo haces bien y, si fallas, te explica por qué con números. La primera vez que lo completas: +%d monedas y +%d XP." % [
+		int(Db.drills_doc.get("reward", {}).get("coins", 40)), int(Db.drills_doc.get("reward", {}).get("xp", 60))], 17, Color(WHITE, 0.75)))
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 12)
+	grid.add_theme_constant_override("v_separation", 6)
+	c2.add_child(grid)
+	for d in Db.drills_doc.get("list", []):
+		var id: String = d["id"]
+		var title: String = d["title"]
+		var what: String = d["what"]
+		if id == "posicion":
+			var pp: Dictionary = Db.drills_doc.get("posicion", {}).get(Db.position_of(me), {})
+			title = "POSICIÓN: " + str(pp.get("title", ""))
+			what = str(pp.get("what", ""))
+		var st = Save.data["drills"].get(id, {})
+		var done: bool = st is Dictionary and st.get("done", false)
+		var b := _button(("✓ " if done else "") + title, func(): _app().start_match({"mode": "drill", "drill": id}), ORANGE if not done else Color("#3a2a20"), 22, 320)
+		b.custom_minimum_size = Vector2(320, 50)
+		var cell := VBoxContainer.new()
+		cell.add_child(b)
+		var l := _wrap(what, 15, Color(WHITE, 0.7))
+		l.custom_minimum_size = Vector2(320, 0)
+		cell.add_child(l)
+		grid.add_child(cell)
+
+# ------------------------------------------------------------------ carrera
+
+func _page_career() -> void:
+	var p := _new_page()
+	var ch: Dictionary = Db.career_doc.get("chapter", {})
+	_header(p, "CARRERA")
+	var cs: Array = Career.challenges()
+	if career_sel < 0 or career_sel >= cs.size():
+		career_sel = 0
+		for i in cs.size():
+			if Career.unlocked(i) and not Career.is_done(cs[i]["id"]):
+				career_sel = i
+				break
+	var cols := HBoxContainer.new()
+	cols.position = Vector2(48, 112)
+	cols.add_theme_constant_override("separation", 14)
+	p.add_child(cols)
+	var c1 := _col(cols, str(ch.get("title", "")), 470)
+	var done_n := 0
+	for c in cs:
+		if Career.is_done(c["id"]):
+			done_n += 1
+	c1.add_child(_label("%d de %d superados" % [done_n, cs.size()], 18, CYAN, f_semi))
+	for i in cs.size():
+		var c: Dictionary = cs[i]
+		var ok := Career.is_done(c["id"])
+		var open := Career.unlocked(i)
+		var tag := "✓ " if ok else ("" if open else "🔒 ")
+		var idx := i
+		var b := _button("%s%d · %s" % [tag, i + 1, c["title"]], func(): career_sel = idx; go("career"),
+			ORANGE if i == career_sel else (Color("#3a2a20") if ok else PANEL), 22, 420)
+		b.custom_minimum_size = Vector2(420, 50)
+		c1.add_child(b)
+	var c: Dictionary = cs[career_sel]
+	var su: Dictionary = c.get("setup", {})
+	var c2 := _col(cols, "%d · %s" % [career_sel + 1, c["title"]], 640)
+	c2.add_child(_label(str(c.get("who", "")) + "  ·  " + ["", "1 CONTRA 1", "2 CONTRA 2", "3 CONTRA 3"][int(su.get("format", 3))] + "  ·  %d s" % int(su.get("time", 120)), 18, CYAN, f_semi))
+	if career_sel == 0 and done_n == 0:
+		c2.add_child(_wrap(str(ch.get("intro", "")), 17, Color(WHITE, 0.7)))
+	var intro := _wrap(str(c.get("intro", "")), 19)
+	intro.custom_minimum_size = Vector2(590, 0)
+	c2.add_child(intro)
+	c2.add_child(_label("OBJETIVOS", 20, WHITE, f_txt))
+	for o in c.get("objectives", []):
+		c2.add_child(_label("○ " + str(o["text"]), 17, WHITE, f_semi))
+	for f in c.get("fails", []):
+		c2.add_child(_label("✗ Pierdes si: " + str(f["text"]).to_lower(), 17, Color("#ff8a4a"), f_semi))
+	var r: Dictionary = c.get("reward", {})
+	var cid: String = Save.data["selected"] if str(su.get("human", "selected")) == "selected" else str(su["human"])
+	var rtxt := "RECOMPENSA (una vez): +%d monedas · +%d XP" % [int(r.get("coins", 0)), int(r.get("xp", 0))]
+	if r.has("item_slot"):
+		rtxt += " · " + str(Db.items.get(Db.item_id(cid, str(r["item_slot"]), "alt"), {}).get("name", "prenda"))
+	if Save.was_granted("career:" + str(c["id"])):
+		rtxt = "Recompensa ya recibida. Puedes repetirlo para practicar."
+	c2.add_child(_wrap(rtxt, 18, ORANGE))
+	if cid != Save.data["selected"]:
+		c2.add_child(_wrap("En este desafío juegas con %s." % Db.chars[cid]["name"], 17, CYAN))
+	var e := Career.state(c["id"])
+	if int(e.get("tries", 0)) > 0:
+		c2.add_child(_label("Intentos: %d" % int(e["tries"]), 16, Color(WHITE, 0.6), f_semi))
+	var play := _button("JUGAR DESAFÍO" if Career.unlocked(career_sel) else "BLOQUEADO: supera el anterior", func(): _app().start_match(Career.match_cfg(c["id"])), ORANGE, 26, 420)
+	play.disabled = not Career.unlocked(career_sel)
+	c2.add_child(play)
 
 # ------------------------------------------------------------------ habilidades
 
@@ -515,14 +634,204 @@ func _attr_bar(name: String, v: int, ready: bool) -> Control:
 	return hb
 
 func _page_custom() -> void:
+	_page_wardrobe()
+
+# ------------------------------------------------------------------ vestuario (v0.4)
+
+func _char_tabs(p: Control, cur: String, on_pick: Callable) -> void:
+	var hb := HBoxContainer.new()
+	hb.position = Vector2(48, 104)
+	hb.add_theme_constant_override("separation", 6)
+	p.add_child(hb)
+	for cid in Db.char_ids(true):
+		var b := _button(Db.chars[cid]["name"], func(): on_pick.call(cid), ORANGE if cid == cur else PANEL, 22, 110)
+		b.custom_minimum_size = Vector2(110, 46)
+		b.alignment = HORIZONTAL_ALIGNMENT_CENTER
+		hb.add_child(b)
+
+func _page_wardrobe() -> void:
+	if ward_cid == "" or not Db.chars.has(ward_cid):
+		ward_cid = Save.data["selected"]
+	var cid := ward_cid
 	var p := _new_page()
-	_header(p, "PERSONALIZACIÓN")
+	_header(p, "VESTUARIO")
+	_char_tabs(p, cid, func(c): ward_cid = c; ward_sel = ""; go("wardrobe"))
+	var eq: Dictionary = Save.outfit(cid)
+	if ward_sel == "" or not Db.items.has(ward_sel) or Db.items[ward_sel]["cid"] != cid:
+		ward_sel = Db.item_id(cid, "top", eq["top"])
+	# vista previa: lo equipado con la prenda seleccionada puesta
+	var prev := eq.duplicate()
+	prev[Db.items[ward_sel]["slot"]] = Db.items[ward_sel]["var"]
+	cam_mode = "wardrobe"
+	_build_showcase(cid, prev)
+	# lista de ranuras (izquierda)
 	var box := PanelContainer.new()
-	box.add_theme_stylebox_override("panel", _panel_style())
-	box.position = Vector2(48, 130)
+	box.add_theme_stylebox_override("panel", _panel_style(0.86))
+	box.position = Vector2(48, 162)
 	p.add_child(box)
-	var l := _label("PENDIENTE · HITO 4\n\nAquí irán equipaciones, zapatillas y celebraciones que se desbloquean jugando\n(solo cosméticos, sin pagos). Todavía no está hecho.", 24, WHITE, f_semi)
-	box.add_child(l)
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 6)
+	box.add_child(vb)
+	for slot in Db.wardrobe["order"]:
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 8)
+		var l := _label(Db.wardrobe["slots"][slot], 22, Color(WHITE, 0.8), f_txt)
+		l.custom_minimum_size = Vector2(130, 0)
+		row.add_child(l)
+		for it in Db.items_for(cid, slot):
+			var id: String = it["id"]
+			var tag := "BASE" if it["var"] == "base" else "ALTERNATIVA"
+			var st := ""
+			if eq[slot] == it["var"]:
+				st = " ✓"
+			elif not Save.owns(id):
+				st = " · %d" % int(it["price"])
+			var bg := ORANGE if id == ward_sel else (Color("#3a2a20") if eq[slot] == it["var"] else PANEL)
+			var b := _button(tag + st, func(): ward_sel = id; go("wardrobe"), bg, 20, 170)
+			b.custom_minimum_size = Vector2(170, 48)
+			b.alignment = HORIZONTAL_ALIGNMENT_CENTER
+			row.add_child(b)
+		vb.add_child(row)
+	vb.add_child(_label("✓ = equipada · el número es el precio en monedas", 16, Color(WHITE, 0.55), f_semi))
+	# detalle de la prenda (abajo a la izquierda)
+	var it2: Dictionary = Db.items[ward_sel]
+	var d := PanelContainer.new()
+	d.add_theme_stylebox_override("panel", _panel_style(0.9))
+	d.position = Vector2(48, 440)
+	d.custom_minimum_size = Vector2(520, 0)
+	p.add_child(d)
+	var dv := VBoxContainer.new()
+	dv.add_theme_constant_override("separation", 6)
+	d.add_child(dv)
+	dv.add_child(_label(str(it2["name"]).to_upper(), 30, ORANGE, f_big))
+	var ds := _label(str(it2["desc"]) + "  Solo estética: no cambia atributos.", 18, WHITE, f_semi)
+	ds.autowrap_mode = TextServer.AUTOWRAP_WORD
+	ds.custom_minimum_size = Vector2(480, 0)
+	dv.add_child(ds)
+	var hb := HBoxContainer.new()
+	hb.add_theme_constant_override("separation", 10)
+	dv.add_child(hb)
+	var reward_from := Career.item_source(ward_sel)
+	if Save.owns(ward_sel):
+		if eq[it2["slot"]] == it2["var"]:
+			hb.add_child(_label("EQUIPADA", 26, CYAN, f_big))
+		else:
+			hb.add_child(_button("EQUIPAR Y GUARDAR", func():
+				Save.equip_item(ward_sel)
+				Sfx.play("perfect", -10.0)
+				go("wardrobe"), ORANGE, 24, 280))
+	else:
+		var price := int(it2["price"])
+		var bb := _button("COMPRAR · %d" % price, func():
+			if Save.buy_item(ward_sel):
+				Save.equip_item(ward_sel)
+				Sfx.play("perfect", -8.0)
+			go("wardrobe"), ORANGE, 24, 240)
+		bb.disabled = int(Save.data["coins"]) < price
+		hb.add_child(bb)
+		hb.add_child(_label("MONEDAS %d" % int(Save.data["coins"]), 22, CYAN, f_semi))
+	if reward_from != "" and not Save.owns(ward_sel):
+		dv.add_child(_label("También se gana en la carrera: " + reward_from, 17, CYAN, f_semi))
+	dv.add_child(_label("Se lleva en el partido y en el menú. Lo que tienes y lo equipado se guarda en el dispositivo.", 15, Color(WHITE, 0.55), f_semi))
+
+# ------------------------------------------------------------------ progresión y talentos (v0.4)
+
+func _page_progress() -> void:
+	if ward_cid == "" or not Db.chars.has(ward_cid):
+		ward_cid = Save.data["selected"]
+	var cid := ward_cid
+	var p := _new_page()
+	_header(p, "PROGRESIÓN")
+	_char_tabs(p, cid, func(c): ward_cid = c; go("progress"))
+	var sc := ScrollContainer.new()
+	sc.set_anchors_preset(Control.PRESET_FULL_RECT)
+	sc.offset_left = 48
+	sc.offset_top = 160
+	sc.offset_right = -48
+	sc.offset_bottom = -12
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	p.add_child(sc)
+	var cols := HBoxContainer.new()
+	cols.add_theme_constant_override("separation", 14)
+	sc.add_child(cols)
+	# 1) cuenta
+	var pr: Dictionary = Save.data["profile"]
+	var c1 := _col(cols, "CUENTA · NIVEL %d" % pr["level"], 330)
+	c1.add_child(_label("%d / %d XP para el nivel %d" % [pr["xp"], Save.xp_for_next(pr["level"]), pr["level"] + 1], 18, Color(WHITE, 0.75), f_semi))
+	c1.add_child(_wrap("Sube con todo lo que juegas (partidos, carrera y ejercicios). Es común a todos los personajes.", 17))
+	c1.add_child(_label("EFECTO AHORA", 20, WHITE, f_txt))
+	c1.add_child(_label("· +%d %% de monedas por partido" % int(round(Save.coin_bonus() * 100.0)), 18, CYAN, f_semi))
+	c1.add_child(_wrap("+5 % por nivel desde el 2, como mucho +25 % (nivel 6). No cambia nada dentro de la cancha.", 16, Color(WHITE, 0.65)))
+	# 2) personaje y talentos
+	var lvl := Save.char_level(cid)
+	var c2 := _col(cols, "%s · NIVEL %d / 10" % [Db.chars[cid]["name"], lvl], 520)
+	var e = Save.data["char_xp"].get(cid, {})
+	var cx := int(e.get("xp", 0)) if e is Dictionary else 0
+	c2.add_child(_label(("%d / %d XP para el nivel %d" % [cx, 300 + 100 * (lvl - 1), lvl + 1]) if lvl < 10 else "Nivel máximo", 18, Color(WHITE, 0.75), f_semi))
+	var pts := Save.talent_points(cid)
+	var spent := Save.talent_spent(cid)
+	c2.add_child(_label("TALENTOS · %d de %d puntos usados" % [spent, pts], 22, ORANGE, f_txt))
+	c2.add_child(_wrap("Un punto en los niveles de personaje 2, 4, 6 y 8. Cada talento tiene 2 rangos. Límites: +4 por atributo y nunca más de 99. La IA no tiene talentos.", 16, Color(WHITE, 0.7)))
+	var bonus := Save.talent_bonus(cid)
+	for t in Db.talents_for(cid):
+		var r := Save.talent_rank(cid, t["id"])
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 8)
+		var tl := _label("%s  %d/2" % [str(t["name"]).to_upper(), r], 22, WHITE if r > 0 else Color(WHITE, 0.8), f_txt)
+		tl.custom_minimum_size = Vector2(300, 0)
+		row.add_child(tl)
+		var tid: String = t["id"]
+		var add := _button("+1 RANGO", func():
+			if Save.add_talent(cid, tid):
+				Sfx.play("perfect", -10.0)
+			go("progress"), ORANGE, 20, 150)
+		add.custom_minimum_size = Vector2(150, 42)
+		add.disabled = not Save.can_add_talent(cid, tid)
+		row.add_child(add)
+		c2.add_child(row)
+		for k in t["per_rank"].keys():
+			var basev := int(Db.chars[cid]["attr"].get(k, 50))
+			var now := basev + int(bonus.get(k, 0))
+			var nxt := mini(now + int(t["per_rank"][k]), mini(99, basev + int(Db.talents_doc.get("cap_per_attr", 4))))
+			var txt := "· +%d %s por rango: %d → %d" % [int(t["per_rank"][k]), Db.ATTR_SHORT.get(k, k), now, nxt]
+			var m0 := Db.attr_meaning(k, now / 100.0)
+			var m1 := Db.attr_meaning(k, nxt / 100.0)
+			if m0 != "":
+				txt += "  (" + m0 + (" → " + m1.split(": ")[1] if m1 != m0 and ": " in m1 else "") + ")"
+			c2.add_child(_label(txt, 16, CYAN if r > 0 else Color(WHITE, 0.7), f_semi))
+	var rb := _button("REINICIAR TALENTOS (gratis)", func(): Save.reset_talents(cid); go("progress"), PANEL, 18, 300)
+	rb.custom_minimum_size = Vector2(300, 42)
+	rb.disabled = spent == 0
+	c2.add_child(rb)
+	# 3) habilidades
+	var c3 := _col(cols, "HABILIDADES", 330)
+	c3.add_child(_wrap("Cada habilidad tiene nivel 1 a 3 y se mejora con monedas (150 y 300). Se equipan 2 por personaje.", 16, Color(WHITE, 0.7)))
+	for id in Save.loadout(cid):
+		var lv := Save.skill_level(id)
+		c3.add_child(_label("%s · NV %d" % [str(Db.skills[id]["name"]).to_upper(), lv], 20, WHITE, f_txt))
+		for line in Db.skill_effects_text(id, lv):
+			c3.add_child(_label("· " + line, 16, CYAN, f_semi))
+	var gb := _button("VER HABILIDADES", func(): go("skills"), PANEL, 20, 260)
+	gb.custom_minimum_size = Vector2(260, 44)
+	c3.add_child(gb)
+
+func _col(parent: Control, title: String, w: float) -> VBoxContainer:
+	var box := PanelContainer.new()
+	box.add_theme_stylebox_override("panel", _panel_style(0.88))
+	box.custom_minimum_size = Vector2(w, 0)
+	box.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	parent.add_child(box)
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 5)
+	box.add_child(vb)
+	vb.add_child(_label(title, 28, ORANGE, f_big))
+	return vb
+
+func _wrap(t: String, size: int, col := WHITE) -> Label:
+	var l := _label(t, size, col, f_semi)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD
+	l.custom_minimum_size = Vector2(280, 0)
+	return l
 
 func _page_profile() -> void:
 	var p := _new_page()

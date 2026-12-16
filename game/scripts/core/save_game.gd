@@ -2,7 +2,7 @@
 ## empieza con valores por defecto. NO es a prueba de manipulación: es un archivo JSON en user://.
 extends Node
 
-const SCHEMA := 2
+const SCHEMA := 3
 const PATH := "user://save.json"
 const TMP := "user://save.tmp"
 
@@ -29,7 +29,14 @@ func defaults() -> Dictionary:
 			"sfx": 0.8, "crowd": true, "meter": false,
 			"control": "single", "format": 3
 		},
-		"training": {"makes": 0, "attempts": 0, "perfects": 0}
+		"training": {"makes": 0, "attempts": 0, "perfects": 0},
+		# v0.4 (esquema 3)
+		"owned": [],           # prendas compradas o ganadas (las «base» se tienen siempre)
+		"outfits": {},         # personaje -> {ranura: "base"|"alt"}
+		"talents": {},         # personaje -> {id de talento: rango}
+		"career": {},          # id de desafío -> {"done": bool, "best": n, "tries": n}
+		"drills": {},          # id de ejercicio -> {"done": bool, "tries": n}
+		"granted": []          # recompensas ya entregadas (clave única): no se repiten
 	}
 
 func load_game() -> void:
@@ -74,6 +81,10 @@ func _migrate(d: Dictionary) -> Dictionary:
 				if not c in un:
 					un.append(c)
 		d["schema"] = 2
+	# schema 2 -> 3: vestuario, talentos, carrera y ejercicios. No se toca nada de lo anterior
+	# (habilidades, monedas, niveles): _merge añade los campos nuevos vacíos.
+	if int(d.get("schema", 2)) < 3:
+		d["schema"] = 3
 	return d
 
 ## Mezcla recursiva: conserva lo guardado y rellena lo que falte con los valores por defecto.
@@ -110,9 +121,12 @@ func _sanitize(d: Dictionary) -> Dictionary:
 		s["control"] = "single"
 	s["format"] = clampi(int(s["format"]), 1, 3)
 	d["coins"] = maxi(0, int(d["coins"]))
-	for k in ["skills", "loadout", "char_xp"]:
+	for k in ["skills", "loadout", "char_xp", "outfits", "talents", "career", "drills"]:
 		if not (d[k] is Dictionary):
 			d[k] = {}
+	for k in ["owned", "granted"]:
+		if not (d[k] is Array):
+			d[k] = []
 	var p: Dictionary = d["profile"]
 	for k in p.keys():
 		if k != "name":
@@ -215,3 +229,131 @@ func char_level(cid: String) -> int:
 
 func xp_for_next(level: int) -> int:
 	return 400 + 150 * (level - 1)
+
+# ------------------------------------------------------------------ vestuario (v0.4)
+
+func owns(item: String) -> bool:
+	if not Db.items.has(item):
+		return false
+	return Db.items[item]["var"] == "base" or item in data["owned"]
+
+## Comprar una prenda. Idempotente: si ya la tienes no cobra nada y devuelve false.
+func buy_item(item: String) -> bool:
+	if not Db.items.has(item) or owns(item):
+		return false
+	var price := int(Db.items[item].get("price", 0))
+	if int(data["coins"]) < price:
+		return false
+	data["coins"] = int(data["coins"]) - price
+	data["owned"].append(item)
+	save_game()
+	return true
+
+func outfit(cid: String) -> Dictionary:
+	var out := {}
+	var o = data["outfits"].get(cid, {})
+	for slot in Db.wardrobe.get("order", []):
+		var v: String = str(o.get(slot, "base")) if o is Dictionary else "base"
+		out[slot] = v if owns(Db.item_id(cid, slot, v)) else "base"
+	return out
+
+func equip_item(item: String) -> bool:
+	if not owns(item):
+		return false
+	var it: Dictionary = Db.items[item]
+	var o: Dictionary = outfit(it["cid"])
+	o[it["slot"]] = it["var"]
+	data["outfits"][it["cid"]] = o
+	save_game()
+	return true
+
+# ------------------------------------------------------------------ talentos (v0.4)
+
+func talent_points(cid: String) -> int:
+	var n := 0
+	for lv in Db.talents_doc.get("points_at_levels", []):
+		if char_level(cid) >= int(lv):
+			n += 1
+	return n
+
+func talent_rank(cid: String, tid: String) -> int:
+	var t = data["talents"].get(cid, {})
+	return int(t.get(tid, 0)) if t is Dictionary else 0
+
+func talent_spent(cid: String) -> int:
+	var n := 0
+	var t = data["talents"].get(cid, {})
+	if t is Dictionary:
+		for k in t.keys():
+			n += int(t[k])
+	return n
+
+func can_add_talent(cid: String, tid: String) -> bool:
+	return not Db.talent(cid, tid).is_empty() and talent_spent(cid) < talent_points(cid) \
+		and talent_rank(cid, tid) < int(Db.talents_doc.get("max_rank", 2))
+
+func add_talent(cid: String, tid: String) -> bool:
+	if not can_add_talent(cid, tid):
+		return false
+	var t = data["talents"].get(cid, {})
+	if not (t is Dictionary):
+		t = {}
+	t[tid] = int(t.get(tid, 0)) + 1
+	data["talents"][cid] = t
+	save_game()
+	return true
+
+func reset_talents(cid: String) -> void:
+	data["talents"][cid] = {}
+	save_game()
+
+## Suma de atributos por talentos (0..100), con los límites de equilibrio: +cap por atributo y máximo 99.
+func talent_bonus(cid: String) -> Dictionary:
+	var out := {}
+	var cap := int(Db.talents_doc.get("cap_per_attr", 4))
+	for t in Db.talents_for(cid):
+		var r := mini(talent_rank(cid, t["id"]), int(Db.talents_doc.get("max_rank", 2)))
+		for k in t["per_rank"].keys():
+			out[k] = int(out.get(k, 0)) + int(t["per_rank"][k]) * r
+	for k in out.keys():
+		var base := int(Db.chars[cid]["attr"].get(k, 50))
+		out[k] = clampi(int(out[k]), 0, mini(cap, 99 - base))
+	return out
+
+# ------------------------------------------------------------------ recompensas sin duplicados (v0.4)
+
+## Nivel de cuenta: +5 % de monedas por nivel por encima del 1, como mucho +25 %.
+func coin_bonus() -> float:
+	return minf(0.25, 0.05 * float(int(data["profile"]["level"]) - 1))
+
+func was_granted(key: String) -> bool:
+	return key in data["granted"]
+
+## Entrega una recompensa una sola vez por clave (desafío, ejercicio o partido concreto). Si la clave ya
+## está registrada no entrega nada. rewards: {coins, xp, char: cid, char_xp, items: [...]}
+func grant(key: String, rewards: Dictionary) -> Dictionary:
+	if was_granted(key):
+		return {"granted": false}
+	data["granted"].append(key)
+	# los partidos sueltos solo se recuerdan un rato (los desafíos y ejercicios, siempre)
+	var matches := 0
+	for k in data["granted"]:
+		if str(k).begins_with("match:"):
+			matches += 1
+	if matches > 40:
+		for i in data["granted"].size():
+			if str(data["granted"][i]).begins_with("match:"):
+				data["granted"].remove_at(i)
+				break
+	var out := {"granted": true, "coins": int(rewards.get("coins", 0)), "items": []}
+	data["coins"] = int(data["coins"]) + out["coins"]
+	for it in rewards.get("items", []):
+		if Db.items.has(it) and not owns(it):
+			data["owned"].append(it)
+			out["items"].append(it)
+	if int(rewards.get("xp", 0)) > 0:
+		out["account"] = add_xp(int(rewards["xp"]))
+	if rewards.has("char") and int(rewards.get("char_xp", 0)) > 0:
+		out["char"] = add_char_xp(str(rewards["char"]), int(rewards["char_xp"]))
+	save_game()
+	return out

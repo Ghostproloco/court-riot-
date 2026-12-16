@@ -24,15 +24,17 @@ var timers := {}
 var called = null
 var called_t := -9.0
 var cut_t := {}
+var cut_read := {}         # corte humano en curso: {caller, h, until} (el pasador lo lee mientras corre)
+var look_ahead := 1.3      # a qué distancia ve el defensor un cuerpo en su camino (pantallas) y lo rodea
 
 func _init(g, t: int, difficulty: String) -> void:
 	game = g
 	team = t
 	match difficulty:
 		"easy":
-			react = 0.45; timing_sd = 0.1; steal_rate = 0.15; help = false; block_rate = 0.35; fake_bite = 0.45
+			react = 0.45; timing_sd = 0.1; steal_rate = 0.15; help = false; block_rate = 0.35; fake_bite = 0.45; look_ahead = 0.9
 		"hard":
-			react = 0.17; timing_sd = 0.045; steal_rate = 0.5; help = true; block_rate = 0.7; fake_bite = 0.18
+			react = 0.17; timing_sd = 0.045; steal_rate = 0.5; help = true; block_rate = 0.7; fake_bite = 0.18; look_ahead = 1.7
 
 func mine() -> Array:
 	return game.teams[team]
@@ -56,6 +58,11 @@ func consider_call(h, caller, cut := false) -> bool:
 	var open: float = game.openness(caller)
 	var risk: float = game.pass_lane_risk(h, caller)
 	var need: float = 0.85 if cut else 1.0
+	if cut and (risk >= 0.25 or open < need):
+		# un corte es una carrera: el pasador lo sigue leyendo 0,8 s y pasa si se abre la línea
+		cut_read = {"caller": caller, "h": h, "until": game.sim_time + 0.8}
+		game.call_reply(caller, "CORTANDO…", true)
+		return false
 	if risk >= 0.25:
 		game.call_reply(caller, "LÍNEA CERRADA", false)
 		return false
@@ -66,6 +73,23 @@ func consider_call(h, caller, cut := false) -> bool:
 	timers[h] = 0.05 + react * 0.4     # reacciona rápido, pero no al instante
 	game.call_reply(caller, "¡AHÍ VA!", true)
 	return true
+
+func _read_cut(b: Ball) -> void:
+	var c = cut_read["caller"]
+	var hh = cut_read["h"]
+	if b.holder != hh or hh.human or (hh.busy() and hh.state != Player.CATCH):
+		cut_read = {}
+		return
+	var open: float = game.openness(c)
+	var risk: float = game.pass_lane_risk(hh, c)
+	if risk < 0.25 and open >= 0.85:
+		cut_read = {}
+		plan[hh] = {"kind": "pass", "to": c}
+		timers[hh] = 0.05 + react * 0.3
+		game.call_reply(c, "¡AHÍ VA!", true)
+	elif game.sim_time > float(cut_read["until"]):
+		cut_read = {}
+		game.call_reply(c, "LÍNEA CERRADA" if risk >= 0.25 else "TE CUBREN", false)
 
 func on_possession(team_with_ball: int) -> void:
 	if team_with_ball == team:
@@ -122,12 +146,26 @@ func pick_mark_for(d, off: Array):
 func think(dt: float) -> void:
 	var b: Ball = game.ball
 	var we_have : bool = b.state == Ball.S.HELD and b.holder != null and b.holder.team == team
+	if not cut_read.is_empty():
+		_read_cut(b)
 	var passing_to_us := b.state == Ball.S.PASS and b.last_touch_team == team
 	var they_have : bool = b.state == Ball.S.HELD and b.holder != null and b.holder.team != team
 	for p in mine():
 		if p.human:
 			continue
 		timers[p] = timers.get(p, 0.0) - dt
+		if p.frozen:
+			# ejercicios: quieto, mirando al balón (reacciona cuando el ejercicio lo suelta)
+			p.intent.face = Vector2(b.position.x - p.position.x, b.position.z - p.position.z)
+			continue
+		if p.role != "" and not p.has_ball:
+			# ejercicios: sin balón se queda en su sitio mirando al balón
+			if b.is_free() and p.role == "hold":
+				_loose(p, b)
+				continue
+			_go(p, p.home, 0.6, 99.0)
+			p.intent.face = Vector2(b.position.x - p.position.x, b.position.z - p.position.z)
+			continue
 		if b.is_free():
 			_loose(p, b)
 		elif we_have or passing_to_us:
@@ -146,8 +184,38 @@ func _go(p, target: Vector3, slow_radius := 1.0, sprint_far := 4.0) -> void:
 		p.intent.move = Vector2.ZERO
 		return
 	var k := clampf(l / slow_radius, 0.0, 1.0)
-	p.intent.move = Vector2(d.x, d.z).normalized() * k
+	var dir := Vector2(d.x, d.z).normalized()
+	if p.defending:
+		dir = _avoid(p, dir, l)
+	p.intent.move = dir * k
 	p.intent.sprint = l > sprint_far and p.energy > 0.3
+
+## Rodear cuerpos (sobre todo pantallas): si un jugador quieto o lento está en la línea hacia el destino,
+## a menos de `look_ahead`, el defensor se abre por el lado más corto. Lo hace con el mismo joystick
+## que un humano: no atraviesa a nadie ni se desplaza solo.
+func _avoid(p, dir: Vector2, dist: float) -> Vector2:
+	var me := Vector2(p.position.x, p.position.z)
+	var best_along := 1e9
+	var steer := Vector2.ZERO
+	for q in game.players:
+		if q == p or q == p.mark:
+			continue
+		var rel := Vector2(q.position.x, q.position.z) - me
+		var along := rel.dot(dir)
+		if along <= 0.0 or along > minf(look_ahead, dist + 0.4):
+			continue
+		var lateral := dir.x * rel.y - dir.y * rel.x   # >0: el obstáculo queda a la izquierda del camino
+		var clear := Player.RADIUS * 2.0 + 0.12
+		if absf(lateral) >= clear or along >= best_along:
+			continue
+		best_along = along
+		var perp := Vector2(-dir.y, dir.x)   # izquierda del camino
+		var side := -1.0 if lateral > 0.0 else 1.0
+		if absf(lateral) < 0.05:
+			side = 1.0 if perp.dot(-me) >= 0.0 else -1.0   # de frente: hacia el centro de la pista
+		var w := (clear - absf(lateral)) / clear * 1.6
+		steer = (dir + perp * side * w).normalized()
+	return steer if best_along < 1e8 else dir
 
 # ------------------------------------------------------------------ ataque
 
@@ -163,6 +231,41 @@ func _handler(p) -> void:
 	if p.busy():
 		return
 	var pl: Dictionary = plan.get(p, {})
+	if p.role == "stay":
+		p.intent.face = Vector2(-p.position.x, -p.position.z)
+		return
+	if p.role == "shoot":
+		# ejercicio de rebote: tira tras un instante
+		if pl.get("kind", "") == "":
+			plan[p] = {"kind": "role_wait"}
+			timers[p] = 0.9
+		elif pl["kind"] == "role_wait" and timers.get(p, 0.0) <= 0.0:
+			p.intent.shoot_down = true
+			p.intent.shoot_held = true
+			plan[p] = {"kind": "hold", "bias": 0.0}
+		p.intent.face = Vector2(-p.position.x, -p.position.z)
+		return
+	if p.role == "hold":
+		# ejercicios: guarda el balón; usa la pantalla si se la ponen; pasa si se lo piden
+		if pl.get("kind", "") == "pass" and timers.get(p, 0.0) <= 0.0 and pl.get("to") != null:
+			game.request_pass(p, pl["to"])
+			plan[p] = {"kind": "hold"}
+			return
+		if pl.get("kind", "") != "use_screen":
+			var su := _screen_to_use(p)
+			if not su.is_empty():
+				plan[p] = su
+				pl = su
+		if pl.get("kind", "") == "use_screen":
+			if game.sim_time - float(pl["t0"]) > 1.4:
+				plan[p] = {"kind": "hold"}
+			else:
+				_go(p, pl["to"], 0.3, 99.0)
+				p.intent.sprint = true
+				return
+		if game.controlled != null:
+			p.intent.face = Vector2(game.controlled.position.x - p.position.x, game.controlled.position.z - p.position.z)
+		return
 	if game.lab:
 		# laboratorio: guarda el balón quieto, de cara a ti, hasta que se lo pidas
 		if pl.get("kind", "") == "pass" and timers.get(p, 0.0) <= 0.0 and pl.get("to") != null:
@@ -175,11 +278,24 @@ func _handler(p) -> void:
 		game.request_pass(p, pl["to"])
 		plan[p] = {"kind": "hold"}
 		return
+	# usar la pantalla de un compañero: pasar pegado a él, por el lado contrario a mi defensor
+	if pl.get("kind", "") != "use_screen":
+		var su := _screen_to_use(p)
+		if not su.is_empty():
+			pl = su
+			plan[p] = pl
+			timers[p] = 1.0
+	elif game.sim_time - float(pl["t0"]) > 0.9 or p.position.distance_to(pl["to"]) < 0.4:
+		timers[p] = 0.0   # ya ha salido de la pantalla: decide al momento (tiro o penetración con ventaja)
+		plan[p] = {}
+		pl = {}
 	if timers.get(p, 0.0) <= 0.0:
 		timers[p] = react + game.rng.range_f(0.0, react)
 		pl = _decide(p)
 		plan[p] = pl
 	match pl.get("kind", "hold"):
+		"use_screen":
+			_go(p, pl["to"], 0.3, 99.0)
 		"clear":
 			var out : Vector3 = p.position
 			out.y = 0
@@ -215,6 +331,16 @@ func _handler(p) -> void:
 		_:
 			p.intent.move = Vector2.ZERO
 			p.intent.face = Vector2(-p.position.x, -p.position.z)
+
+## ¿Hay un compañero poniéndome una pantalla junto a mi defensor? Devuelve el plan para pasar pegado a él.
+func _screen_to_use(p) -> Dictionary:
+	var hd = _defender_of(p)
+	for m in mine():
+		if m != p and m.state == Player.SCREEN and m.t < 0.8 and m.dist_to(p) < 2.8 and hd != null and hd.dist_to(m) < 1.4:
+			var away: Vector3 = m.position - hd.position
+			away.y = 0
+			return {"kind": "use_screen", "to": m.position + away.normalized() * 0.85, "t0": game.sim_time}
+	return {}
 
 func _decide(p) -> Dictionary:
 	var rules = game.rules
@@ -399,7 +525,7 @@ func _defend(p, b: Ball) -> void:
 		var gap := 1.05 if p.intent.sprint else 1.25
 		target = man.position + dir * gap
 		# robo
-		if p.dist_to(man) < 1.35 and p.steal_cd <= 0.0 and game.rng.f() < steal_rate / 60.0 * (0.5 + p.a("steal")):
+		if p.dist_to(man) < 1.35 and p.steal_cd <= 0.0 and man.role == "" and game.rng.f() < steal_rate / 60.0 * (0.5 + p.a("steal")):
 			p.intent.action_down = true
 		# disputar el tiro / bandeja / mate
 		if man.state in [Player.SHOOT, Player.LAYUP, Player.DUNK] and p.dist_to(man) < 2.1:

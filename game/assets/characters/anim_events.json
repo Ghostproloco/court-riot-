@@ -247,8 +247,19 @@
   "info": {
    "bones": 30,
    "height": 2.01,
+   "parts": {
+    "acc_alt": 632,
+    "acc_base": 280,
+    "body": 13358,
+    "bottom_alt": 4660,
+    "bottom_base": 4060,
+    "shoes_alt": 5000,
+    "shoes_base": 5000,
+    "top_alt": 5564,
+    "top_base": 3700
+   },
    "tris": 26398,
-   "verts": 13973
+   "verts": 6812
   }
  },
  "ghost": {
@@ -499,8 +510,19 @@
   "info": {
    "bones": 30,
    "height": 1.96,
+   "parts": {
+    "acc_alt": 504,
+    "acc_base": 476,
+    "body": 13398,
+    "bottom_alt": 4660,
+    "bottom_base": 4060,
+    "shoes_alt": 5000,
+    "shoes_base": 5000,
+    "top_alt": 5220,
+    "top_base": 3012
+   },
    "tris": 25946,
-   "verts": 13374
+   "verts": 6827
   }
  },
  "kai": {
@@ -751,8 +773,19 @@
   "info": {
    "bones": 30,
    "height": 1.84,
-   "tris": 27648,
-   "verts": 14884
+   "parts": {
+    "acc_alt": 268,
+    "acc_base": 56,
+    "body": 14329,
+    "bottom_alt": 4660,
+    "bottom_base": 4060,
+    "shoes_alt": 5000,
+    "shoes_base": 5000,
+    "top_alt": 5784,
+    "top_base": 4140
+   },
+   "tris": 27585,
+   "verts": 7383
   }
  },
  "nova": {
@@ -1003,8 +1036,19 @@
   "info": {
    "bones": 30,
    "height": 1.8,
+   "parts": {
+    "acc_alt": 336,
+    "acc_base": 156,
+    "body": 14382,
+    "bottom_alt": 4660,
+    "bottom_base": 4060,
+    "shoes_alt": 5000,
+    "shoes_base": 5000,
+    "top_alt": 5224,
+    "top_base": 3020
+   },
    "tris": 26618,
-   "verts": 13756
+   "verts": 7341
   }
  },
  "rocco": {
@@ -1255,8 +1299,19 @@
   "info": {
    "bones": 30,
    "height": 2.06,
+   "parts": {
+    "acc_alt": 952,
+    "acc_base": 224,
+    "body": 13726,
+    "bottom_alt": 4660,
+    "bottom_base": 4060,
+    "shoes_alt": 5000,
+    "shoes_base": 5000,
+    "top_alt": 5320,
+    "top_base": 3212
+   },
    "tris": 26222,
-   "verts": 13646
+   "verts": 7031
   }
  }
 }

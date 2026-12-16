@@ -18,6 +18,8 @@ CHARACTERS = {
         jersey_number="3", socks=WARM_WHITE,
         shoes=dict(upper="#f2ede4", sole="#ffffff", accent=CYAN, collar="#26292f", style="low"),
         extra=["wristband_R"],
+        alt=dict(shoes=dict(upper="#26292f", sole="#f2ede4", accent=ORANGE, collar="#3a3d44", style="mid"),
+                 socks="#26292f", sock_h=0.13, extra=["headband", "wristband_L", "wristband_R"]),
     ),
     "rocco": dict(
         name="ROCCO", role="Pívot",
@@ -29,6 +31,8 @@ CHARACTERS = {
         jersey_number="44", socks="#26292f",
         shoes=dict(upper="#26292f", sole="#f2ede4", accent=ORANGE, collar="#26292f", style="high"),
         extra=["knee_sleeve_L"],
+        alt=dict(shoes=dict(upper="#f2ede4", sole="#26292f", accent=CYAN, collar="#c9c3b8", style="mid"),
+                 socks=WARM_WHITE, sock_h=0.12, extra=["sleeve_L", "sleeve_R"]),
     ),
     "nova": dict(
         name="NOVA", role="Escolta",
@@ -40,6 +44,8 @@ CHARACTERS = {
         jersey_number="11", socks=WARM_WHITE,
         shoes=dict(upper=CYAN, sole="#ffffff", accent=WARM_WHITE, collar="#14a9b8", style="mid"),
         extra=["headband", "earrings"],
+        alt=dict(shoes=dict(upper="#f2ede4", sole=CYAN, accent=ORANGE, collar="#f2ede4", style="low"),
+                 socks=CYAN, sock_h=0.08, extra=["wristband_L", "wristband_R", "knee_sleeve_R"]),
     ),
     "ghost": dict(
         name="GHOST", role="Alero",
@@ -51,6 +57,8 @@ CHARACTERS = {
         jersey_number="7", socks="#26292f",
         shoes=dict(upper="#16181d", sole="#f2ede4", accent=CYAN, collar="#16181d", style="mid"),
         extra=["sleeve_R"],
+        alt=dict(shoes=dict(upper="#f2ede4", sole="#16181d", accent=ORANGE, collar="#f2ede4", style="high"),
+                 socks=WARM_WHITE, sock_h=0.12, extra=["knee_sleeve_L", "knee_sleeve_R", "wristband_L"]),
     ),
     "brick": dict(
         name="BRICK", role="Ala-pívot",
@@ -62,5 +70,7 @@ CHARACTERS = {
         jersey_number="21", socks=WARM_WHITE,
         shoes=dict(upper="#f2ede4", sole="#26292f", accent=ORANGE, collar="#26292f", style="high"),
         extra=["knee_sleeve_L", "wristband_R"],
+        alt=dict(shoes=dict(upper="#16181d", sole="#f2ede4", accent=CYAN, collar="#16181d", style="mid"),
+                 socks="#26292f", sock_h=0.11, extra=["headband", "sleeve_L"]),
     ),
 }

@@ -1,0 +1,134 @@
+{
+ "_nota": "Talentos por posición (v0.4). Un punto de talento en los niveles de personaje 2, 4, 6 y 8 (máximo 4). Cada talento tiene 2 rangos; cada rango suma los atributos indicados. Límites: +4 por atributo y nunca por encima de 99. Solo afectan a tu personaje (la IA no tiene talentos). Se pueden reiniciar gratis.",
+ "points_at_levels": [
+  2,
+  4,
+  6,
+  8
+ ],
+ "max_rank": 2,
+ "cap_per_attr": 4,
+ "by_position": {
+  "PG": [
+   {
+    "id": "pg_manos",
+    "name": "Manos rápidas",
+    "per_rank": {
+     "handling": 1,
+     "steal": 1
+    }
+   },
+   {
+    "id": "pg_vision",
+    "name": "Visión de juego",
+    "per_rank": {
+     "passing": 2
+    }
+   },
+   {
+    "id": "pg_tirador",
+    "name": "Tirador de base",
+    "per_rank": {
+     "three": 2
+    }
+   }
+  ],
+  "SG": [
+   {
+    "id": "sg_munyeca",
+    "name": "Muñeca fina",
+    "per_rank": {
+     "three": 2
+    }
+   },
+   {
+    "id": "sg_pies",
+    "name": "Pies rápidos",
+    "per_rank": {
+     "speed": 1,
+     "accel": 1
+    }
+   },
+   {
+    "id": "sg_media",
+    "name": "Media distancia",
+    "per_rank": {
+     "mid": 2
+    }
+   }
+  ],
+  "SF": [
+   {
+    "id": "sf_final",
+    "name": "Finalizador",
+    "per_rank": {
+     "finish": 2
+    }
+   },
+   {
+    "id": "sf_brazos",
+    "name": "Brazos largos",
+    "per_rank": {
+     "steal": 1,
+     "block": 1
+    }
+   },
+   {
+    "id": "sf_motor",
+    "name": "Motor",
+    "per_rank": {
+     "speed": 1,
+     "stamina": 1
+    }
+   }
+  ],
+  "PF": [
+   {
+    "id": "pf_cristal",
+    "name": "Dueño del cristal",
+    "per_rank": {
+     "rebound": 2
+    }
+   },
+   {
+    "id": "pf_muelle",
+    "name": "Muelles",
+    "per_rank": {
+     "dunk": 1,
+     "jump": 1
+    }
+   },
+   {
+    "id": "pf_media",
+    "name": "Tiro del ala-pívot",
+    "per_rank": {
+     "mid": 2
+    }
+   }
+  ],
+  "C": [
+   {
+    "id": "c_ancla",
+    "name": "Ancla",
+    "per_rank": {
+     "block": 2
+    }
+   },
+   {
+    "id": "c_cristal",
+    "name": "Rebote",
+    "per_rank": {
+     "rebound": 2
+    }
+   },
+   {
+    "id": "c_manos",
+    "name": "Manos suaves",
+    "per_rank": {
+     "finish": 1,
+     "handling": 1
+    }
+   }
+  ]
+ }
+}

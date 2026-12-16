@@ -10,7 +10,12 @@ var out := "/tmp"
 var tag := "x"
 var quick := false     # --rapido: solo filas y primeros planos (para ajustar la luz)
 var lod := -1.0        # --lod=N: fuerza el umbral de detalle de malla (comparar a la misma distancia)
+var only_frame := false   # --solo-encuadre: sin capturas fijas, solo la medición del partido
+var secs := 40.0          # --segundos=N
+var seed := 5             # --semilla=N
 var app
+var ball_out := {}
+var ball_out_ex := []
 
 func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
@@ -22,10 +27,16 @@ func _ready() -> void:
 			quick = true
 		elif a.begins_with("--lod="):
 			lod = float(a.substr(6))
+		elif a == "--solo-encuadre":
+			only_frame = true
+		elif a.begins_with("--segundos="):
+			secs = float(a.substr(11))
+		elif a.begins_with("--semilla="):
+			seed = int(a.substr(10))
 	app = load("res://scripts/app/app.gd").new()
 	add_child(app)
 	await _frames(30)
-	app.start_match({"mode": "match", "seed": 5, "human": "ghost", "lineup_seed": 1, "format": 3})
+	app.start_match({"mode": "match", "seed": seed, "human": "ghost", "lineup_seed": 1, "format": 3})
 	await _frames(30)
 	var m = app.current
 	if lod > 0.0:
@@ -36,6 +47,9 @@ func _ready() -> void:
 		names.append("%s(%d)" % [p.cid, p.team])
 	print("jugadores: ", names)
 	m.paused = true
+	if only_frame:
+		await _measure(m)
+		return
 	# zonas: izquierda, derecha, bajo el aro, arriba
 	var spots := {"izquierda": Vector3(-5.2, 0, 4.0), "derecha": Vector3(5.2, 0, 4.0), "aro": Vector3(0.6, 0, 1.6), "arriba": Vector3(0, 0, 8.8)}
 	for k in spots:
@@ -115,7 +129,11 @@ func _ready() -> void:
 	if quick:
 		get_tree().quit()
 		return
-	# partido real: medir el encuadre
+	await _measure(m)
+
+## Partido real: mide el encuadre fotograma a fotograma. Cada fotograma con el balón fuera se clasifica:
+## juego activo (fase live) o transición (canasta, saque, balón muerto), estado del balón y por dónde sale.
+func _measure(m) -> void:
 	m.controlled.human = false
 	m.paused = false
 	var cam: Camera3D = m.cam
@@ -129,8 +147,9 @@ func _ready() -> void:
 	var shot_i := 0
 	var t0: float = m.sim_time
 	var next_shot := 8.0
-	while m.sim_time - t0 < 40.0:
-		await get_tree().process_frame
+	while m.sim_time - t0 < secs:
+		# se mide lo que se ha DIBUJADO (después de que la cámara se actualice en el fotograma), no antes
+		await RenderingServer.frame_post_draw
 		if m.phase == "over":
 			break
 		n += 1
@@ -139,6 +158,14 @@ func _ready() -> void:
 		for k in pts:
 			if not _inside(cam, pts[k], vp, 0.02):
 				miss[k] += 1
+				if k == "balon":
+					var sp2 := Vector2(-1, -1) if cam.is_position_behind(m.ball.position) else cam.unproject_position(m.ball.position) / vp
+					var side := "arriba" if sp2.y < 0.02 else ("abajo" if sp2.y > 0.98 else ("izquierda" if sp2.x < 0.02 else "derecha"))
+					var bst: String = Ball.S.keys()[m.ball.state]
+					var key := "%s|%s|%s" % ["JUEGO" if m.phase == "live" else "transición(" + m.phase + ")", bst, side]
+					ball_out[key] = ball_out.get(key, 0) + 1
+					if ball_out_ex.size() < 60:
+						ball_out_ex.append("%.2f %s h=%.1f pos=(%.1f,%.1f) pull=%.2f" % [m.sim_time, key, m.ball.position.y, m.ball.position.x, m.ball.position.z, cam.get("pull")])
 		# mi jugador tapado por los controles táctiles (joystick abajo a la izquierda, botones abajo a la derecha)
 		if not cam.is_position_behind(me):
 			var sp := cam.unproject_position(me) / vp
@@ -155,9 +182,13 @@ func _ready() -> void:
 			next_shot += 8.0
 			shot_i += 1
 			_snap("%s_juego_%d" % [tag, shot_i])
+	print("BALÓN FUERA por tipo: ", ball_out)
+	for e in ball_out_ex:
+		print("   ", e)
 	print("ENCUADRE %s: %d fotogramas; fuera de imagen -> yo %d, balón %d, aro %d; yo bajo los controles %d; distancia relativa %.2f..%.2f, cambio máximo %.2f por segundo" % [
 		tag, n, miss["yo"], miss["balon"], miss["aro"], miss["tapado"], pull_min, pull_max, max_jump])
 	get_tree().quit()
+
 
 func _place(m, c: Vector3) -> void:
 	var offs := [Vector3(0, 0, 0), Vector3(1.6, 0, -1.2), Vector3(-1.4, 0, 1.6), Vector3(0.2, 0, -0.9), Vector3(1.3, 0, -2.0), Vector3(-1.0, 0, 0.6)]

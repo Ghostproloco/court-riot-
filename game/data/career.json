@@ -1,0 +1,217 @@
+{
+ "_nota": "Carrera, capítulo 1 (v0.4). Historia y personajes propios. Cada desafío: introducción, objetivos medibles (contadores del partido), condición de derrota, reintento y recompensa entregada una sola vez (clave career:<id>). item_slot: prenda alternativa de esa ranura del personaje con el que lo superas.",
+ "chapter": {
+  "id": "c1",
+  "title": "CAPÍTULO 1 · LA CANCHA DEL BLOCK 7",
+  "intro": "Llegas al Block 7, la cancha de asfalto bajo las vías. Aquí nadie te conoce. MAMÁ RUTH, que lleva veinte años organizando los partidos de los sábados, te pone cinco pruebas antes de dejarte jugar el torneo del barrio."
+ },
+ "challenges": [
+  {
+   "id": "c1_1",
+   "title": "PASE Y DESMARQUE",
+   "who": "MAMÁ RUTH",
+   "intro": "«Aquí el balón no se queda pegado a una mano. Muévete sin balón, pídelo cuando estés libre y haz que tus compañeros anoten.»",
+   "tip": "Sin balón: PEDIR cuando nadie te cubre o CORTE hacia el aro. Con balón: PASAR al compañero que esté solo.",
+   "setup": {
+    "format": 2,
+    "human": "selected",
+    "mates": [
+     "C"
+    ],
+    "rivals": [
+     "PG",
+     "SF"
+    ],
+    "difficulty": "easy",
+    "time": 150
+   },
+   "end": "objectives",
+   "objectives": [
+    {
+     "stat": "recv_call",
+     "goal": 3,
+     "text": "Recibe 3 pases después de PEDIR o CORTAR"
+    },
+    {
+     "stat": "ast",
+     "goal": 2,
+     "text": "Da 2 asistencias (pase y canasta en menos de 5 s)"
+    }
+   ],
+   "fails": [
+    {
+     "stat": "lost",
+     "limit": 3,
+     "text": "Pierdes 3 balones (intercepción o robo)"
+    }
+   ],
+   "reward": {
+    "coins": 120,
+    "xp": 200,
+    "char_xp": 120,
+    "item_slot": "acc"
+   }
+  },
+  {
+   "id": "c1_2",
+   "title": "TIRO Y SELECCIÓN",
+   "who": "TEO «EL RELOJ»",
+   "intro": "«Cualquiera tira. Elegir cuándo es otra cosa. Contra mí solo cuentan los tiros limpios: sepárate antes de lanzar.»",
+   "tip": "Un tiro con el defensor encima (presión alta) casi nunca entra. Usa regate, finta o paso atrás para separarte.",
+   "setup": {
+    "format": 1,
+    "human": "selected",
+    "mates": [],
+    "rivals": [
+     "SG"
+    ],
+    "difficulty": "normal",
+    "time": 120
+   },
+   "end": "objectives",
+   "objectives": [
+    {
+     "stat": "makes",
+     "goal": 4,
+     "text": "Anota 4 canastas"
+    },
+    {
+     "stat": "clean_makes",
+     "goal": 2,
+     "text": "Al menos 2 de ellas con presión baja (menos de 0,4)"
+    }
+   ],
+   "fails": [
+    {
+     "stat": "forced",
+     "limit": 4,
+     "text": "Haces 4 tiros forzados (presión de 0,7 o más)"
+    }
+   ],
+   "reward": {
+    "coins": 150,
+    "xp": 220,
+    "char_xp": 140,
+    "item_slot": "shoes"
+   }
+  },
+  {
+   "id": "c1_3",
+   "title": "DEFENSA",
+   "who": "LOS GEMELOS ORTA",
+   "intro": "«En el Block 7 se gana defendiendo. Aguanta dos minutos sin que te hagan más de 8 puntos y recupera balones.»",
+   "tip": "Mantén DEFENSA para colocarte entre tu marca y el aro. ROBAR cuando bota hacia ti; TAPÓN cuando tira cerca.",
+   "setup": {
+    "format": 2,
+    "human": "selected",
+    "mates": [
+     "C"
+    ],
+    "rivals": [
+     "PG",
+     "SG"
+    ],
+    "difficulty": "normal",
+    "time": 120,
+    "first": 1
+   },
+   "end": "survive",
+   "objectives": [
+    {
+     "stat": "stops",
+     "goal": 3,
+     "text": "Recupera 3 balones (robo, tapón o rebote defensivo de tu equipo)"
+    }
+   ],
+   "fails": [
+    {
+     "stat": "opp_pts",
+     "limit": 9,
+     "text": "El rival llega a 9 puntos"
+    }
+   ],
+   "reward": {
+    "coins": 150,
+    "xp": 220,
+    "char_xp": 140,
+    "item_slot": "bottom"
+   }
+  },
+  {
+   "id": "c1_4",
+   "title": "REBOTE Y JUEGO INTERIOR",
+   "who": "BRICK",
+   "intro": "«¿Quieres la zona? Gánatela. Juegas con ROCCO: rebotea y anota de espaldas.»",
+   "tip": "Con ROCCO cerca de la zona: REGATE para ponerte de espaldas y TIRAR para el gancho. REBOTE cuando el balón baja del aro.",
+   "setup": {
+    "format": 2,
+    "human": "rocco",
+    "mates": [
+     "PG"
+    ],
+    "rivals": [
+     "PF",
+     "SF"
+    ],
+    "difficulty": "normal",
+    "time": 150
+   },
+   "end": "objectives",
+   "objectives": [
+    {
+     "stat": "reb",
+     "goal": 3,
+     "text": "Captura 3 rebotes"
+    },
+    {
+     "stat": "inside_makes",
+     "goal": 2,
+     "text": "Anota 2 canastas junto al aro (gancho, bandeja, mate o palmeo)"
+    }
+   ],
+   "fails": [],
+   "reward": {
+    "coins": 150,
+    "xp": 220,
+    "char_xp": 140,
+    "item_slot": "top"
+   }
+  },
+  {
+   "id": "c1_5",
+   "title": "PARTIDO FINAL 3 CONTRA 3",
+   "who": "BLOCK 7",
+   "intro": "«Has pasado las pruebas. Último examen: un partido de verdad contra los del barrio. A 11 puntos o 3 minutos.»",
+   "tip": "Todo lo aprendido: pide, pasa, elige el tiro y defiende.",
+   "setup": {
+    "format": 3,
+    "human": "selected",
+    "mates": "auto",
+    "rivals": [
+     "PG",
+     "SF",
+     "C"
+    ],
+    "difficulty": "normal",
+    "time": 180,
+    "target": 11
+   },
+   "end": "match",
+   "objectives": [
+    {
+     "stat": "win",
+     "goal": 1,
+     "text": "Gana el partido"
+    }
+   ],
+   "fails": [],
+   "reward": {
+    "coins": 250,
+    "xp": 400,
+    "char_xp": 200,
+    "item_slot": "top",
+    "items_all_alt": false
+   }
+  }
+ ]
+}

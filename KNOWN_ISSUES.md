@@ -34,11 +34,32 @@
 - Iluminación de jugadores corregida (v0.3): doble conversión de color y sombra de los edificios. Revisado en
   capturas con render por software; los colores pueden variar en una pantalla de móvil real.
 - El arco de colocación defensiva no existe todavía.
+- Pantalla (v0.4): ventaja medida en una jugada preparada (+0,69 m, 0,6 s de menos presión). En partidos IA
+  contra IA: 21 puntos y 38 % de acierto (antes de v0.4: 24 y 44 %). Falta ajustarlo jugando personas.
 - La IA del pívot juega de espaldas y lanza ganchos (45 y 39 en 12 partidos simulados; 26 ganchos dentro). El
   alero de la IA casi nunca usa el giro (3 en 12 partidos).
-- Equilibrio tras v0.3: ~24 puntos por partido y 44 % de acierto en simulaciones IA contra IA (antes ~27 y 49 %);
-  el pívot juega más de espaldas y menos bandejas.
+- Equilibrio tras v0.4: ~21 puntos por partido y 38 % de acierto en simulaciones IA contra IA (v0.3: ~24 y 44 %):
+  la pantalla ya no regala ventaja y los defensores la rodean.
 - Sin música (solo efectos y público).
+
+## Vestuario, carrera y entrenamiento (v0.4)
+- La ropa alternativa se revisó en 18 poses por personaje con Cycles y en el juego con render por software
+  (capturas en `docs/media/v0.4/`). **No se ha visto en un móvil.** La camiseta alternativa es algo
+  cuadrada y larga (va holgada por fuera del pantalón para que la cintura no asome).
+- Cada prenda es una malla aparte: un jugador pasa de 1 a 5 mallas visibles (cuerpo + 4 prendas). Medido en
+  `docs/PERFORMANCE.md`: 87 → 134 llamadas de dibujo, −13 % primitivas, +26 % de coste de los personajes con
+  render por software. Sin medir en un móvil.
+- La descarga web crece de 12,3 MB a 14,6 MB (`index.data.js`) por las prendas alternativas.
+- Los desafíos y ejercicios se probaron con entrada táctil simulada (acierto y fallo de cada uno) y la IA; el
+  **equilibrio de dificultad** (p. ej. si 3 recuperaciones en 2 minutos es justo en NORMAL) no se ha probado con
+  personas. El desafío 4 se juega siempre con ROCCO.
+- En los ejercicios la IA no roba (para no cortar la repetición). En el ejercicio de rebote tu compañero falla
+  a propósito.
+- El cambio de mano del base cuenta como acierto si avanzas 2 m hacia el aro en 1,6 s tras el regate (o superas
+  al defensor); el defensor de la IA es tan rápido como tú, así que «superarlo» de verdad depende de que pierda
+  el paso (probabilidad, como en el partido).
+- Economía local: monedas, prendas, talentos y recompensas se guardan en el dispositivo y se pueden manipular
+  editando el guardado.
 
 ## Controles (v0.3)
 - Verificado de extremo a extremo en **Chromium de escritorio con pantalla táctil emulada** (toques reales por

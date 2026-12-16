@@ -11,11 +11,11 @@ No usa jugadores reales, marcas deportivas ni material de otros juegos.
 - Sonido: sintetizado con Python (`tools/gen_sfx.py`).
 - Fuentes: Anton y Barlow Condensed (licencia OFL, ver `ASSET_MANIFEST.md`).
 
-## Estado (v0.3: controles verificados, animaciones propias, cámara, luz y rendimiento)
+## Estado (v0.4: vestuario, carrera, entrenamiento guiado y progresión)
 
 | | Estado |
 |---|---|
-| Menú (Jugar, Entrenamiento, Personajes, Habilidades, Perfil, Ajustes) | implementado; probado con capturas en Linux |
+| Menú (Jugar, Carrera, Entrenamiento, Personajes, Vestuario, Habilidades, Progresión, Perfil, Ajustes) | implementado; probado con capturas en Linux |
 | Partido 1v1, 2v2 y 3v3 contra la IA con reglas completas | implementado; probado con simulaciones automáticas |
 | Control de un solo personaje, pedir balón, pantalla, corte, finta | implementado; pruebas automáticas y prueba web de extremo a extremo con toques emulados (sin probar con un dedo real en un móvil) |
 | Cinco posiciones y 10 habilidades equipables | implementado; pruebas automáticas de efectos |
@@ -24,7 +24,11 @@ No usa jugadores reales, marcas deportivas ni material de otros juegos.
 | Teclado y mando | implementados; teclado sin probar a mano (solo hay pruebas automáticas) |
 | Exportación Android (APK) | **bloqueada**: no hay SDK de Android en este entorno (ver `KNOWN_ISSUES.md`) |
 | Exportación web | hecha; probada en Chromium de escritorio y con pantalla de móvil simulada (táctil). **Sin probar en Safari de iPhone** |
-| Vestuario, talentos, carrera, online | pendientes (ver `ROADMAP.md` y `DUNK_NATION_PARITY.md`) |
+| Vestuario modular (conjunto alternativo de los 5 personajes) | implementado; revisado en 18 poses en Blender y en capturas del partido; sin probar en un móvil |
+| Carrera, capítulo 1 (5 desafíos) | implementado; pruebas automáticas de victoria, derrota y recompensa única |
+| Entrenamiento guiado (finta, pase, pantalla, corte, rebote, posición) | implementado; cada ejercicio probado con un acierto y un fallo con entrada táctil simulada |
+| Progresión (cuenta, personaje con talentos, habilidad) | implementado; pruebas de límites y de recompensas sin duplicados |
+| Online, clubes, rankings | pendientes (ver `ROADMAP.md`); no hay nada simulado |
 
 ## Cómo ejecutarlo
 
@@ -32,7 +36,9 @@ No usa jugadores reales, marcas deportivas ni material de otros juegos.
 2. Abre `game/project.godot` en el editor y pulsa ▶ (o `godot --path game`).
 3. Opciones de línea de comandos: `godot --path game -- --quickmatch` (partido directo) o `-- --training`.
 4. Herramientas de revisión (no forman parte del juego): `res://tools/look.tscn` (capturas de cámara y luz y medida
-   del encuadre), `res://tools/bench.tscn` (rendimiento) y `node tools/web_controls_test.js` (controles en la web).
+   del encuadre), `res://tools/bench.tscn` (rendimiento), `res://tools/screen_lab.tscn` (efecto de la pantalla,
+   con `--visual` para verlo desde arriba), `res://tools/shots_v04.tscn` (capturas de vestuario, carrera y
+   ejercicios) y `node tools/web_controls_test.js` (controles en la web).
 
 ### Controles
 
@@ -62,7 +68,8 @@ Claude no sirve archivos `.pck`. El motor lo recibe con `engine.preloadFile()`.
 ## Pruebas
 
 ```
-godot --headless --path game res://tests/tests.tscn                # 117 comprobaciones: reglas, guardado, física, partidos, control, habilidades...
+godot --headless --path game res://tests/tests.tscn                # ~240 comprobaciones: reglas, guardado, física, partidos, control, habilidades, vestuario, carrera, ejercicios...
+godot --headless --path game res://tests/tests.tscn -- --solo-v04  # solo las de la v0.4
 godot --headless --path game res://tests/tests.tscn -- --sims=30   # más partidos
 godot --headless --path game res://tools/check.tscn                # comprueba que todos los scripts compilan
 ```
@@ -80,6 +87,7 @@ python blender/textures.py              # texturas de la cancha
 python blender/build_court.py           # cancha  -> game/assets/court/court_block7.glb + game/data/court.json
 python blender/build_character.py       # KAI, ROCCO, NOVA, GHOST y BRICK -> game/assets/characters/*.glb (+ ghost brick para solo esos)
 python blender/render_review.py kai     # imágenes de revisión en blender/review/
+python blender/render_review.py kai --ropa=alt   # ropa alternativa en 18 poses (también --ropa=base)
 python tools/gen_sfx.py                 # sonidos -> game/assets/sfx/
 ```
 

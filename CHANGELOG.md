@@ -1,5 +1,48 @@
 # Cambios
 
+## v0.4 · 2026-12-16 · Prioridad 5: revisión de pantalla y cámara, vestuario, carrera, entrenamiento y progresión
+- **Pantalla revisada.** La diferencia de 3,9 m de la v0.3 salía de una prueba en la que el defensor corría
+  recto contra el pantallista sin rodearlo y, además, quedaba frenado a ×0,35 de velocidad hasta 0,75 s. Ahora
+  la pantalla obstaculiza solo por posición y contacto: el defensor (IA) ve el cuerpo y lo rodea; si choca
+  pierde el paso 0,06–0,35 s según la velocidad del choque y la fuerza de ambos (acelera al 35 %, no se le frena
+  ni se le mueve); una pantalla en movimiento no desequilibra. En la misma jugada, medida y vista desde arriba
+  (`docs/media/v0.4/pantalla_revision.jpg`, `tools/screen_lab.tscn`): ventaja máxima +0,69 m (antes +1,86 m),
+  la presión sobre un tiro en ese momento baja de 0,62 a 0,17 durante 0,6 s.
+- La IA con balón **usa las pantallas** (pasa rozando al pantallista por el lado contrario a su defensor).
+- **Cámara.** El balón solo salía de imagen en una transición: el saque (check), con el balón en la mano y
+  bajo el borde inferior. En juego activo: 0 fotogramas fuera en 3 partidos de 90 s. Ahora, en el saque la
+  cámara hace un corte (foco y encuadre saltan a su sitio) y pesa más el balón: de 20 y 11 fotogramas fuera
+  a **0 en las tres semillas** (90 s cada una). La causa del último fotograma: al dar el balón en el saque su
+  posición no se actualizaba hasta el paso siguiente; ahora pasa a la mano en el mismo instante.
+- **Rendimiento del vestuario:** 87 → 134 llamadas de dibujo y −13 % primitivas en la escena de medida
+  (`docs/PERFORMANCE.md`). Sin medir en un móvil.
+- **Vestuario modular** (Blender → GLB): camiseta, pantalón, zapatillas y accesorios como mallas separadas
+  sobre el mismo esqueleto; un conjunto alternativo completo y propio para los 5 personajes (camiseta de manga
+  corta, pantalón largo, otras zapatillas y accesorios). Revisado en 18 poses exigentes por personaje (correr,
+  tiro, bandeja, mates, rebote, giro, gancho, tapón): corregido que la cintura del pantalón asomara por delante
+  de la camiseta. Página VESTUARIO: vista previa girando, comprar, equipar y guardar; se ve en el partido con los
+  colores de cada equipo. Solo estético: no toca atributos ni habilidades.
+- **Carrera · capítulo 1** «La cancha del Block 7», 5 desafíos (pase y desmarque, tiro y selección, defensa,
+  rebote y juego interior, final 3c3) con introducción, objetivos medidos en vivo, victoria, derrota con el
+  motivo, REINTENTAR / SIGUIENTE y recompensa entregada una sola vez (prendas alternativas y monedas).
+- **Entrenamiento guiado:** finta, pase, pantalla, corte, rebote y un ejercicio por posición (cambio de mano,
+  recibir y tirar, giro, mate, espaldas y gancho). Cada repetición dice qué hacer, detecta si sale bien y
+  explica el fallo con números. Se conserva el laboratorio de controles.
+- **Progresión:** nivel de cuenta (+5 % de monedas por nivel, máx. +25 %), nivel de personaje (puntos de
+  talento en los niveles 2, 4, 6 y 8) y nivel de habilidad, en una página con el efecto real de cada mejora.
+  Talentos: 3 por posición, 2 rangos, máximo +4 por atributo. Recompensas y compras idempotentes (no se
+  duplican al repetir, reiniciar o volver a abrir el resultado). Guardado v3 con migración desde v2.
+- **Corte:** el compañero lo lee durante la carrera (0,8 s) en vez de solo en el instante de arrancar; antes
+  un corte con el defensor en la línea de pase nunca recibía.
+- **Pase:** manda la dirección del joystick; un compañero muy solo ya no «roba» el pase al que apuntas.
+- **Símbolos de la interfaz:** las flechas, ✓ ✗ ○ 🔒 y los iconos de algunas habilidades salían como un
+  cuadrado con el código en la web (Anton y Barlow no los traen; el escritorio los tomaba de las fuentes del
+  sistema). Ahora van en dos fuentes de respaldo recortadas a esos 15 caracteres (DejaVu Sans Bold y
+  FreeSerif, 22 KB en total).
+- Pruebas: 252 comprobaciones (con `--sims=12`), entre ellas cada ejercicio con un acierto y un fallo jugados con la
+  entrada táctil simulada, victoria y derrota de los desafíos, recompensas únicas, compras, talentos con límites y
+  migración del guardado, y que todo carácter de los datos y la interfaz tenga glifo (fuente o respaldo).
+
 ## v0.3 · 2026-12-16 · Prioridad 4: controles, animaciones, cámara, luz y rendimiento
 - **Controles (causa del fallo PEDIR → TIRAR):** el toque se traducía con la situación del paso de física en que
   se procesaba, no con la del momento del toque; y la finta se medía con el tiempo de simulación, así que con

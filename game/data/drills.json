@@ -1,0 +1,74 @@
+{
+ "_nota": "Ejercicios guiados de entrenamiento (v0.4). La lógica de cada uno está en scripts/match/drill.gd: coloca a los jugadores, dice qué hacer, detecta la ejecución y explica el fallo. Recompensa única por ejercicio (clave drill:<id>).",
+ "reward": {
+  "coins": 40,
+  "xp": 60,
+  "char_xp": 40
+ },
+ "list": [
+  {
+   "id": "finta",
+   "title": "FINTA",
+   "goal": 3,
+   "what": "Toca TIRAR muy breve (menos de 0,17 s) para fintar y, justo después, tira o penetra.",
+   "detail": "La finta engaña al defensor: si salta, pasas o tiras con ventaja."
+  },
+  {
+   "id": "pase",
+   "title": "PASE AL LIBRE",
+   "goal": 3,
+   "what": "Pasa al compañero que NO tiene defensor (aro cian). Mueve el joystick hacia él al pulsar PASAR.",
+   "detail": "El pase elige al compañero en la dirección del joystick."
+  },
+  {
+   "id": "pantalla",
+   "title": "PANTALLA",
+   "goal": 2,
+   "what": "Ponte pegado al costado del defensor de tu compañero con balón y pulsa PANTALLA. Quédate quieto.",
+   "detail": "Tu compañero pasará rozándote; el defensor choca contigo o tiene que rodearte."
+  },
+  {
+   "id": "corte",
+   "title": "CORTE",
+   "goal": 2,
+   "what": "Pulsa CORTE y corre hacia el aro. Tu compañero te pasará si la línea está libre.",
+   "detail": "Corta cuando tu defensor mire al balón o se quede atrás."
+  },
+  {
+   "id": "rebote",
+   "title": "REBOTE",
+   "goal": 3,
+   "what": "Tu compañero va a fallar. Colócate entre el rival y el aro y pulsa REBOTE cuando el balón baje.",
+   "detail": "Saltar mientras el balón aún sube es demasiado pronto."
+  },
+  {
+   "id": "posicion",
+   "title": "MOVIMIENTO DE TU POSICIÓN",
+   "goal": 2,
+   "what": "",
+   "detail": "Cambia según tu personaje: base, escolta, alero, ala-pívot o pívot."
+  }
+ ],
+ "posicion": {
+  "PG": {
+   "title": "CAMBIO DE MANO",
+   "what": "Bota hacia tu defensor y pulsa REGATE a menos de 1,6 m de él; luego supéralo hacia el aro."
+  },
+  "SG": {
+   "title": "RECIBIR Y TIRAR",
+   "what": "Pulsa PEDIR; en cuanto recibas, pulsa TIRAR (en menos de 1 s)."
+  },
+  "SF": {
+   "title": "GIRO",
+   "what": "Corre hacia el aro con el defensor delante y pulsa GIRO (REGATE) a más de 2,2 m/s."
+  },
+  "PF": {
+   "title": "MATE",
+   "what": "Corre hacia el aro y pulsa TIRAR cuando el botón diga MATE."
+  },
+  "C": {
+   "title": "ESPALDAS Y GANCHO",
+   "what": "Cerca de la zona pulsa ESPALDAS (REGATE) y después GANCHO (TIRAR)."
+  }
+ }
+}

@@ -301,10 +301,13 @@ def _seg_dist(p, a, b):
     return (p - (a + ab * t)).length
 
 
-def skin_by_parts(mesh_ob, arm_ob, part_bones, power=6.0, maxinf=3):
+def skin_by_parts(mesh_ob, arm_ob, part_bones, power=6.0, maxinf=3, pin=None):
     """Pesos deterministas: cada vértice se reparte entre los huesos permitidos para su parte,
     según la distancia a cada segmento de hueso (1/d^power), máximo `maxinf` influencias.
-    Evita los fallos del 'bone heat' con mallas que se intersectan."""
+    Evita los fallos del 'bone heat' con mallas que se intersectan.
+    pin = {parte: (z_lleno, z_libre, hueso)}: por debajo de z_lleno el vértice va entero a `hueso` y
+    hasta z_libre se mezcla (p. ej. el bajo de una camiseta sujeto a la cadera)."""
+    pin = pin or {}
     me = mesh_ob.data
     parts = [0] * len(me.vertices)
     me.attributes["part"].data.foreach_get("value", parts)
@@ -326,6 +329,16 @@ def skin_by_parts(mesh_ob, arm_ob, part_bones, power=6.0, maxinf=3):
             ws = ws[:maxinf]
             tot = sum(w for _, w in ws)
             ws = [(n, w / tot) for n, w in ws if w / tot > 0.01]
+        if part in pin:
+            z0, z1, pb = pin[part]
+            t = min(1.0, max(0.0, (v.co.z - z0) / max(z1 - z0, 1e-4)))
+            acc = {}
+            for n, w in ws:
+                acc[n] = acc.get(n, 0.0) + w * t
+            acc[pb] = acc.get(pb, 0.0) + (1.0 - t)
+            ws = sorted(((n, w) for n, w in acc.items() if w > 0.01), key=lambda x: -x[1])[:maxinf]
+            tot = sum(w for _, w in ws)
+            ws = [(n, w / tot) for n, w in ws]
         for bn, w in ws:
             g = groups.get(bn) or mesh_ob.vertex_groups.new(name=bn)
             groups[bn] = g
