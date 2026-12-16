@@ -9,4 +9,6 @@
 - Controles táctiles, teclado y mando.
 - Guardado local con esquema versionado y recuperación de archivos rotos.
 - Pruebas automáticas: reglas, guardado, física del tiro, partidos simulados y determinismo.
+- Exportación web (un hilo, WebGL2) y script `tools/export_web.sh`.
+- Arreglo: los toques rápidos en los botones táctiles se perdían (no se podía tirar ni pasar tocando).
 - Ajuste: los tapones bajaron de ~26 a ~6 por partido tras la primera simulación.

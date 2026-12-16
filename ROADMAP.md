@@ -19,7 +19,7 @@ Leyenda: ✅ hecho y probado · 🟡 hecho sin probar del todo · ⬜ pendiente 
 - ✅ Menú: Jugar, Entrenamiento, Personajes, Perfil, Ajustes (Personalización marcada como pendiente)
 - ✅ Guardado local con versión de esquema
 - ✅ Pruebas automáticas (reglas, guardado, física, partidos simulados, determinismo)
-- ⬜ Exportación web para probar en el navegador del móvil
+- 🟡 Exportación web (funciona en Chromium; sin probar en Safari de iPhone)
 - ⛔ APK de Android: falta el SDK de Android (descarga bloqueada en este entorno)
 
 ## Hito 3 · Pulido

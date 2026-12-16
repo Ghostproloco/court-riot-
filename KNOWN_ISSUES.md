@@ -7,6 +7,11 @@
 - **Probado solo en Linux con render por software** (lavapipe). No se ha probado en ningún móvil ni con GPU real.
   No hay datos de FPS.
 
+- **Versión web en el visor de Claude:** no se pudo comprobar que arranque dentro del visor (el navegador de
+  comprobación no tiene WebGL). En Chromium normal sí arranca y se juega. Si en el iPhone no carga, el motivo más
+  probable es la política de seguridad del visor con WebAssembly o la memoria de Safari (~40 MB de descarga).
+- Al cargar la web no hay barra de progreso real mientras baja el motor (solo una barra indeterminada).
+
 ## Arte
 - Los personajes tienen unos 27 000 triángulos cada uno. Con 6 en pantalla es mucho para un móvil de gama baja;
   hay que reducirlos (Hito 3).

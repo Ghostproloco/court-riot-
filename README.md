@@ -19,7 +19,7 @@ No usa jugadores reales, marcas deportivas ni material de otros juegos.
 | Controles táctiles | implementados; **no probados en un móvil real** |
 | Teclado y mando | implementados; teclado sin probar a mano (solo hay pruebas automáticas) |
 | Exportación Android (APK) | **bloqueada**: no hay SDK de Android en este entorno (ver `KNOWN_ISSUES.md`) |
-| Exportación web | pendiente |
+| Exportación web | hecha; probada en Chromium de escritorio y con pantalla de móvil simulada (táctil). **Sin probar en Safari de iPhone** |
 | Personalización, más personajes, online | pendientes (Hitos 4 y 5) |
 
 ## Cómo ejecutarlo
@@ -35,6 +35,16 @@ No usa jugadores reales, marcas deportivas ni material de otros juegos.
 - **Teclado:** WASD o flechas · Espacio/J tirar · K pasar (en defensa: cambiar de jugador) · L acción ·
   Shift sprint · Q cambiar de jugador · Esc/P pausa.
 - **Mando:** stick izquierdo · A tirar · B pasar · X acción · RB sprint · LB cambiar · Start pausa.
+
+### Versión web
+
+```
+tools/export_web.sh /ruta/a/godot     # -> build/web (necesita las plantillas de exportación de Godot 4.8)
+cd build/web && python3 -m http.server 8000   # y abre http://localhost:8000
+```
+
+El paquete del juego va en `index.data.js` (base64) en lugar de `index.pck`, porque el visor de artefactos de
+Claude no sirve archivos `.pck`. El motor lo recibe con `engine.preloadFile()`.
 
 ## Pruebas
 
