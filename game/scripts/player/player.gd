@@ -770,6 +770,8 @@ func begin_dribble(mv: String) -> bool:
 			sellv = bs * float(sl["speed"]) + f * 0.4
 		"forward":
 			sellv = f * float(sl["speed"])
+		"free":
+			sellv = fs * float(sl["speed"]) + f * 0.4
 	data["sell"] = sellv
 	data["sell_until"] = float(sl["until"])
 	data["sell_kind"] = str(sl["dir"])

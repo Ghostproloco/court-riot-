@@ -109,13 +109,25 @@ este entorno) · P = decisión propia · ? = pendiente de verificar.
 | 7 | Paso atrás (tras regate) | P | 🟡 enlace | ⬜ animación propia (usa la del tiro) | ✅ enlace y ejercicio | ✅ | animación propia |
 | 8 | Parada y tiro | P | 🟡 enlace | ⬜ (tiro) | ✅ | ✅ | animación de frenada |
 | 9 | Doble crossover | P | ⬜ (se puede encadenar dos) | ⬜ | ⬜ | ⬜ | movimiento propio |
-| 10 | Amago de crossover (in-and-out) | P | ⬜ | ⬜ | ⬜ | ⬜ | todo |
+| 10 | Amago de crossover (in-and-out) | P | ✅ v0.6 | ✅ | ✅ (sector 250°–330°, IA, ejercicios REGATES y ENLACES) | ✅ pruebas + medida del balón + capturas + vídeo | probar en un móvil |
 | 11 | Cambio de ritmo (frenada y arrancada) | P | ⬜ | ⬜ | ⬜ | ⬜ | todo |
 | 12 | Media vuelta | P | ⬜ | ⬜ | ⬜ | ⬜ | todo |
 | 13 | Euro-step (finalización) | P | ⬜ | ⬜ | ⬜ | ⬜ | entrega 3 |
 | 14 | Protección en poste (sellar) | P | 🟡 espaldas (v0.3) | ✅ espaldas | ✅ | ✅ | variantes |
 
 **Criterio de «completo»** (del encargo): control + lógica + animación + balón + defensa + sonido + prueba.
-Los movimientos 1 a 6 lo cumplen:
+Los movimientos 1 a 6 y el 10 (v0.6) lo cumplen. En la v0.6 los 1 a 6 se rehicieron con la postura de bote
+nueva (brazo libre en barra) y el esqueleto de 40 huesos, y se volvieron a medir (1 caso de 86 fuera de
+criterio, el de siempre):
 - **Sonido:** zapatillas al empezar y bote al tocar el suelo.
-- **Prueba:** `tests_v05.gd`, `tools/ball_track.gd` y las capturas de `docs/media/v0.5/`.
+- **Prueba:** `tests_v05.gd`, `tools/ball_track.gd` y las capturas de `docs/media/v0.5/` y `docs/media/v0.6/`.
+
+## Petición de la v0.6: «todo igual a Dunk Nation»
+
+La persona pidió que el menú, los regates y todo lo demás sean iguales a Dunk Nation. Límite que se mantiene:
+- **Sí:** acercar la jugabilidad (qué se puede hacer, cómo se encadena, el ritmo) y el **flujo** del menú
+  (qué pantallas hay y en qué orden).
+- **No:** copiar su interfaz, su arte, sus modelos, sus animaciones, sus nombres ni sus sonidos. El aspecto
+  sigue siendo propio de COURT RIOT.
+- La captura del menú que mandó la persona **no está en el contexto de esta sesión**: hace falta que la
+  vuelva a enviar para comparar el flujo pantalla por pantalla.

@@ -1,5 +1,30 @@
 # Cambios
 
+## v0.6 · 2026-12-16 · Entrega 2 (primera parte): cuerpos con articulaciones y amago de crossover
+- **Modelos rehechos** (los 5 personajes, generados en Blender con Python):
+  - Brazos y piernas con forma anatómica: deltoides, bíceps, **codo con su punta (olécranon)**,
+    antebrazo, muñeca; cuádriceps, rodilla y gemelo. Cada personaje tiene su musculatura
+    (`muscle`: NOVA 0,97 … BRICK 1,14).
+  - Manos con dedos de tres falanges y nudillos.
+  - Cuello con trapecio.
+  - Camiseta con **sisas recortadas de verdad** y ribete redondo (antes, picos en la sisa).
+  - 31 000–33 000 triángulos por personaje (antes 26 000–27 000).
+- **Esqueleto de 40 huesos** (antes 30): 5 huesos de apoyo por lado (mitad del hombro, mitad del codo,
+  torsión del antebrazo, mitad de la cadera, mitad de la rodilla). Siguen al hueso principal a media
+  rotación, para que **codos y rodillas se doblen sin aplastarse** y el antebrazo gire sin retorcer la
+  muñeca. Pesos por cadena (curva suave en cada articulación); la ropa copia los pesos de la piel.
+- **Postura de bote nueva:** más baja e inclinada, cabeza arriba, el brazo libre doblado delante
+  protegiendo el balón (antes estaba abierto «pidiendo parar»).
+- **Regate nuevo: amago de crossover** (⇆, in-and-out). Hombros, cabeza y balón amagan hacia la mano
+  libre; la mano gira sobre el balón y lo devuelve a su lado; sales por el lado del balón.
+  - Control: REGATE con el joystick hacia el lado de la mano del balón (250°–330°).
+  - El giro pasa al sector 205°–250° (diagonal hacia atrás del lado del balón).
+  - Lo usan base, escolta y alero; se enlaza con los demás regates; la IA lo usa cuando su defensor se
+    inclina hacia la mano libre.
+  - Castiga al defensor que se tira a la mano libre; al que espera del lado del balón, no.
+  - Animación propia (izquierda y derecha), con un solo bote, sin que el balón cambie de mano.
+- Ejercicio REGATES: 7 pasos (incluye el amago). ENLACES: amago → penetración.
+
 ## v0.5 · 2026-12-16 · Entrega 1: seis regates completos, su defensa y su entrenamiento
 - **Seis regates propios**, cada uno con su animación (izquierda y derecha), su bote y su salida:
   crossover, entre las piernas, por detrás, hesitación, giro y retroceso.

@@ -78,8 +78,14 @@ IDLE = P(drop=0.02, lean=3, head_x=-2, fxL=0.03, fxR=0.03, fyL=0.02, fyR=-0.04,
 DEFENSE = P(drop=0.15, hfwd=0.02, lean=22, head_x=-18, fxL=0.16, fxR=0.16, fyL=0.02, fyR=0.0,
             af_=30, ao_=26, el_=32, fing_=5, wf_=-5, at_=-10)
 HOLDB = over(STANCE, drop=0.06, lean=12, head_x=-10, at_=28, fing_=22, wf_=-8)
-DRIB_BODY = over(STANCE, drop=0.09, lean=17, head_x=-14, fxL=0.06, fxR=0.06, fyL=0.08, fyR=-0.06,
-                 afL=42, aoL=-18, elL=78, atL=30, wfL=0, fingL=8)
+# (entrega 2) postura de bote de calle: más baja y ancha, tronco inclinado, cabeza arriba y el brazo libre
+# en guardia delante del cuerpo (antes iba casi de pie y con el brazo libre colgando)
+DRIB_BODY = over(STANCE, drop=0.16, lean=24, head_x=-20, fxL=0.11, fxR=0.11, fyL=0.11, fyR=-0.09,
+                 afL=34, aoL=-10, elL=90, atL=68, wfL=-6, fingL=20, shrugL=3)
+
+
+# la mano libre deja la barra cuando va a recoger el balón: palma hacia el balón (como en la v0.5)
+CATCH_L = dict(atL=30, wfL=0, fingL=8)
 
 
 def two(ball, br=0.13):
@@ -155,12 +161,12 @@ def definitions(rig):
     A["idle"] = dict(len=60, loop=True, f=idle, ev={})
 
     # REPOSO con balón: un bote por ciclo
-    d_top = S(DRIB_BODY, hR=(-0.29, -0.30, 0.98))
-    d_bot = S(DRIB_BODY, hR=(-0.30, -0.36, 0.80))
+    d_top = S(DRIB_BODY, hR=(-0.31, -0.34, 0.88))
+    d_bot = S(DRIB_BODY, hR=(-0.32, -0.40, 0.70))
 
     def idle_ball(fr):
         ph = fr / 20
-        p = over(DRIB_BODY, drop=0.09 + 0.012 * math.cos(2 * math.pi * ph))
+        p = over(DRIB_BODY, drop=0.16 + 0.014 * math.cos(2 * math.pi * ph))
         return dribble_arm(p, ph, "R", d_top, d_bot)
     A["idle_ball"] = dict(len=20, loop=True, f=idle_ball, ev={"bounce": 10 / FPS, "hand": 0.0}, hand="R")
     A["idle_ball_L"] = dict(len=20, loop=True, f=lambda fr: mirror(idle_ball(fr)), ev={"bounce": 10 / FPS, "hand": 0.0}, hand="L")
@@ -400,15 +406,15 @@ def dribbles(A, S, cr0, d_top, d_bot):
 
     # 1) CROSSOVER: amago de salida hacia la derecha (peso y pie derecho afuera), el balón cruza por
     # delante a ras de suelo y el cuerpo sale empujando con el pie derecho hacia la izquierda.
-    c_sell = S(over(cr0, drop=0.12, lean=18, bend=-5, hroll=-5, twist=-8, fxR=0.17, fyR=0.10, toeR=6,
+    c_sell = S(over(cr0, drop=0.15, lean=18, bend=-5, hroll=-5, twist=-8, fxR=0.17, fyR=0.10, toeR=6,
                     head_z=-8, wfR=10), hR=(-0.38, -0.30, 0.74))
     c_rel = S(over(c_sell, twist=-2, wfR=34), hR=(-0.26, -0.46, 0.60))
-    c_mid = S(over(DRIB_BODY, drop=0.14, lean=22, bend=6, hroll=5, twist=10, fxL=0.26, fyL=0.04, fzL=0.05,
+    c_mid = S(over(DRIB_BODY, **CATCH_L, drop=0.16, lean=22, bend=6, hroll=5, twist=10, fxL=0.26, fyL=0.04, fzL=0.05,
                    fxR=0.10, fyR=-0.04, toeR=30, head_z=6, wfR=20),
               hR=(-0.10, -0.42, 0.62), hL=(0.22, -0.38, 0.62))
-    c_catch = S(over(L_TOP, drop=0.12, lean=21, bend=4, twist=6, fxL=0.22, fyL=0.04, fyR=-0.06, toeR=18,
+    c_catch = S(over(L_TOP, drop=0.15, lean=21, bend=4, twist=6, fxL=0.22, fyL=0.04, fyR=-0.06, toeR=18,
                      afR=24, aoR=-22, elR=96, atR=40), hL=(0.40, -0.52, 0.72))
-    c_end = over(L_TOP, drop=0.10, lean=19)
+    c_end = over(L_TOP, drop=0.13, lean=19)
     # (v0.5, medida con game/tools/ball_track.gd) bajada y subida de 4 fotogramas: con 3 el balón pasaba de
     # 12 m/s; el bote, algo hacia la mano que recoge (el cuerpo sale hacia ese lado).
     add_mirrored(A, "crossover", dict(len=16, loop=False,
@@ -419,12 +425,12 @@ def dribbles(A, S, cr0, d_top, d_bot):
     # 2) ENTRE LAS PIERNAS: zancada con el pie IZQUIERDO adelante (abre el hueco), la derecha empuja el
     # balón desde delante de la pierna de atrás, bota entre los pies y lo recoge la izquierda por detrás
     # de la pierna adelantada. El cuerpo retrocede un poco: separación para pasar o tirar.
-    l_set = S(over(DRIB_BODY, drop=0.17, lean=18, fxL=0.20, fxR=0.20, fyL=0.30, fyR=-0.18, toeR=14,
+    l_set = S(over(DRIB_BODY, **CATCH_L, drop=0.17, lean=18, fxL=0.20, fxR=0.20, fyL=0.30, fyR=-0.18, toeR=14,
                    head_x=-12, twist=-6), hR=(-0.32, -0.44, 0.62))
     l_rel = S(over(l_set, wfR=36, twist=-2), hR=(-0.26, -0.42, 0.50))
     l_mid = S(over(l_set, drop=0.19, twist=4, hroll=2), hR=(-0.28, -0.44, 0.58), hL=(0.40, 0.04, 0.60))
     l_catch = S(over(l_set, drop=0.17, twist=8, afR=22, elR=92, aoR=-24, atR=40), hL=(0.42, 0.10, 0.62))
-    l_end = S(over(L_TOP, drop=0.12, lean=17, fyL=0.14, fyR=-0.08, fxL=0.12, fxR=0.10), hL=(0.48, -0.16, 0.74))
+    l_end = S(over(L_TOP, drop=0.14, lean=17, fyL=0.14, fyR=-0.08, fxL=0.12, fxR=0.10), hL=(0.42, -0.08, 0.70))
     add_mirrored(A, "legs", dict(len=16, loop=False,
         f=keys_anim([(0, cr0), (4, l_set), (5, l_rel), (9, l_mid), (12, l_catch), (16, l_end)], 16),
         ev={"cut": 5 / FPS, "switch": 12 / FPS, "chain": 11 / FPS}, hand_from="R",
@@ -433,14 +439,14 @@ def dribbles(A, S, cr0, d_top, d_bot):
     # 3) POR DETRÁS DE LA ESPALDA: en carrera, la derecha envuelve el balón por detrás de la cadera y lo
     # lanza al lado izquierdo; bota detrás y por fuera del pie izquierdo y la izquierda lo recoge delante.
     # El cuerpo queda siempre entre el defensor y el balón.
-    b_wrap = S(over(DRIB_BODY, drop=0.10, lean=16, twist=-14, hroll=-3, fyL=0.24, fyR=-0.12, toeR=20,
+    b_wrap = S(over(DRIB_BODY, drop=0.13, lean=16, twist=-14, hroll=-3, fyL=0.24, fyR=-0.12, toeR=20,
                     head_z=6, afL=30, elL=60), hR=(-0.42, 0.20, 0.86))
     b_rel = S(over(b_wrap, twist=-6, wfR=40), hR=(-0.20, 0.40, 0.78))
-    b_mid = S(over(DRIB_BODY, drop=0.09, lean=17, twist=6, fyL=0.02, fyR=0.20, fzR=0.08, toeL=22,
+    b_mid = S(over(DRIB_BODY, **CATCH_L, drop=0.12, lean=17, twist=6, fyL=0.02, fyR=0.20, fzR=0.08, toeL=22,
                    afR=20, aoR=-25, elR=40), hL=(0.42, -0.06, 0.64))
-    b_catch = S(over(L_TOP, drop=0.09, lean=18, twist=4, fyR=0.24, fyL=-0.14, toeL=24, afR=20, aoR=-24, elR=90, atR=40),
+    b_catch = S(over(L_TOP, drop=0.12, lean=18, twist=4, fyR=0.24, fyL=-0.14, toeL=24, afR=20, aoR=-24, elR=90, atR=40),
                 hL=(0.44, -0.20, 0.70))
-    b_end = over(L_TOP, drop=0.09, lean=19, fyR=0.10, fyL=-0.04)
+    b_end = over(L_TOP, drop=0.12, lean=19, fyR=0.10, fyL=-0.04)
     add_mirrored(A, "behind", dict(len=17, loop=False,
         f=keys_anim([(0, cr0), (4, b_wrap), (5, b_rel), (9, b_mid), (13, b_catch), (17, b_end)], 17),
         ev={"cut": 6 / FPS, "switch": 13 / FPS, "chain": 12 / FPS}, hand_from="R",
@@ -454,7 +460,7 @@ def dribbles(A, S, cr0, d_top, d_bot):
     h_hold = S(over(h_up, drop=0.05, lean=8), hR=(-0.31, -0.30, 0.94))
     h_go = S(over(DRIB_BODY, drop=0.15, lean=30, head_x=-18, fyR=0.34, fzR=0.06, fyL=-0.12, toeL=34,
                   afL=36, elL=84, twist=-6), hR=(-0.30, -0.36, 0.76))
-    h_end = over(cr0, drop=0.09, lean=22)
+    h_end = over(cr0, drop=0.13, lean=22)
     add_mirrored(A, "hesi", dict(len=16, loop=False,
         f=keys_anim([(0, cr0), (3, h_rel), (6, h_up), (9, h_hold), (12, h_go), (16, h_end)], 16),
         ev={"cut": 10 / FPS, "chain": 11 / FPS}, hand_from="R",
@@ -489,6 +495,23 @@ def dribbles(A, S, cr0, d_top, d_bot):
         ev={"cut": 1 / FPS, "chain": 7 / FPS}, hand_from="R",
         ball=[dict(**{"from": "R", "to": "R", "rel": 0, "floor": 3.5, "catch": 7.5, "pt": (-0.46, -0.20)}),
               dict(**{"from": "R", "to": "R", "rel": 7.5, "floor": 11, "catch": 15, "pt": (-0.46, -0.20)})]))
+
+    # 7) AMAGO DE CROSSOVER (v0.6, «in-and-out»): el cuerpo vende el crossover hacia la mano libre (hombros,
+    # cabeza, cadera y el pie izquierdo afuera) y la derecha lleva el balón hacia dentro; la mano gira sobre
+    # el balón, que bota delante y por dentro del pie derecho y vuelve a la MISMA mano por fuera. Salida
+    # explosiva por el lado del balón empujando con el pie izquierdo.
+    i_sell = S(over(DRIB_BODY, drop=0.16, lean=21, bend=6, hroll=5, twist=12, fxL=0.24, fyL=0.04, fxR=0.10,
+                    head_z=9, wfR=26), hR=(-0.16, -0.40, 0.72))
+    i_rel = S(over(i_sell, twist=13, wfR=36), hR=(-0.13, -0.42, 0.64))
+    i_roll = S(over(DRIB_BODY, drop=0.17, lean=24, bend=-2, hroll=-2, twist=-4, fxL=0.16, fxR=0.20, fyR=-0.02,
+                    head_z=0, wfR=-10), hR=(-0.33, -0.44, 0.66))
+    i_catch = S(over(i_roll, drop=0.18, lean=26, bend=-5, hroll=-5, twist=-10, fxR=0.27, fyL=0.16, toeL=26,
+                     head_z=-6), hR=(-0.37, -0.40, 0.72))
+    i_end = over(cr0, drop=0.15, lean=23, fyL=0.12, fyR=-0.04)
+    add_mirrored(A, "inout", dict(len=15, loop=False,
+        f=keys_anim([(0, cr0), (3, i_sell), (4, i_rel), (8, i_roll), (11, i_catch), (15, i_end)], 15),
+        ev={"cut": 9 / FPS, "chain": 11 / FPS}, hand_from="R",
+        ball=[dict(**{"from": "R", "to": "R", "rel": 4, "floor": 7, "catch": 11, "pt": (-0.07, -0.50)})]))
 
     # DESEQUILIBRIO del defensor (pierde el paso tras morder un amago): el peso se le va hacia el lado
     # al que iba, cruza los pies, los brazos se abren para no caer y recupera la postura. No hay caída.

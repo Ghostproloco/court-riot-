@@ -217,6 +217,50 @@
     "length": 0.6666666666666666,
     "loop": true
    },
+   "inout": {
+    "ball": [
+     {
+      "catch": 0.36666666666666664,
+      "floor": 0.23333333333333334,
+      "from": "R",
+      "pt": [
+       -0.0709,
+       -0.5432
+      ],
+      "rel": 0.13333333333333333,
+      "to": "R"
+     }
+    ],
+    "events": {
+     "chain": 0.36666666666666664,
+     "cut": 0.3
+    },
+    "hand_from": "R",
+    "length": 0.5,
+    "loop": false
+   },
+   "inout_L": {
+    "ball": [
+     {
+      "catch": 0.36666666666666664,
+      "floor": 0.23333333333333334,
+      "from": "L",
+      "pt": [
+       0.0709,
+       -0.5432
+      ],
+      "rel": 0.13333333333333333,
+      "to": "L"
+     }
+    ],
+    "events": {
+     "chain": 0.36666666666666664,
+     "cut": 0.3
+    },
+    "hand_from": "L",
+    "length": 0.5,
+    "loop": false
+   },
    "layup": {
     "events": {
      "land": 0.8,
@@ -491,21 +535,21 @@
    }
   },
   "info": {
-   "bones": 30,
+   "bones": 40,
    "height": 2.01,
    "parts": {
     "acc_alt": 632,
     "acc_base": 280,
-    "body": 13358,
+    "body": 16074,
     "bottom_alt": 4660,
     "bottom_base": 4060,
     "shoes_alt": 5000,
     "shoes_base": 5000,
     "top_alt": 5564,
-    "top_base": 3700
+    "top_base": 6236
    },
-   "tris": 26398,
-   "verts": 6812
+   "tris": 31650,
+   "verts": 8200
   }
  },
  "ghost": {
@@ -725,6 +769,50 @@
     "hand": "L",
     "length": 0.6666666666666666,
     "loop": true
+   },
+   "inout": {
+    "ball": [
+     {
+      "catch": 0.36666666666666664,
+      "floor": 0.23333333333333334,
+      "from": "R",
+      "pt": [
+       -0.0706,
+       -0.5297
+      ],
+      "rel": 0.13333333333333333,
+      "to": "R"
+     }
+    ],
+    "events": {
+     "chain": 0.36666666666666664,
+     "cut": 0.3
+    },
+    "hand_from": "R",
+    "length": 0.5,
+    "loop": false
+   },
+   "inout_L": {
+    "ball": [
+     {
+      "catch": 0.36666666666666664,
+      "floor": 0.23333333333333334,
+      "from": "L",
+      "pt": [
+       0.0706,
+       -0.5297
+      ],
+      "rel": 0.13333333333333333,
+      "to": "L"
+     }
+    ],
+    "events": {
+     "chain": 0.36666666666666664,
+     "cut": 0.3
+    },
+    "hand_from": "L",
+    "length": 0.5,
+    "loop": false
    },
    "layup": {
     "events": {
@@ -1000,21 +1088,21 @@
    }
   },
   "info": {
-   "bones": 30,
+   "bones": 40,
    "height": 1.96,
    "parts": {
     "acc_alt": 504,
     "acc_base": 476,
-    "body": 13398,
+    "body": 16114,
     "bottom_alt": 4660,
     "bottom_base": 4060,
     "shoes_alt": 5000,
     "shoes_base": 5000,
     "top_alt": 5220,
-    "top_base": 3012
+    "top_base": 5656
    },
-   "tris": 25946,
-   "verts": 6827
+   "tris": 31306,
+   "verts": 8215
   }
  },
  "kai": {
@@ -1234,6 +1322,50 @@
     "hand": "L",
     "length": 0.6666666666666666,
     "loop": true
+   },
+   "inout": {
+    "ball": [
+     {
+      "catch": 0.36666666666666664,
+      "floor": 0.23333333333333334,
+      "from": "R",
+      "pt": [
+       -0.0699,
+       -0.4973
+      ],
+      "rel": 0.13333333333333333,
+      "to": "R"
+     }
+    ],
+    "events": {
+     "chain": 0.36666666666666664,
+     "cut": 0.3
+    },
+    "hand_from": "R",
+    "length": 0.5,
+    "loop": false
+   },
+   "inout_L": {
+    "ball": [
+     {
+      "catch": 0.36666666666666664,
+      "floor": 0.23333333333333334,
+      "from": "L",
+      "pt": [
+       0.0699,
+       -0.4973
+      ],
+      "rel": 0.13333333333333333,
+      "to": "L"
+     }
+    ],
+    "events": {
+     "chain": 0.36666666666666664,
+     "cut": 0.3
+    },
+    "hand_from": "L",
+    "length": 0.5,
+    "loop": false
    },
    "layup": {
     "events": {
@@ -1509,21 +1641,21 @@
    }
   },
   "info": {
-   "bones": 30,
+   "bones": 40,
    "height": 1.84,
    "parts": {
     "acc_alt": 268,
     "acc_base": 56,
-    "body": 14392,
+    "body": 17108,
     "bottom_alt": 4660,
     "bottom_base": 4060,
     "shoes_alt": 5000,
     "shoes_base": 5000,
     "top_alt": 5784,
-    "top_base": 4140
+    "top_base": 6792
    },
-   "tris": 27648,
-   "verts": 7419
+   "tris": 33016,
+   "verts": 8807
   }
  },
  "nova": {
@@ -1743,6 +1875,50 @@
     "hand": "L",
     "length": 0.6666666666666666,
     "loop": true
+   },
+   "inout": {
+    "ball": [
+     {
+      "catch": 0.36666666666666664,
+      "floor": 0.23333333333333334,
+      "from": "R",
+      "pt": [
+       -0.0697,
+       -0.4865
+      ],
+      "rel": 0.13333333333333333,
+      "to": "R"
+     }
+    ],
+    "events": {
+     "chain": 0.36666666666666664,
+     "cut": 0.3
+    },
+    "hand_from": "R",
+    "length": 0.5,
+    "loop": false
+   },
+   "inout_L": {
+    "ball": [
+     {
+      "catch": 0.36666666666666664,
+      "floor": 0.23333333333333334,
+      "from": "L",
+      "pt": [
+       0.0697,
+       -0.4865
+      ],
+      "rel": 0.13333333333333333,
+      "to": "L"
+     }
+    ],
+    "events": {
+     "chain": 0.36666666666666664,
+     "cut": 0.3
+    },
+    "hand_from": "L",
+    "length": 0.5,
+    "loop": false
    },
    "layup": {
     "events": {
@@ -2018,21 +2194,21 @@
    }
   },
   "info": {
-   "bones": 30,
+   "bones": 40,
    "height": 1.8,
    "parts": {
     "acc_alt": 336,
     "acc_base": 156,
-    "body": 14382,
+    "body": 17098,
     "bottom_alt": 4660,
     "bottom_base": 4060,
     "shoes_alt": 5000,
     "shoes_base": 5000,
     "top_alt": 5224,
-    "top_base": 3020
+    "top_base": 5696
    },
-   "tris": 26618,
-   "verts": 7341
+   "tris": 32010,
+   "verts": 8729
   }
  },
  "rocco": {
@@ -2252,6 +2428,50 @@
     "hand": "L",
     "length": 0.6666666666666666,
     "loop": true
+   },
+   "inout": {
+    "ball": [
+     {
+      "catch": 0.36666666666666664,
+      "floor": 0.23333333333333334,
+      "from": "R",
+      "pt": [
+       -0.0712,
+       -0.5568
+      ],
+      "rel": 0.13333333333333333,
+      "to": "R"
+     }
+    ],
+    "events": {
+     "chain": 0.36666666666666664,
+     "cut": 0.3
+    },
+    "hand_from": "R",
+    "length": 0.5,
+    "loop": false
+   },
+   "inout_L": {
+    "ball": [
+     {
+      "catch": 0.36666666666666664,
+      "floor": 0.23333333333333334,
+      "from": "L",
+      "pt": [
+       0.0712,
+       -0.5568
+      ],
+      "rel": 0.13333333333333333,
+      "to": "L"
+     }
+    ],
+    "events": {
+     "chain": 0.36666666666666664,
+     "cut": 0.3
+    },
+    "hand_from": "L",
+    "length": 0.5,
+    "loop": false
    },
    "layup": {
     "events": {
@@ -2527,21 +2747,21 @@
    }
   },
   "info": {
-   "bones": 30,
+   "bones": 40,
    "height": 2.06,
    "parts": {
     "acc_alt": 952,
     "acc_base": 224,
-    "body": 13726,
+    "body": 16442,
     "bottom_alt": 4660,
     "bottom_base": 4060,
     "shoes_alt": 5000,
     "shoes_base": 5000,
     "top_alt": 5320,
-    "top_base": 3212
+    "top_base": 5680
    },
-   "tris": 26222,
-   "verts": 7031
+   "tris": 31406,
+   "verts": 8419
   }
  }
 }

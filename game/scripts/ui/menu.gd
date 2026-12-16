@@ -243,7 +243,7 @@ func _page_main() -> void:
 	var pos: Dictionary = Db.pos_profile(Save.data["selected"])
 	cv.add_child(_label("%s · NIVEL %d" % [str(pos.get("name", c["role"])).to_upper(), Save.char_level(Save.data["selected"])], 22, WHITE, f_semi))
 	cv.add_child(_label("MONEDAS %d · CUENTA NIVEL %d" % [int(Save.data["coins"]), prof["level"]], 18, CYAN, f_semi))
-	var ver := _label("v0.4 · prototipo", 16, Color(WHITE, 0.5), f_semi)
+	var ver := _label("v0.6 · prototipo", 16, Color(WHITE, 0.5), f_semi)
 	ver.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
 	ver.position = Vector2(58, -34)
 	p.add_child(ver)

@@ -1,4 +1,4 @@
-# Regates (v0.5 · entrega 1)
+# Regates (v0.5 · entrega 1; amago de crossover en v0.6)
 
 Datos: `game/data/dribbles.json`. Lógica: `game/scripts/player/player.gd` (`pick_dribble`, `begin_dribble`,
 `_dribble`, `drib_cost`), defensa en `game/scripts/match/match.gd` (`on_drib_cut`, `try_steal`) y
@@ -19,7 +19,7 @@ concreto.
 - **Marco de referencia.** Las direcciones se miden respecto al jugador **mirando al aro**: 0° = hacia el aro
   y ángulos positivos hacia la **mano libre** (la que no bota). Como la cámara mira siempre al aro, «arriba»
   en el joystick es casi siempre «hacia el aro».
-- **Sectores** (anchos, de 40° a 125°; nada de gestos finos):
+- **Sectores** (anchos, de 40° a 80°; nada de gestos finos):
 
 | Sector | Regate | En palabras |
 |---|---|---|
@@ -28,15 +28,18 @@ concreto.
 | 70°…115° | ⇄ Crossover | hacia la mano libre |
 | 115°…155° | ⋈ Entre las piernas | en diagonal hacia atrás, del lado de la mano libre |
 | 155°…205° | ⇩ Retroceso | alejándote del aro |
-| 205°…330° | ↺ Giro | hacia el lado de la mano del balón (o en diagonal atrás de ese lado) |
+| 205°…250° | ↺ Giro | en diagonal hacia atrás, del lado de la mano del balón |
+| 250°…330° | ⇆ Amago de crossover (v0.6) | hacia el lado de la mano del balón (o en diagonal hacia el aro de ese lado) |
 
 - **Sin joystick** (menos de 0,35): sale el **regate firma** de la posición. Es la alternativa accesible: se
   puede jugar con un solo dedo. Base ⇄, escolta ⋈, alero ↺, ala-pívot ⏸, pívot ↺.
 - **Movimiento no permitido para la posición:** sale el más parecido que sí tenga (tabla `fallback`).
 - **Restricciones por posición:**
-  - El base tiene los 6.
+  - El base tiene los 7.
   - El escolta, todos menos el giro.
   - El alero, todos menos «por detrás».
+  - El amago (v0.6) es de base, escolta y alero. Si no lo tienes, en su sector sale el giro (y si tampoco,
+    el más parecido).
   - El ala-pívot y el pívot: crossover, hesitación, giro y retroceso.
 - **Restricciones por habilidad:** la habilidad **Manos rápidas** (`x_manos`, pasiva; alero, ala-pívot y pívot)
   desbloquea entre las piernas y por detrás, y abarata los regates (×0,95 / 0,90 / 0,85 por nivel).
@@ -60,6 +63,7 @@ Tiempos a 30 fotogramas por segundo, antes del tempo de la posición:
 | Por detrás | 17 f; envuelve la cadera, cuerpo entre defensor y balón | sale 5, bota 9 detrás y por fuera del pie, recoge 13 | 2,6 / 2,4 | 0,09 | penetración, tiro, pase |
 | Hesitación | 16 f; se incorpora como para tirar, bote alto y lento con la misma mano | sale 3, bota 7, recoge 11 | 4,2 hacia el joystick (o el aro) | 0,06 | salida, tiro, pase, regate |
 | Giro | 15 f; pivote y barrido; el modelo da una vuelta entera hacia el lado del balón | con las dos manos delante de la cadera | 2,6 hacia el lado del balón + 2,4 adelante | 0,10 | bandeja (alcance +0,5 m), tiro, pase |
+| Amago de crossover (v0.6) | 15 f; hombros, cabeza y balón amagan hacia la mano libre; la mano gira sobre el balón y lo devuelve | sale 4, bota 7 delante del pie del balón, recoge 11 con la **misma** mano | 2,6 hacia el lado del balón / 1,6 adelante (+0,5 de impulso) | 0,06 | penetración, tiro, pase, cualquier regate |
 | Retroceso | 15 f; dos botes bajos y dos pasos atrás, antebrazo libre en barra | dos botes: 0/3,5/7,5 y 7,5/11/15 | −3,0 (alejarse) | 0,05 | pase, tiro, cualquier regate |
 
 **Coste real** = base × posición (base 0,6 · escolta 0,8 · alero 0,9 · ala-pívot 1,0 · pívot 1,1) × habilidad
@@ -101,7 +105,7 @@ Tiempos a 30 fotogramas por segundo, antes del tempo de la posición:
 
 `team_ai._pick_dribble`: elige según dónde está su defensor y lo que hace.
 - Si va hacia la mano del balón → cambio de mano (crossover o por detrás).
-- Si se ha ido a la mano libre → giro (o hesitación).
+- Si se ha ido a la mano libre → amago de crossover (v0.6, si su posición lo tiene y está a más de 1 m), si no giro o hesitación.
 - Si se echa encima y presiona → retroceso o entre piernas.
 - Si recula → hesitación y salida.
 
@@ -164,3 +168,24 @@ sigue sirviendo para ver las poses.
 | **ENLACES** | Hesitación → salida, crossover → penetración, entre piernas → paso atrás, giro → bandeja, retroceso → pase y regate → parada y tiro. | Qué faltó: distancia ganada, momento o tipo de tiro. |
 | **POSICIÓN · base** | Regate a menos de 1,6 m del defensor y superarlo: 2 m en 1,5 s, o 1 m y por delante. | — |
 | **POSICIÓN · alero** | Giro a menos de 1,9 m del defensor con el joystick hacia el lado del balón. | — |
+
+## Amago de crossover (v0.6)
+
+- **Qué hace:** vende el crossover (hombros, cabeza y balón hacia la mano libre, fotogramas 1–4), la mano
+  gira sobre el balón (fotograma 4), un solo bote delante del pie del lado del balón (7) y lo recoge la misma
+  mano (11). El balón **no cambia de mano**.
+- **Por qué sirve:** castiga al defensor que se tira hacia tu mano libre esperando el crossover. Si el
+  defensor espera del lado del balón, no lo desequilibra (prueba en `tests_v05.gd`).
+- **Exposición del balón:** 0,35 al vender, 0,7 mientras la mano lo da la vuelta (fotogramas 4–9), 0,35 al
+  salir. Más arriesgado que la hesitación y menos que el crossover delante del defensor.
+- **Durante la venta** el cuerpo se desplaza un poco hacia la mano libre (1,5 m/s como máximo, hasta 0,16 s).
+
+### Cómo se comprobó (v0.6)
+- **Balón:** `tools/ball_track.tscn` mide el amago en los 5 personajes, a los dos lados, y sus enlaces con el
+  crossover (amago → crossover y crossover → amago): todos dentro del criterio. En total, 1 caso de 86 fuera
+  (el de siempre: KAI «por detrás → giro», 0,218 m en un fotograma; criterio 0,21).
+- **Equilibrio** (30 partidos IA contra IA, mismas semillas): sin el amago, 24,6 puntos y 40 % de acierto; con
+  la primera versión, 26,7 puntos y 41 % (tiro tras regate del 38 % al 45 %); tras bajar la salida y la venta,
+  **24,9 puntos y 38 %**.
+- **Ejercicio REGATES** con 7 pasos y **ENLACES** con «amago → penetración». Capturas y vídeo en
+  `docs/media/v0.6/`.

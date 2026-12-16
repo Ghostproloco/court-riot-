@@ -14,10 +14,13 @@
 - Al cargar la web no hay barra de progreso real mientras baja el motor (solo una barra indeterminada).
 
 ## Arte
-- Los modelos base tienen unos 26 000–27 000 triángulos cada uno. En el partido se dibuja el detalle reducido del
+- Desde la v0.6 los modelos tienen 31 300–33 000 triángulos cada uno (antes 26 000–27 000), por los codos,
+  rodillas y dedos. **Sin medir en un móvil.** (Lo que sigue se midió con los modelos de la v0.4.)
+- Los modelos base tenían unos 26 000–27 000 triángulos cada uno. En el partido se dibuja el detalle reducido del
   importador (umbral de 2 px: ~88 000 primitivas en total con sombras, antes 147 000). Sin medir en un móvil real
   (`docs/PERFORMANCE.md`).
-- El borde del pelo parece un gorro en algunas vistas; las sisas de las camisetas tienen picos.
+- El borde del pelo parece un gorro en algunas vistas. (Las sisas con picos se arreglaron en la v0.6.)
+- Caras: mejoradas poco en la v0.6; siguen siendo sencillas.
 - En `run` algunos ángulos de brazo pueden verse raros.
 - En la postura de defensa los brazos quedan muy abiertos.
 - Las animaciones están generadas por código, no capturadas: correctas pero rígidas en algunos momentos.
@@ -61,11 +64,21 @@
 - Economía local: monedas, prendas, talentos y recompensas se guardan en el dispositivo y se pueden manipular
   editando el guardado.
 
+## Cuerpos y amago (v0.6)
+- El esqueleto tiene 40 huesos; los de apoyo se animan al exportar (`bake_helpers`), no en el juego. Si una
+  animación se cambia en el juego sin pasar por Blender, los codos y rodillas se aplastarían como antes.
+- El amago de crossover se ha probado con pruebas automáticas, medida del balón, capturas y vídeo. **No** se ha
+  hecho con toques en la web ni en un móvil.
+- El amago cambia los sectores: el giro ocupa ahora 205°–250° (antes 205°–330°). Quien se hubiera acostumbrado
+  al giro hacia el lado del balón sacará el amago.
+- En la secuencia de capturas el defensor «muerde» porque la herramienta lo hace correr hacia la mano libre:
+  no es una jugada espontánea de la IA.
+
 ## Regates (v0.5)
 - **Sin probar en un móvil real.** Rueda e indicador revisados en capturas a 1280×592. El tamaño del texto
   bajo REGATE (unos 17 px) puede quedar pequeño en un teléfono.
-- **Un caso de 72 supera el criterio de velocidad del balón:** KAI «por detrás → giro» encadenado, 0,221 m en
-  un fotograma (criterio 0,21). Es continuo (sin salto), pero rápido: el cuerpo ya corre a 5 m/s mientras gira.
+- **Un caso supera el criterio de velocidad del balón** (1 de 72 en v0.5; 1 de 86 en v0.6): KAI «por detrás →
+  giro» encadenado, 0,221 m en un fotograma en v0.5 y 0,218 m en v0.6 (criterio 0,21). Es continuo (sin salto), pero rápido: el cuerpo ya corre a 5 m/s mientras gira.
 - La medida del balón es contra el **eje** del tronco, no contra la malla. Las manos y los muslos no se miden
   en el juego (en Blender quedaban solapes de 2-3 cm en «por detrás» y «entre piernas», v0.5).
 - **Equilibrio sin ajustar con personas:**
@@ -74,7 +87,7 @@
   - Los umbrales de desequilibrio (2,4 − 0,9 × calidad m/s) y los retrasos de lectura son decisiones propias.
 - **Procedencia del control:** no he podido verificar cómo elige regates el juego de referencia (las páginas no
   cargan desde este entorno y las búsquedas no lo aclaran). El esquema de sectores es propio.
-- **El catálogo objetivo es de 14 movimientos:** hay 6 completos; los otros 8 están pendientes (ver
+- **El catálogo objetivo es de 14 movimientos:** hay 7 completos (el amago desde la v0.6); los otros 7 están pendientes (ver
   `DUNK_NATION_PARITY.md`).
 - Las habilidades de la v0.2 que afectaban al crossover («Cambio relámpago») siguen funcionando, solo con el
   crossover.

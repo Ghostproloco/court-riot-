@@ -35,7 +35,17 @@ DRIB_POSES = [("crossover", 3), ("crossover", 5), ("crossover", 7), ("crossover"
               ("hesi", 3), ("hesi", 6), ("hesi", 9), ("hesi", 12),
               ("spin", 3), ("spin", 7), ("spin", 11), ("spin", 15),
               ("retreat", 2), ("retreat", 4), ("retreat", 9), ("retreat", 12),
+              ("inout", 3), ("inout", 6), ("inout", 9), ("inout", 12),
               ("crossover_L", 7), ("legs_L", 8), ("stumble", 4), ("stumble", 9)]
+
+# --detalle: primeros planos de articulaciones (codo, rodilla, mano, hombro) en poses dobladas (entrega 2)
+DETAIL_SHOTS = [  # (animación, fotograma, hueso a encuadrar, ángulo de cámara, distancia)
+    ("shoot", 7, "RightLowerArm", 60, 1.1), ("shoot", 7, "RightLowerArm", -30, 1.1),
+    ("idle_ball", 0, "RightLowerArm", 70, 1.1), ("pass", 5, "LeftLowerArm", -40, 1.1),
+    ("crossover", 4, "LeftLowerArm", -20, 1.2), ("dunk", 8, "RightLowerArm", 40, 1.2),
+    ("shoot", 15, "RightUpperArm", 70, 1.2), ("block", 12, "LeftUpperArm", -60, 1.3),
+    ("defense", 5, "RightLowerLeg", 50, 1.4), ("run", 4, "LeftLowerLeg", 90, 1.4),
+    ("idle_ball", 0, "RightHand", 40, 0.6), ("catch", 2, "LeftHand", -20, 0.7)]
 
 # --ropa=alt|base: revisión de deformación del vestuario (v0.4) en las poses más exigentes
 CLOTH_POSES = [("idle", 0), ("run", 4), ("run_ball", 12), ("defense", 5), ("shoot", 7), ("shoot", 15), ("shoot", 17),
@@ -236,6 +246,24 @@ def main():
             tiles.append(p)
             labels.append(f"{anim} {fr}")
         grid(tiles, os.path.join(REV, f"{cid}_regates.png"), 4, f"{cid.upper()} · regates (v0.5)", labels)
+        return
+    if "--detalle" in sys.argv:
+        tiles, labels = [], []
+        for anim, fr, bone, ang, dist in DETAIL_SHOTS:
+            arm.animation_data.action = bpy.data.actions[anim]
+            sc.frame_set(fr)
+            bpy.context.view_layer.update()
+            bp = ball_pos(arm, anim, fr, ev)
+            ball.location = bp if bp is not None else Vector((0, 0, -50))
+            tgt = arm.matrix_world @ arm.pose.bones[bone].head
+            a = math.radians(ang)
+            look(cam, (tgt.x + math.sin(a) * dist, tgt.y - math.cos(a) * dist, tgt.z + 0.12), tgt, 50)
+            p = os.path.join(TMP, f"x_{anim}_{fr}_{bone}.png")
+            render(sc, p, 300, 300)
+            tiles.append(p)
+            labels.append(f"{anim} {fr} · {bone}")
+        tag = next((a.split("=")[1] for a in sys.argv if a.startswith("--tag=")), "")
+        grid(tiles, os.path.join(REV, f"{cid}_detalle{tag}.png"), 6, f"{cid.upper()} · articulaciones", labels)
         return
     new_only = "--new" in sys.argv   # solo los movimientos propios de v0.3 (giro, pantalla, espaldas, gancho)
     if "--poses" in sys.argv or new_only or len(sys.argv) == 2:

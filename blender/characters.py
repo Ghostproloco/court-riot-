@@ -10,7 +10,7 @@ CYAN = "#16c6d8"
 CHARACTERS = {
     "kai": dict(
         name="KAI", role="Base",
-        height=1.84, head=1.0, neck=0.95, limb=0.92, hand=1.12, shoe=1.0,
+        height=1.84, head=1.0, neck=0.95, limb=0.92, muscle=1.0, hand=1.12, shoe=1.0,
         hip=0.145, waist=0.122, chest=0.158, shoulder=0.198, chest_f=0.105, butt=0.10,
         skin="#c48a5f", hair_col="#1b1410", lip="#9a5f45", iris="#5b3a1e",
         hair="kai_spikes", brows=dict(tilt=6, arch=0.004, thick=0.0042),
@@ -23,7 +23,7 @@ CHARACTERS = {
     ),
     "rocco": dict(
         name="ROCCO", role="Pívot",
-        height=2.06, head=1.0, neck=1.3, limb=1.15, hand=1.22, shoe=1.15,
+        height=2.06, head=1.0, neck=1.3, limb=1.15, muscle=1.1, hand=1.22, shoe=1.15,
         hip=0.17, waist=0.16, chest=0.2, shoulder=0.255, chest_f=0.135, butt=0.12,
         skin="#5b3926", hair_col="#120c09", lip="#3e2419", iris="#2b1a10",
         hair="rocco_buzz_beard", brows=dict(tilt=-4, arch=0.002, thick=0.0058),
@@ -36,7 +36,7 @@ CHARACTERS = {
     ),
     "nova": dict(
         name="NOVA", role="Escolta",
-        height=1.80, head=1.0, neck=0.85, limb=0.88, hand=1.06, shoe=0.95,
+        height=1.80, head=1.0, neck=0.85, limb=0.88, muscle=0.97, hand=1.06, shoe=0.95,
         hip=0.155, waist=0.112, chest=0.148, shoulder=0.178, chest_f=0.118, butt=0.11,
         skin="#8a5536", hair_col="#20140e", lip="#6e3a2a", iris="#3a2414",
         hair="nova_puff", brows=dict(tilt=10, arch=0.006, thick=0.0038),
@@ -49,7 +49,7 @@ CHARACTERS = {
     ),
     "ghost": dict(
         name="GHOST", role="Alero",
-        height=1.96, head=0.98, neck=1.0, limb=0.96, hand=1.15, shoe=1.05,
+        height=1.96, head=0.98, neck=1.0, limb=0.96, muscle=1.04, hand=1.15, shoe=1.05,
         hip=0.148, waist=0.124, chest=0.162, shoulder=0.212, chest_f=0.108, butt=0.10,
         skin="#9c6644", hair_col="#16181d", lip="#6a3b29", iris="#2e1d12",
         hair="ghost_durag", brows=dict(tilt=2, arch=0.003, thick=0.0046),
@@ -62,7 +62,7 @@ CHARACTERS = {
     ),
     "brick": dict(
         name="BRICK", role="Ala-pívot",
-        height=2.01, head=1.02, neck=1.1, limb=1.12, hand=1.2, shoe=1.12,
+        height=2.01, head=1.02, neck=1.1, limb=1.12, muscle=1.14, hand=1.2, shoe=1.12,
         hip=0.168, waist=0.152, chest=0.198, shoulder=0.248, chest_f=0.132, butt=0.118,
         skin="#e0ac84", hair_col="#3a2414", lip="#a8624a", iris="#4a5a3a",
         hair="brick_flattop", brows=dict(tilt=-2, arch=0.002, thick=0.0062),

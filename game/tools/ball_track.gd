@@ -37,7 +37,7 @@ func _ready() -> void:
 				print("%-6s %-8s %s  salto máx %.3f m (fotograma %d)  tronco mín %.3f m (fotograma %d)  pops %s  %s" % [cid, mv, hand,
 					r["max_jump"], r["jump_f"], r["min_torso"], r["torso_f"], str(r["pops"]), "bien" if okr else "REVISAR"])
 	# regates encadenados en la ventana de enlace (el segundo empieza con el balón recién recogido)
-	for pair in [["cross", "legs"], ["hesi", "cross"], ["legs", "behind"], ["cross", "cross"], ["retreat", "hesi"], ["behind", "spin"]]:
+	for pair in [["cross", "legs"], ["hesi", "cross"], ["legs", "behind"], ["cross", "cross"], ["retreat", "hesi"], ["behind", "spin"], ["inout", "cross"], ["cross", "inout"]]:
 		for cid in ["kai", "rocco"]:
 			var r := await _track(cid, pair[0], "R", pair[1])
 			rows.append(r)

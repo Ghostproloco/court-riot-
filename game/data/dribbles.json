@@ -1,88 +1,452 @@
 {
- "_nota": "Regates de COURT RIOT (v0.5). Catálogo propio: no se afirma que estos movimientos ni estos números sean los de ningún otro juego. Tiempos en segundos de animación a ritmo 1 (cada posición tiene su ritmo: 'tempo'). Velocidades en m/s. 'exposure' = cuánto se ve el balón al defensor en cada tramo (0 = protegido por el cuerpo, 1 = delante y suelto): suma o resta probabilidad de robo. 'sell' = amago inicial (dirección relativa a la salida y duración): es lo que el defensor ve primero. 'cut' = momento de la salida explosiva. 'chain' = desde cuándo se puede enlazar otra acción (regate, tiro, pase). Ver docs/DRIBBLES.md.",
+ "_nota": "Regates de COURT RIOT (v0.5; amago de crossover en la v0.6). Catálogo propio: no se afirma que estos movimientos ni estos números sean los de ningún otro juego. Tiempos en segundos de animación a ritmo 1 (cada posición tiene su ritmo: 'tempo'). Velocidades en m/s. 'exposure' = cuánto se ve el balón al defensor en cada tramo (0 = protegido por el cuerpo, 1 = delante y suelto): suma o resta probabilidad de robo. 'sell' = amago inicial (dirección relativa a la salida y duración): es lo que el defensor ve primero. 'cut' = momento de la salida explosiva. 'chain' = desde cuándo se puede enlazar otra acción (regate, tiro, pase). Ver docs/DRIBBLES.md.",
  "frame": "Las direcciones del joystick son las de la pantalla (las mismas que para moverse). El juego las interpreta respecto a tu jugador mirando al aro: HACIA EL ARO, ALEJARSE, LADO DE LA MANO LIBRE (la que no bota) y LADO DE LA MANO DEL BALÓN. Como la cámara mira siempre al aro, arriba en el joystick es casi siempre hacia el aro.",
  "sectors": [
-  {"from": -30, "to": 30, "move": "hesi", "dir_txt": "hacia el aro"},
-  {"from": 30, "to": 70, "move": "behind", "dir_txt": "en diagonal: hacia el aro y tu mano libre"},
-  {"from": 70, "to": 115, "move": "cross", "dir_txt": "hacia tu mano libre"},
-  {"from": 115, "to": 155, "move": "legs", "dir_txt": "en diagonal hacia atrás, del lado de tu mano libre"},
-  {"from": 155, "to": 205, "move": "retreat", "dir_txt": "alejándote del aro"},
-  {"from": 205, "to": 330, "move": "spin", "dir_txt": "hacia el lado de la mano del balón (o en diagonal atrás de ese lado)"}
+  {
+   "from": -30,
+   "to": 30,
+   "move": "hesi",
+   "dir_txt": "hacia el aro"
+  },
+  {
+   "from": 30,
+   "to": 70,
+   "move": "behind",
+   "dir_txt": "en diagonal: hacia el aro y tu mano libre"
+  },
+  {
+   "from": 70,
+   "to": 115,
+   "move": "cross",
+   "dir_txt": "hacia tu mano libre"
+  },
+  {
+   "from": 115,
+   "to": 155,
+   "move": "legs",
+   "dir_txt": "en diagonal hacia atrás, del lado de tu mano libre"
+  },
+  {
+   "from": 155,
+   "to": 205,
+   "move": "retreat",
+   "dir_txt": "alejándote del aro"
+  },
+  {
+   "from": 205,
+   "to": 250,
+   "move": "spin",
+   "dir_txt": "en diagonal hacia atrás, del lado de la mano del balón"
+  },
+  {
+   "from": 250,
+   "to": 330,
+   "move": "inout",
+   "dir_txt": "hacia el lado de la mano del balón (o en diagonal hacia el aro de ese lado)"
+  }
  ],
  "sector_note": "Ángulo del joystick medido desde HACIA EL ARO, positivo hacia la mano libre: 0 = aro, 90 = lado de la mano libre, 180 = alejarse, 270 = lado de la mano del balón. Sin joystick (o muy poco): tu regate firma.",
- "signature": {"PG": "cross", "SG": "legs", "SF": "spin", "PF": "hesi", "C": "spin"},
- "tempo_pos": {"PG": 1.12, "SG": 1.06, "SF": 1.0, "PF": 0.94, "C": 0.88},
- "allowed": {
-  "PG": ["cross", "legs", "behind", "hesi", "spin", "retreat"],
-  "SG": ["cross", "legs", "behind", "hesi", "retreat"],
-  "SF": ["cross", "legs", "hesi", "spin", "retreat"],
-  "PF": ["cross", "hesi", "spin", "retreat"],
-  "C":  ["cross", "hesi", "spin", "retreat"]
+ "signature": {
+  "PG": "cross",
+  "SG": "legs",
+  "SF": "spin",
+  "PF": "hesi",
+  "C": "spin"
  },
- "skill_unlocks": {"x_manos": ["legs", "behind"]},
- "fallback": {"behind": "cross", "legs": "cross", "spin": "hesi", "hesi": "cross", "retreat": "cross", "cross": "hesi"},
- "fatigue": {"window": 2.5, "per_move": 0.5, "low_energy": 0.3, "low_tempo": 0.85, "low_exposure": 0.2, "_nota": "cada regate en los últimos 2,5 s encarece el siguiente un 50 %; con menos de 30 % de energía los regates van un 15 % más lentos y el balón queda más expuesto"},
- "break": {"min_wrong": 2.4, "quality_k": 0.9, "max_dist": 1.7, "cooldown": 5.0, "dur": 0.55, "_nota": "Desequilibrio del defensor: SOLO si en el momento de la salida va a más de (min_wrong - quality_k*calidad) m/s hacia el lado contrario, está a menos de max_dist y no lo ha sufrido en los últimos 'cooldown' s. Sin azar."},
+ "tempo_pos": {
+  "PG": 1.12,
+  "SG": 1.06,
+  "SF": 1.0,
+  "PF": 0.94,
+  "C": 0.88
+ },
+ "allowed": {
+  "PG": [
+   "cross",
+   "legs",
+   "behind",
+   "hesi",
+   "spin",
+   "retreat",
+   "inout"
+  ],
+  "SG": [
+   "cross",
+   "legs",
+   "behind",
+   "hesi",
+   "retreat",
+   "inout"
+  ],
+  "SF": [
+   "cross",
+   "legs",
+   "hesi",
+   "spin",
+   "retreat",
+   "inout"
+  ],
+  "PF": [
+   "cross",
+   "hesi",
+   "spin",
+   "retreat"
+  ],
+  "C": [
+   "cross",
+   "hesi",
+   "spin",
+   "retreat"
+  ]
+ },
+ "skill_unlocks": {
+  "x_manos": [
+   "legs",
+   "behind"
+  ]
+ },
+ "fallback": {
+  "behind": "cross",
+  "legs": "cross",
+  "spin": "hesi",
+  "hesi": "cross",
+  "retreat": "cross",
+  "cross": "hesi",
+  "inout": "spin"
+ },
+ "fatigue": {
+  "window": 2.5,
+  "per_move": 0.5,
+  "low_energy": 0.3,
+  "low_tempo": 0.85,
+  "low_exposure": 0.2,
+  "_nota": "cada regate en los últimos 2,5 s encarece el siguiente un 50 %; con menos de 30 % de energía los regates van un 15 % más lentos y el balón queda más expuesto"
+ },
+ "break": {
+  "min_wrong": 2.4,
+  "quality_k": 0.9,
+  "max_dist": 1.7,
+  "cooldown": 5.0,
+  "dur": 0.55,
+  "_nota": "Desequilibrio del defensor: SOLO si en el momento de la salida va a más de (min_wrong - quality_k*calidad) m/s hacia el lado contrario, está a menos de max_dist y no lo ha sufrido en los últimos 'cooldown' s. Sin azar."
+ },
  "moves": {
   "cross": {
-   "name": "Crossover", "icon": "⇄", "anim": "crossover", "switch_hand": true,
-   "cost": 0.07, "sell": {"dir": "ball", "speed": 1.6, "until": 0.15},
-   "exit": {"dir": "free", "lateral": 3.4, "forward": 1.2, "boost": 0.5},
-   "exposure": [[0.0, 0.13, 0.35], [0.13, 0.33, 0.9], [0.33, 9.0, 0.3]],
-   "chain_to": ["drive", "shoot", "pass", "cross", "legs", "behind", "hesi", "spin", "retreat"],
+   "name": "Crossover",
+   "icon": "⇄",
+   "anim": "crossover",
+   "switch_hand": true,
+   "cost": 0.07,
+   "sell": {
+    "dir": "ball",
+    "speed": 1.6,
+    "until": 0.15
+   },
+   "exit": {
+    "dir": "free",
+    "lateral": 3.4,
+    "forward": 1.2,
+    "boost": 0.5
+   },
+   "exposure": [
+    [
+     0.0,
+     0.13,
+     0.35
+    ],
+    [
+     0.13,
+     0.33,
+     0.9
+    ],
+    [
+     0.33,
+     9.0,
+     0.3
+    ]
+   ],
+   "chain_to": [
+    "drive",
+    "shoot",
+    "pass",
+    "cross",
+    "legs",
+    "behind",
+    "hesi",
+    "spin",
+    "retreat",
+    "inout"
+   ],
    "tip": "Amaga hacia la mano del balón y cruza por delante, a ras de suelo, hacia la mano libre. Rápido pero el balón pasa delante del defensor: no lo hagas pegado a él.",
    "fail_close": "El balón cruzó por delante con el defensor a %.1f m: a menos de 1 m es fácil de robar. Úsalo con algo de distancia o usa POR DETRÁS.",
    "desc": "Cambio de mano por delante"
   },
   "legs": {
-   "name": "Entre las piernas", "icon": "⋈", "anim": "legs", "switch_hand": true,
-   "cost": 0.07, "sell": {"dir": "forward", "speed": 1.0, "until": 0.12},
-   "exit": {"dir": "back_free", "lateral": 1.6, "forward": -2.4, "boost": 0.3},
-   "exposure": [[0.0, 0.15, 0.3], [0.15, 0.37, 0.45], [0.37, 9.0, 0.2]],
-   "chain_to": ["shoot", "pass", "cross", "legs", "behind", "hesi", "spin", "retreat"],
+   "name": "Entre las piernas",
+   "icon": "⋈",
+   "anim": "legs",
+   "switch_hand": true,
+   "cost": 0.07,
+   "sell": {
+    "dir": "forward",
+    "speed": 1.0,
+    "until": 0.12
+   },
+   "exit": {
+    "dir": "back_free",
+    "lateral": 1.6,
+    "forward": -2.4,
+    "boost": 0.3
+   },
+   "exposure": [
+    [
+     0.0,
+     0.15,
+     0.3
+    ],
+    [
+     0.15,
+     0.37,
+     0.45
+    ],
+    [
+     0.37,
+     9.0,
+     0.2
+    ]
+   ],
+   "chain_to": [
+    "shoot",
+    "pass",
+    "cross",
+    "legs",
+    "behind",
+    "hesi",
+    "spin",
+    "retreat",
+    "inout"
+   ],
    "tip": "Zancada con el pie de la mano libre adelante y el balón pasa bajo el cuerpo a la otra mano. Te separa del defensor: ideal para encadenar un tiro (paso atrás) o un pase.",
    "fail_close": "",
    "desc": "Cambio de mano bajo el cuerpo y paso atrás"
   },
   "behind": {
-   "name": "Por detrás", "icon": "↻", "anim": "behind", "switch_hand": true,
-   "cost": 0.09, "sell": {"dir": "forward", "speed": 2.6, "until": 0.18},
-   "exit": {"dir": "fwd_free", "lateral": 2.6, "forward": 2.4, "boost": 0.45},
-   "exposure": [[0.0, 9.0, 0.12]],
-   "chain_to": ["drive", "shoot", "pass", "cross", "hesi", "spin"],
+   "name": "Por detrás",
+   "icon": "↻",
+   "anim": "behind",
+   "switch_hand": true,
+   "cost": 0.09,
+   "sell": {
+    "dir": "forward",
+    "speed": 2.6,
+    "until": 0.18
+   },
+   "exit": {
+    "dir": "fwd_free",
+    "lateral": 2.6,
+    "forward": 2.4,
+    "boost": 0.45
+   },
+   "exposure": [
+    [
+     0.0,
+     9.0,
+     0.12
+    ]
+   ],
+   "chain_to": [
+    "drive",
+    "shoot",
+    "pass",
+    "cross",
+    "hesi",
+    "spin",
+    "inout"
+   ],
    "tip": "En carrera, el balón pasa por detrás de la cadera a la otra mano: tu cuerpo queda siempre entre el defensor y el balón. Más lento y cansa más que el crossover.",
    "fail_close": "",
    "desc": "Cambio de mano protegido en carrera"
   },
   "hesi": {
-   "name": "Hesitación", "icon": "⏸", "anim": "hesi", "switch_hand": false,
-   "cost": 0.06, "sell": {"dir": "stop", "speed": 0.0, "until": 0.3},
-   "exit": {"dir": "stick", "lateral": 0.0, "forward": 4.2, "boost": 0.6},
-   "exposure": [[0.0, 0.1, 0.35], [0.1, 0.37, 0.55], [0.37, 9.0, 0.3]],
-   "chain_to": ["drive", "shoot", "pass", "cross", "legs", "behind", "spin", "retreat"],
+   "name": "Hesitación",
+   "icon": "⏸",
+   "anim": "hesi",
+   "switch_hand": false,
+   "cost": 0.06,
+   "sell": {
+    "dir": "stop",
+    "speed": 0.0,
+    "until": 0.3
+   },
+   "exit": {
+    "dir": "stick",
+    "lateral": 0.0,
+    "forward": 4.2,
+    "boost": 0.6
+   },
+   "exposure": [
+    [
+     0.0,
+     0.1,
+     0.35
+    ],
+    [
+     0.1,
+     0.37,
+     0.55
+    ],
+    [
+     0.37,
+     9.0,
+     0.3
+    ]
+   ],
+   "chain_to": [
+    "drive",
+    "shoot",
+    "pass",
+    "cross",
+    "legs",
+    "behind",
+    "spin",
+    "retreat",
+    "inout"
+   ],
    "tip": "Frena, te incorporas mirando al aro como si fueras a tirar y arrancas explosivo. Funciona si el defensor se acerca o se relaja al verte parar.",
    "fail_close": "",
    "desc": "Parada, amago de tiro y arrancada"
   },
   "spin": {
-   "name": "Giro", "icon": "↺", "anim": "spin", "switch_hand": false,
-   "cost": 0.1, "sell": {"dir": "none", "speed": 0.0, "until": 0.0},
-   "exit": {"dir": "ball", "lateral": 2.6, "forward": 2.4, "boost": 0.4},
-   "exposure": [[0.0, 0.2, 0.15], [0.2, 0.35, 0.55], [0.35, 9.0, 0.15]],
-   "chain_to": ["drive", "shoot", "pass", "cross", "hesi"],
+   "name": "Giro",
+   "icon": "↺",
+   "anim": "spin",
+   "switch_hand": false,
+   "cost": 0.1,
+   "sell": {
+    "dir": "none",
+    "speed": 0.0,
+    "until": 0.0
+   },
+   "exit": {
+    "dir": "ball",
+    "lateral": 2.6,
+    "forward": 2.4,
+    "boost": 0.4
+   },
+   "exposure": [
+    [
+     0.0,
+     0.2,
+     0.15
+    ],
+    [
+     0.2,
+     0.35,
+     0.55
+    ],
+    [
+     0.35,
+     9.0,
+     0.15
+    ]
+   ],
+   "chain_to": [
+    "drive",
+    "shoot",
+    "pass",
+    "cross",
+    "hesi"
+   ],
    "tip": "Pivotas dando la espalda al defensor y sales por el lado de la mano del balón. Protege el balón con el cuerpo, pero a mitad de giro no ves a la ayuda: un segundo defensor puede robarlo.",
    "fail_close": "",
    "desc": "Giro de espaldas protegiendo el balón"
   },
   "retreat": {
-   "name": "Retroceso", "icon": "⇩", "anim": "retreat", "switch_hand": false,
-   "cost": 0.05, "sell": {"dir": "none", "speed": 0.0, "until": 0.0},
-   "exit": {"dir": "away", "lateral": 0.0, "forward": -3.0, "boost": 0.0},
-   "exposure": [[0.0, 9.0, 0.2]],
-   "chain_to": ["shoot", "pass", "cross", "legs", "behind", "hesi", "spin", "retreat"],
+   "name": "Retroceso",
+   "icon": "⇩",
+   "anim": "retreat",
+   "switch_hand": false,
+   "cost": 0.05,
+   "sell": {
+    "dir": "none",
+    "speed": 0.0,
+    "until": 0.0
+   },
+   "exit": {
+    "dir": "away",
+    "lateral": 0.0,
+    "forward": -3.0,
+    "boost": 0.0
+   },
+   "exposure": [
+    [
+     0.0,
+     9.0,
+     0.2
+    ]
+   ],
+   "chain_to": [
+    "shoot",
+    "pass",
+    "cross",
+    "legs",
+    "behind",
+    "hesi",
+    "spin",
+    "retreat",
+    "inout"
+   ],
    "tip": "Dos botes bajos dando pasos atrás, de cara al defensor y con el brazo libre en barra. Ganas espacio cuando te presionan para pasar, tirar o empezar otro regate.",
    "fail_close": "",
    "desc": "Botes atrás para ganar espacio"
+  },
+  "inout": {
+   "name": "Amago de crossover",
+   "icon": "⇆",
+   "anim": "inout",
+   "switch_hand": false,
+   "cost": 0.06,
+   "sell": {
+    "dir": "free",
+    "speed": 1.5,
+    "until": 0.16
+   },
+   "exit": {
+    "dir": "ball",
+    "lateral": 2.6,
+    "forward": 1.6,
+    "boost": 0.5
+   },
+   "exposure": [
+    [
+     0.0,
+     0.12,
+     0.35
+    ],
+    [
+     0.12,
+     0.3,
+     0.7
+    ],
+    [
+     0.3,
+     9.0,
+     0.35
+    ]
+   ],
+   "chain_to": [
+    "drive",
+    "shoot",
+    "pass",
+    "cross",
+    "legs",
+    "behind",
+    "hesi",
+    "retreat"
+   ],
+   "tip": "Amagas el crossover: hombros, cabeza y balón van hacia tu mano libre, pero la mano gira sobre el balón y lo devuelve a su lado. Sales por el lado del balón. Castiga al defensor que se tira a tu mano libre.",
+   "fail_close": "",
+   "desc": "Amago de cambio de mano y salida por el mismo lado"
   }
  }
 }

@@ -11,13 +11,14 @@ No usa jugadores reales, marcas deportivas ni material de otros juegos.
 - Sonido: sintetizado con Python (`tools/gen_sfx.py`).
 - Fuentes: Anton y Barlow Condensed (licencia OFL, ver `ASSET_MANIFEST.md`).
 
-## Estado (v0.5: seis regates completos, su defensa y su entrenamiento)
+## Estado (v0.6: cuerpos con codos y rodillas, esqueleto de 40 huesos y amago de crossover)
 
 | | Estado |
 |---|---|
 | Menú (Jugar, Carrera, Entrenamiento, Personajes, Vestuario, Habilidades, Progresión, Perfil, Ajustes) | implementado; probado con capturas en Linux |
 | Partido 1v1, 2v2 y 3v3 contra la IA con reglas completas | implementado; probado con simulaciones automáticas |
-| Seis regates (crossover, entre piernas, por detrás, hesitación, giro, retroceso) con REGATE + dirección, enlaces, defensa sin azar, IA y ejercicios REGATES/ENLACES (`docs/DRIBBLES.md`) | implementado; pruebas automáticas, medida del balón fotograma a fotograma y capturas (sin probar en un móvil) |
+| Cuerpos anatómicos (codos, rodillas, dedos con nudillos, trapecio) y esqueleto de 40 huesos con huesos de apoyo (v0.6) | implementado en los 5; revisado en Blender (Cycles) y en capturas del juego (sin probar en un móvil) |
+| Siete regates (crossover, entre piernas, por detrás, hesitación, giro, retroceso y, desde v0.6, amago de crossover) con REGATE + dirección, enlaces, defensa sin azar, IA y ejercicios REGATES/ENLACES (`docs/DRIBBLES.md`) | implementado; pruebas automáticas, medida del balón fotograma a fotograma y capturas (sin probar en un móvil) |
 | Control de un solo personaje, pedir balón, pantalla, corte, finta | implementado; pruebas automáticas y prueba web de extremo a extremo con toques emulados (sin probar con un dedo real en un móvil) |
 | Cinco posiciones y 10 habilidades equipables | implementado; pruebas automáticas de efectos |
 | Controles táctiles | verificados en Chromium con pantalla táctil emulada a ~6 FPS (`tools/web_controls_test.js`); **no probados en un móvil real** |
@@ -71,7 +72,7 @@ Claude no sirve archivos `.pck`. El motor lo recibe con `engine.preloadFile()`.
 ```
 godot --headless --path game res://tests/tests.tscn                # ~310 comprobaciones: reglas, guardado, física, partidos, control, habilidades, vestuario, carrera, ejercicios...
 godot --headless --path game res://tests/tests.tscn -- --solo-v04  # solo las de la v0.4
-godot --headless --path game res://tests/tests.tscn -- --solo-v05  # solo las de la v0.5 (regates)
+godot --headless --path game res://tests/tests.tscn -- --solo-v05  # solo las de la v0.5 y v0.6 (regates)
 godot --headless --path game res://tools/ball_track.tscn           # balón dibujado en cada regate: velocidad, saltos, tronco
 godot --headless --path game res://tests/tests.tscn -- --sims=30   # más partidos
 godot --headless --path game res://tools/check.tscn                # comprueba que todos los scripts compilan

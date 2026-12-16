@@ -429,11 +429,12 @@ func _pos_sf() -> void:
 		_stick_to(m, me, rival.position)
 		return me.dist_to(rival) < 1.6, 3.0)
 	var bs: Vector3 = me.ball_side()
-	VInput.stick = Vector2(bs.x, bs.z)
+	var gb: Vector3 = (bs - me.drib_basis()[0]).normalized()    # (v0.6) diagonal atrás del lado del balón
+	VInput.stick = Vector2(gb.x, gb.z)
 	_tap(m, "action")
 	_wait(m, func(): return sc.tries > 0, 2.0)
 	VInput.stick = Vector2.ZERO
-	_result(m, "alero: giro junto al defensor (joystick al lado del balón)", true)
+	_result(m, "alero: giro junto al defensor (joystick en diagonal atrás, lado del balón)", true)
 	_next_rep(m)
 	h._tick(m, 10)
 	_tap(m, "action")                                 # parado y lejos (2,4 m): no lo deja atrás

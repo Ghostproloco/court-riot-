@@ -25,7 +25,7 @@ cambia según la situación y el botón parpadea 0,35 s cuando cambia:
 |---|---|---|---|---|
 | Grande | TIRAR / BANDEJA / MATE / GANCHO | PEDIR | REBOTE | TAPÓN |
 | 2 | PASAR | PANTALLA | — | DEFENSA (mantener) · CAMBIO en modo equipo |
-| 3 | REGATE + dirección (6 regates, v0.5: ver `DRIBBLES.md`) · ESPALDAS / ENCARAR (pívot, joystick suelto) | CORTE | — | ROBAR |
+| 3 | REGATE + dirección (7 regates, v0.5–v0.6: ver `DRIBBLES.md`) · ESPALDAS / ENCARAR (pívot, joystick suelto) | CORTE | — | ROBAR |
 | 4 | SPRINT | SPRINT | SPRINT | SPRINT |
 
 - **TIRAR:** el tiro empieza al pulsar (sin espera). Si sueltas en menos de 0,17 s es una **finta** (0,38 s,

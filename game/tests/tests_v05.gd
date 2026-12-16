@@ -49,7 +49,7 @@ func _exit_stick(me, mv: String) -> Vector2:
 	var f: Vector3 = me.drib_basis()[0]
 	var bs: Vector3 = me.ball_side()
 	var v: Vector3 = {"cross": -bs, "legs": (-bs - f).normalized(), "behind": (f - bs).normalized(), "hesi": f,
-		"spin": (bs + f).normalized(), "retreat": -f}[mv]
+		"spin": (bs + f).normalized(), "retreat": -f, "inout": (bs + f * 0.5).normalized()}[mv]
 	return Vector2(v.x, v.z)
 
 ## Ejecuta un regate desde parado (balón en la mano indicada) con el joystick hacia su salida.
@@ -65,6 +65,7 @@ func _run_move(m: Match, me, mv: String, hand := "R", pos := Vector3(0, 0, 6.5))
 	var max_v := 0.0
 	var sell_v := 0.0
 	var t_cut := -1.0
+	var p_cut := Vector3.ZERO
 	while me.state == Player.DRIB and m.sim_time - t0 < 2.0:
 		h._tick(m)
 		var v := Vector2(me.vel.x, me.vel.z).length()
@@ -73,6 +74,7 @@ func _run_move(m: Match, me, mv: String, hand := "R", pos := Vector3(0, 0, 6.5))
 			sell_v = maxf(sell_v, v)
 		elif t_cut < 0.0:
 			t_cut = m.sim_time - t0
+			p_cut = me.position
 	VInput.stick = Vector2.ZERO
 	var dp: Vector3 = me.position - p0
 	var f: Vector3 = (Court.rim() - p0)
@@ -80,7 +82,7 @@ func _run_move(m: Match, me, mv: String, hand := "R", pos := Vector3(0, 0, 6.5))
 	f = f.normalized()
 	var r := Vector3(-f.z, 0, f.x)
 	return {"ok": ok, "hand": me.hand, "fwd": dp.dot(f), "right": dp.dot(r), "dur": m.sim_time - t0, "max_v": max_v,
-		"sell_v": sell_v, "has": me.has_ball}
+		"sell_v": sell_v, "has": me.has_ball, "cut_right": (p_cut - p0).dot(r) if t_cut >= 0.0 else 0.0}
 
 # ------------------------------------------------------------------ clasificación
 
@@ -92,17 +94,18 @@ func test_classify() -> void:
 	m.ball.give(me)
 	me.hand = "R"
 	var cases := {Vector2(0, -1): "hesi", Vector2(-0.7, -0.7): "behind", Vector2(-1, 0): "cross",
-		Vector2(-0.7, 0.7): "legs", Vector2(0, 1): "retreat", Vector2(1, 0): "spin", Vector2(0.7, -0.7): "spin",
-		Vector2.ZERO: "cross"}
+		Vector2(-0.7, 0.7): "legs", Vector2(0, 1): "retreat", Vector2(0.7, 0.7): "spin", Vector2(1, 0): "inout",
+		Vector2(0.7, -0.7): "inout", Vector2.ZERO: "cross"}
 	var bad := []
 	for st in cases:
 		if me.pick_dribble(st) != cases[st]:
 			bad.append("%s→%s (esperado %s)" % [str(st), me.pick_dribble(st), cases[st]])
-	h.ok(bad.is_empty(), "base, balón en la derecha: 8 direcciones dan el regate previsto %s" % str(bad))
+	h.ok(bad.is_empty(), "base, balón en la derecha: 9 direcciones dan el regate previsto %s" % str(bad))
 	me.hand = "L"           # con la izquierda, la mano libre es la derecha: el espejo
-	h.ok(me.pick_dribble(Vector2(1, 0)) == "cross" and me.pick_dribble(Vector2(-1, 0)) == "spin"
+	h.ok(me.pick_dribble(Vector2(1, 0)) == "cross" and me.pick_dribble(Vector2(-1, 0)) == "inout"
+		and me.pick_dribble(Vector2(-0.7, 0.7)) == "spin"
 		and me.pick_dribble(Vector2(0.7, 0.7)) == "legs" and me.pick_dribble(Vector2(0.7, -0.7)) == "behind",
-		"balón en la izquierda: crossover a la derecha, giro a la izquierda (espejo)")
+		"balón en la izquierda: crossover a la derecha, amago y giro a la izquierda (espejo)")
 	# en el lateral derecho (x=6) la referencia es el aro, no la pantalla: «hacia el aro» es -X
 	_place(me, Vector3(6.0, 0, 1.0))
 	me.hand = "R"
@@ -117,6 +120,7 @@ func test_classify() -> void:
 	c.hand = "R"
 	h.ok(c.pick_dribble(Vector2(-0.7, 0.7)) == "cross" and c.pick_dribble(Vector2(-0.7, -0.7)) == "cross",
 		"pívot: entre piernas y por detrás no están en su repertorio (sale crossover)")
+	h.ok(c.pick_dribble(Vector2(1, 0)) == "spin", "pívot: sin amago de crossover (hacia la mano del balón sale giro)")
 	c.skills["x_manos"] = 1
 	h.ok(c.pick_dribble(Vector2(-0.7, 0.7)) == "legs", "pívot con «Manos de base» equipada: ya puede entre piernas")
 	m2.queue_free()
@@ -126,7 +130,8 @@ func test_classify() -> void:
 	_place(sg, Vector3(0, 0, 6.5))
 	m3.ball.give(sg)
 	sg.hand = "R"
-	h.ok(sg.pick_dribble(Vector2(1, 0)) == "hesi", "escolta: sin giro; hacia la mano del balón sale hesitación")
+	h.ok(sg.pick_dribble(Vector2(1, 0)) == "inout" and sg.pick_dribble(Vector2(0.7, 0.7)) == "hesi",
+		"escolta: amago de crossover sí; sin giro (en su sector sale hesitación)")
 	m3.queue_free()
 
 # ------------------------------------------------------------------ movimientos
@@ -136,7 +141,7 @@ func test_moves() -> void:
 	var me = m.controlled
 	_rival_away(m)
 	var r := {}
-	for mv in ["cross", "legs", "behind", "hesi", "spin", "retreat"]:
+	for mv in ["cross", "legs", "behind", "hesi", "spin", "retreat", "inout"]:
 		r[mv] = _run_move(m, me, mv)
 		h.ok(r[mv]["ok"] and r[mv]["has"], "%s: se ejecuta y conserva el balón" % mv)
 	print("    desplazamiento (m) y mano final: ", JSON.stringify(r))
@@ -150,6 +155,9 @@ func test_moves() -> void:
 	h.ok(r["spin"]["hand"] == "R" and r["spin"]["right"] > 0.3 and r["spin"]["fwd"] > 0.3,
 		"giro: sale por el lado de la mano del balón (%.2f m) avanzando %.2f m" % [r["spin"]["right"], r["spin"]["fwd"]])
 	h.ok(r["retreat"]["hand"] == "R" and r["retreat"]["fwd"] < -0.7, "retroceso: misma mano y gana %.2f m hacia atrás" % -r["retreat"]["fwd"])
+	h.ok(r["inout"]["hand"] == "R" and r["inout"]["cut_right"] < -0.03 and r["inout"]["right"] > 0.4 and r["inout"]["fwd"] > 0.2,
+		"amago de crossover: vende hacia la mano libre (%.2f m) y sale por el lado del balón (%.2f m, avanza %.2f m) con la misma mano"
+		% [-r["inout"]["cut_right"], r["inout"]["right"], r["inout"]["fwd"]])
 	# ninguno es «el mismo desplazamiento lateral con otro nombre»: direcciones distintas
 	var dirs := []
 	for mv in r:
@@ -312,6 +320,20 @@ func test_defense() -> void:
 	d.vel = Vector3(2.8, 0, 0)
 	m.on_drib_cut(me, "cross", exit_dir)
 	h.ok(d.state != Player.STUN, "a 2,1 m el mismo error no le desequilibra (contrajuego: dejar distancia)")
+	# amago de crossover: castiga al que se tira a la mano libre (sale por el lado del balón, +X)
+	d.broke_t = -99.0
+	_place(d, Vector3(0, 0, 5.3), me.position)
+	_place(me, Vector3(0, 0, 6.5))
+	m.ball.give(me)
+	me.hand = "R"
+	me.begin_dribble("inout")
+	me.st["q"] = 0.6
+	d.vel = Vector3(1.0, 0, 0)                    # va hacia el lado del balón: lee bien
+	m.on_drib_cut(me, "inout", Vector3(1, 0, 0))
+	h.ok(d.state != Player.STUN, "amago de crossover: el defensor que no muerde (va al lado del balón) no cae en él")
+	d.vel = Vector3(-2.8, 0, 0)                   # muerde el amago hacia la mano libre
+	m.on_drib_cut(me, "inout", Vector3(1, 0, 0))
+	h.ok(d.state == Player.STUN, "amago de crossover: el que se tira a la mano libre (2,8 m/s) pierde el equilibrio")
 	m.queue_free()
 	# robo según exposición: crossover pegado (balón por delante) frente a por detrás (cuerpo en medio)
 	var rates := {}
@@ -409,7 +431,7 @@ func test_ai() -> void:
 	h.ok(a["move"] in ["cross", "behind"], "IA: defensor yéndose a la mano del balón → cambio de mano (%s)" % a["move"])
 	d.vel = Vector3(-1.5, 0, 0)                   # se va a mi mano libre
 	a = ai0._pick_dribble(me, d)
-	h.ok(a["move"] in ["spin", "hesi"], "IA: defensor yéndose a la mano libre → giro o hesitación hacia el otro lado (%s)" % a["move"])
+	h.ok(a["move"] in ["inout", "spin", "hesi"], "IA: defensor yéndose a la mano libre → amago de crossover, giro o hesitación hacia el otro lado (%s)" % a["move"])
 	d.vel = Vector3.ZERO
 	_place(d, Vector3(0, 0, 4.4), me.position)    # me deja 2,1 m
 	a = ai0._pick_dribble(me, d)
@@ -482,7 +504,7 @@ func test_drills() -> void:
 	var m: Match = t4._drill("regates", "kai")
 	var sc = m.scenario
 	var me = m.controlled
-	h.ok(sc.goal == 6 and sc.steps.size() == 6, "regates (base): 6 pasos, uno por regate (%d)" % sc.goal)
+	h.ok(sc.goal == 7 and sc.steps.size() == 7, "regates (base): 7 pasos, uno por regate (%d)" % sc.goal)
 	# un fallo de dirección: pide el primero y empujo hacia el aro
 	h._tick(m, 10)
 	var first: String = sc.steps[0]
@@ -505,7 +527,7 @@ func test_drills() -> void:
 	h.ok(sc.feedback.contains("Sin energía"), "el fallo dice que falta energía y cuánto")
 	t4._next_rep(m)
 	var names := []
-	for i in 6:
+	for i in 7:
 		h._tick(m, 10)
 		var want: String = sc.steps[sc.ok_count]
 		VInput.stick = _sector_stick(me, want)
@@ -519,7 +541,7 @@ func test_drills() -> void:
 		if sc.done:
 			break
 		t4._next_rep(m)
-	h.ok(sc.done and sc.won and sc.ok_count == 6, "regates: los seis con la dirección explicada (%s)" % ", ".join(names))
+	h.ok(sc.done and sc.won and sc.ok_count == 7, "regates: los siete con la dirección explicada (%s)" % ", ".join(names))
 	m.queue_free()
 	# habilidad «Manos rápidas»: el pívot gana entre piernas y por detrás, y el regate cuesta menos
 	var mb: Match = _m1("brick", "nova")
@@ -534,14 +556,14 @@ func test_drills() -> void:
 	m = t4._drill("regates", "brick")
 	h.ok(m.scenario.goal == m.controlled.drib_allowed().size() and not "legs" in m.scenario.steps, "regates (pívot): solo los de su posición (%s)" % str(m.scenario.steps))
 	m.queue_free()
-	# ENLACES (base: seis enlaces) --------------------------------------
+	# ENLACES (base: siete enlaces) -------------------------------------
 	m = t4._drill("enlaces", "kai")
 	sc = m.scenario
 	me = m.controlled
-	h.ok(sc.goal == 6, "enlaces (base): 6 enlaces")
+	h.ok(sc.goal == 7, "enlaces (base): 7 enlaces")
 	var got := []
 	var guard := 0
-	while not sc.done and guard < 9:
+	while not sc.done and guard < 11:
 		guard += 1
 		h._tick(m, 10)
 		var c: Array = sc.steps[sc.ok_count % sc.steps.size()]

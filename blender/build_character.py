@@ -168,7 +168,72 @@ class Builder:
                 (f"{n}Foot", J[f"ankle{s}"], J[f"ball{s}"], f"{n}LowerLeg", 0),
                 (f"{n}Toes", J[f"ball{s}"], J[f"toe{s}"], f"{n}Foot", 0),
             ]
+        # huesos auxiliares (entrega 2): giran la mitad que su hueso de referencia (o la mitad de la torsión
+        # de la mano) y sostienen la piel de hombros, codos, caderas y rodillas para que no se aplaste.
+        # Mismo eje que el hueso al que siguen: así su giro local es directamente comparable.
+        for s in SIDES:
+            n = side_name(s)
+            sh, el, wr = J[f"sh{s}"], J[f"el{s}"], J[f"wr{s}"]
+            hp, kn, an = J[f"hip{s}"], J[f"knee{s}"], J[f"ankle{s}"]
+            ua, fa = (el - sh).normalized(), (wr - el).normalized()
+            ul, ll = (kn - hp).normalized(), (an - kn).normalized()
+            B += [
+                (f"{n}UpperArmHalf", sh, sh + ua * 0.08, f"{n}Shoulder", 0),
+                (f"{n}ElbowHalf", el, el + fa * 0.06, f"{n}UpperArm", 0),
+                (f"{n}ForeArmTwist", el + (wr - el) * 0.55, wr, f"{n}LowerArm", 0),
+                (f"{n}UpperLegHalf", hp, hp + ul * 0.1, "Hips", 0),
+                (f"{n}KneeHalf", kn, kn + ll * 0.08, f"{n}UpperLeg", 0),
+            ]
         return B
+
+    # (hueso auxiliar, hueso que sigue, modo): "half" = mitad de su giro; "twist" = mitad de su torsión
+    HELPERS = [("UpperArmHalf", "UpperArm", "half"), ("ElbowHalf", "LowerArm", "half"), ("ForeArmTwist", "Hand", "twist"),
+               ("UpperLegHalf", "UpperLeg", "half"), ("KneeHalf", "LowerLeg", "half")]
+
+    # ------------------------------------------------------------------ anatomía de brazos y piernas
+    def arm_geom(self, s):
+        """Eje y perfil del brazo: hombro con deltoides, bíceps y tríceps, codo con olécranon detrás,
+        antebrazo con el braquiorradial arriba y muñeca aplanada en el plano de la palma.
+        Radios (fuera, dentro, delante, detrás) en metros antes de escalar."""
+        J, P = self.J, self.P
+        k = SIDES[s]
+        sh, el, wr = J[f"sh{s}"], J[f"el{s}"], J[f"wr{s}"]
+        start = sh + Vector((-k * 0.065, 0.004, -0.004))
+        lm = P["limb"] * 1.06
+        mu = P.get("muscle", 1.0)
+        def K(t, o, i, f, b, bulge=1.0):
+            g = lm * (1 + (mu - 1) * bulge)
+            return (t, (o * g, i * g, f * g, b * g))
+        keys = [K(0.0, 0.036, 0.036, 0.04, 0.036), K(0.16, 0.046, 0.042, 0.05, 0.044), K(0.25, 0.057, 0.048, 0.057, 0.053),
+                K(0.33, 0.064, 0.048, 0.059, 0.057), K(0.41, 0.058, 0.046, 0.056, 0.055),
+                K(0.48, 0.049, 0.045, 0.058, 0.053), K(0.56, 0.044, 0.043, 0.054, 0.049),
+                K(0.625, 0.039, 0.039, 0.041, 0.043, 0.4), K(0.667, 0.037, 0.039, 0.035, 0.044, 0.1),
+                K(0.705, 0.046, 0.04, 0.041, 0.041, 0.6), K(0.76, 0.045, 0.038, 0.042, 0.038),
+                K(0.84, 0.037, 0.032, 0.038, 0.033, 0.6), K(0.93, 0.025, 0.023, 0.031, 0.029, 0.2),
+                K(1.0, 0.021, 0.02, 0.028, 0.027, 0.0)]
+        return [start, sh, el, wr], keys
+
+    def leg_geom(self, s):
+        """Eje y perfil de la pierna: glúteo y cuádriceps, vasto interno sobre la rodilla, rótula,
+        gemelo marcado por detrás y tobillo con el tendón."""
+        J, P = self.J, self.P
+        k = SIDES[s]
+        hp, kn, an = J[f"hip{s}"], J[f"knee{s}"], J[f"ankle{s}"]
+        lm = P["limb"]
+        mu = P.get("muscle", 1.0)
+        def K(t, o, i, f, b, bulge=1.0):
+            g = lm * (1 + (mu - 1) * bulge)
+            return (t, (o * g, i * g, f * g, b * g))
+        keys = [K(0.0, 0.096, 0.08, 0.09, 0.1), K(0.33, 0.093, 0.084, 0.092, 0.097),
+                K(0.44, 0.088, 0.08, 0.09, 0.084), K(0.54, 0.083, 0.072, 0.084, 0.076),
+                K(0.615, 0.068, 0.07, 0.07, 0.062), K(0.667, 0.055, 0.056, 0.06, 0.052, 0.2),
+                K(0.705, 0.052, 0.053, 0.055, 0.058, 0.4), K(0.77, 0.056, 0.06, 0.051, 0.074),
+                K(0.845, 0.047, 0.05, 0.045, 0.058), K(0.93, 0.037, 0.037, 0.037, 0.041, 0.3),
+                K(1.0, 0.036, 0.036, 0.037, 0.035, 0.0)]
+        return [hp + Vector((-k * 0.01, 0, 0.07)), hp, kn, an + Vector((0, 0, -0.02))], keys
+
+    def limb_r(self, keys, t, grow=0.0):
+        return tuple(r + grow for r in L._lerp_keys(keys, t))
 
     # ------------------------------------------------------------------ utilidades
     def add(self, ob, part):
@@ -208,27 +273,19 @@ class Builder:
         self.add(L.loft("torso", path, keys, rings=26, seg=24, material=self.m_skin), P_TORSO)
         # cuello
         nk = P["neck"]
-        self.add(L.loft("neck", [Vector((0, 0.01, (self.sz - 0.04))), Vector((0, 0.016, self.chin_z + 0.07))],
-                        [(0, (0.072 * nk, 0.064 * nk, 0.066 * nk, 2.2)), (1, (0.058 * nk, 0.052 * nk, 0.06 * nk, 2.2))],
-                        rings=8, seg=16, material=self.m_skin), P_NECK)
-        lm = P["limb"]
+        # cuello con trapecio: la base se abre hacia los hombros (antes el cuello caía recto sobre ellos)
+        self.add(L.loft("neck", [Vector((0, 0.014, (self.sz - 0.05))), Vector((0, 0.012, self.sz + 0.02)),
+                                 Vector((0, 0.016, self.chin_z + 0.07))],
+                        [(0, (0.115 * nk, 0.06 * nk, 0.075 * nk, 2.4)), (0.5, (0.105 * nk, 0.06 * nk, 0.074 * nk, 2.5)),
+                         (0.64, (0.078 * nk, 0.058 * nk, 0.066 * nk, 2.3)), (0.8, (0.063 * nk, 0.054 * nk, 0.061 * nk, 2.2)),
+                         (1, (0.058 * nk, 0.052 * nk, 0.06 * nk, 2.2))],
+                        rings=14, seg=20, material=self.m_skin), P_NECK)
         for s, k in SIDES.items():
-            sh, el, wr = J[f"sh{s}"], J[f"el{s}"], J[f"wr{s}"]
-            start = sh + Vector((-k * 0.06, 0, -0.01))
-            lm = P["limb"] * 1.06
-            arm = L.loft(f"arm{s}", [start, sh, el, wr],
-                         [(0.0, (0.05 * lm, 0.05 * lm, 0.05 * lm, 2)), (0.36, (0.054 * lm, 0.053 * lm, 0.052 * lm, 2)),
-                          (0.5, (0.046 * lm, 0.05 * lm, 0.046 * lm, 2)), (0.67, (0.036 * lm, 0.037 * lm, 0.037 * lm, 2)),
-                          (0.78, (0.042 * lm, 0.042 * lm, 0.04 * lm, 2)), (1.0, (0.028 * lm, 0.024 * lm, 0.024 * lm, 2))],
-                         rings=30, seg=14, side=(0, 1, 0), material=self.m_skin)
+            path, keys = self.arm_geom(s)
+            arm = L.limb_loft(f"arm{s}", path, keys, (k, 0, 1), rings=40, seg=16, cap0=False, material=self.m_skin)
             self.add(arm, P_ARM_L if s == "L" else P_ARM_R)
-            lm = P["limb"]
-            hp, kn, an = J[f"hip{s}"], J[f"knee{s}"], J[f"ankle{s}"]
-            leg = L.loft(f"leg{s}", [hp + Vector((-k * 0.01, 0, 0.07)), hp, kn, an + Vector((0, 0, -0.02))],
-                         [(0.0, (0.095 * lm, 0.09 * lm, 0.09 * lm, 2)), (0.33, (0.09 * lm, 0.088 * lm, 0.09 * lm, 2)),
-                          (0.52, (0.075 * lm, 0.08 * lm, 0.07 * lm, 2)), (0.67, (0.054 * lm, 0.058 * lm, 0.05 * lm, 2)),
-                          (0.8, (0.058 * lm, 0.05 * lm, 0.068 * lm, 2)), (1.0, (0.036 * lm, 0.036 * lm, 0.036 * lm, 2))],
-                         rings=30, seg=16, side=(1, 0, 0), material=self.m_skin)
+            path, keys = self.leg_geom(s)
+            leg = L.limb_loft(f"leg{s}", path, keys, (k, 0, 0), rings=40, seg=18, cap0=False, material=self.m_skin)
             self.add(leg, P_LEG_L if s == "L" else P_LEG_R)
             self.hand(s)
 
@@ -247,16 +304,22 @@ class Builder:
         base = wr + d * pl
         fl = [0.95, 1.05, 1.0, 0.82]
         for i, off in enumerate((-0.027, -0.009, 0.009, 0.026)):
-            o = base + t * (-off * sc) - d * 0.004
-            l1 = hl * 0.28 * fl[i]
-            l2 = hl * 0.24 * fl[i]
+            # tres falanges (0,25 / 0,16 / 0,12 de la mano) con nudillos y yema; en reposo algo curvadas
+            o = base + t * (-off * sc) - d * 0.006
             spread = t * (-off * 0.25)
-            p1 = o + (d + spread).normalized() * l1 + n * 0.01
-            p2 = p1 + (d * 0.8 + n * 0.6).normalized() * l2
-            r = 0.0095 * sc * (0.9 if i == 3 else 1.0)
-            f = L.loft(f"fing{s}{i}", [o, (o + p1) / 2 + n * 0.002, p1, p2],
-                       [(0, (r, r, r, 2)), (0.6, (r * 0.95, r * 0.9, r * 0.9, 2)), (1, (r * 0.75, r * 0.7, r * 0.7, 2))],
-                       rings=9, seg=8, side=t, material=self.m_skin)
+            d1 = (d + spread).normalized()
+            p1 = o + d1 * hl * 0.25 * fl[i] + n * 0.006
+            d2 = (d1 * 0.9 + n * 0.32).normalized()
+            p2 = p1 + d2 * hl * 0.16 * fl[i]
+            d3 = (d2 * 0.85 + n * 0.4).normalized()
+            p3 = p2 + d3 * hl * 0.12 * fl[i]
+            r = 0.0098 * sc * (0.88 if i == 3 else 1.0)
+            f = L.loft(f"fing{s}{i}", [o - d1 * 0.004, o, p1, p2, p3],
+                       [(0, (r * 1.08, r * 1.0, r * 1.0, 2.1)), (0.25, (r * 1.12, r * 1.05, r * 1.0, 2.1)),
+                        (0.4, (r * 0.95, r * 0.9, r * 0.88, 2.2)), (0.5, (r * 1.0, r * 0.95, r * 0.92, 2.2)),
+                        (0.64, (r * 0.86, r * 0.82, r * 0.8, 2.2)), (0.75, (r * 0.88, r * 0.83, r * 0.8, 2.2)),
+                        (0.92, (r * 0.78, r * 0.72, r * 0.72, 2.2)), (1, (r * 0.45, r * 0.4, r * 0.4, 2.0))],
+                       rings=14, seg=8, side=t, material=self.m_skin)
             self.add(f, P_FING_L if s == "L" else P_FING_R)
         th0 = wr + d * hl * 0.1 + t * 0.022 * sc + n * 0.006
         th1 = th0 + (d * 0.6 + t * 0.5 + n * 0.35).normalized() * hl * 0.28
@@ -515,13 +578,73 @@ class Builder:
 
     # --- camiseta
     def top_base(self):
-        """Camiseta sin mangas (abierta arriba y abajo), ribetes y dorsal."""
+        """Camiseta sin mangas con sisas recortadas de verdad (entrega 2): la tela cubre el tronco y se
+        corta en dos elipses laterales; el ribete sigue el borde. Antes la sisa salía de cruzar la piel
+        con la tela y el borde quedaba dentado."""
         P, J, H = self.P, self.J, self.H
-        path, keys = self.torso_keys(grow=0.012, front_grow=0.006, z0=0.49 * H, z1=(self.sz + 0.03), jersey=True)
-        self.add(L.loft("jersey", path, keys, rings=24, seg=26, cap0=False, cap1=False, material=self.m_jersey), P_JERSEY)
+        path, keys = self.torso_keys(grow=0.012, front_grow=0.006, z0=0.49 * H, z1=(self.sz + 0.03))
+        ob = L.loft("jersey", path, keys, rings=40, seg=40, cap0=False, cap1=False, material=self.m_jersey)
+        self.add(ob, P_JERSEY)
         for zt, grow in (((self.sz + 0.03), 0.016), (0.49 * H, 0.016)):
-            self._torso_ring(zt, grow, 0.0055, self.m_trim, jersey=True)
-        self.numbers()
+            self._torso_ring(zt, grow, 0.0055, self.m_trim)
+        for loop in self._cut_armholes(ob):
+            k = 1 if loop[0].x > 0 else -1
+            tr = L.tube_loop("armtrim", loop, 0.0068, seg=6, material=self.m_trim)
+            self.add(tr, P_ARMTRIM_L if k > 0 else P_ARMTRIM_R)
+        self.numbers(jersey=False)
+
+    def armhole(self):
+        """Elipse de la sisa en el plano |x|-z: centro (xc, zc), semiejes (ax, az)."""
+        sw = abs(self.J["shL"].x)
+        xc = sw + 0.045
+        return xc, self.sz - 0.035, xc - 0.098, 0.155
+
+    def _cut_armholes(self, ob, seg=40):
+        """Borra las caras dentro de la sisa, ajusta el borde a la elipse y devuelve los bordes (lazos
+        ordenados de puntos) para el ribete."""
+        xc, zc, ax, az = self.armhole()
+        yc, ay = 0.01, 0.15    # por delante y por detrás la sisa es más estrecha que en el costado
+        bm = bmesh.new()
+        bm.from_mesh(ob.data)
+        bm.verts.ensure_lookup_table()
+        nv = len(bm.verts)
+        end_ring = {v for v in bm.verts if v.index < seg or v.index >= nv - seg}   # bordes de cuello y bajo
+        def inside(co):
+            return ((abs(co.x) - xc) / ax) ** 2 + ((co.z - zc) / az) ** 2 + ((co.y - yc) / ay) ** 2 < 1.0
+        dead = [f for f in bm.faces if inside(f.calc_center_median())]
+        bmesh.ops.delete(bm, geom=dead, context='FACES')
+        bound = [e for e in bm.edges if e.is_boundary]
+        hole_edges = [e for e in bound if not any(v in end_ring for v in e.verts)]
+        verts = {v for e in hole_edges for v in e.verts}
+        for v in verts:   # el borde sobre el elipsoide, sin mover y (la tela sigue pegada al tronco)
+            dx, dz = abs(v.co.x) - xc, v.co.z - zc
+            q = 1.0 - ((v.co.y - yc) / ay) ** 2
+            r = math.sqrt((dx / ax) ** 2 + (dz / az) ** 2)
+            if r > 1e-6 and q > 0.05:
+                sq = math.sqrt(q)
+                v.co.x = math.copysign(xc + dx / r * sq, v.co.x)
+                v.co.z = zc + dz / r * sq
+        # cada sisa: sus vértices de borde ordenados por ángulo alrededor del eje x (delante, arriba,
+        # detrás, abajo). Más robusto que recorrer aristas cuando dos caras borradas se tocan en un vértice.
+        loops = []
+        for k in (1, -1):
+            vs = [v for v in verts if v.co.x * k > 0]
+            if len(vs) < 8:
+                continue
+            cy = sum(v.co.y for v in vs) / len(vs)
+            cz = sum(v.co.z for v in vs) / len(vs)
+            vs.sort(key=lambda v: math.atan2(v.co.z - cz, v.co.y - cy))
+            pts = [v.co.copy() for v in vs]
+            for _ in range(4):
+                pts = [(pts[i - 1] + pts[i] * 2 + pts[(i + 1) % len(pts)]) / 4 for i in range(len(pts))]
+            loops.append(pts)
+        for f in bm.faces:   # normales hacia fuera del eje del tronco (el tubo es abierto)
+            c = f.calc_center_median()
+            if f.normal.dot(Vector((c.x, c.y - 0.008, 0))) < 0:
+                f.normal_flip()
+        bm.to_mesh(ob.data)
+        bm.free()
+        return loops
 
     def top_alt(self):
         """Camiseta de calentamiento de manga corta: más holgada, mangas del color secundario y
@@ -818,14 +941,80 @@ class Builder:
             part_bones[P_SOCK_L if o else P_SOCK_R] = side_b(s, ["LowerLeg", "Foot"])
             part_bones[P_SLEEVE_L if o else P_SLEEVE_R] = side_b(s, ["Shoulder", "UpperArm"]) + ["UpperChest"]
             part_bones[P_LONGLEG_L if o else P_LONGLEG_R] = ["Hips"] + side_b(s, ["UpperLeg", "LowerLeg"])
-        for ob in meshes.values():
+        # el tronco ya no sigue al brazo o al muslo entero: sigue a su hueso de medio giro
+        part_bones[P_TORSO] = ["Hips", "Spine", "Chest", "UpperChest", "Neck", "LeftShoulder", "RightShoulder",
+                               "LeftUpperArmHalf", "RightUpperArmHalf", "LeftUpperLegHalf", "RightUpperLegHalf"]
+        chains = {}
+        for s in SIDES:
+            n = side_name(s)
+            pts = self.arm_geom(s)[0]
+            s_sh, s_el, s_wr = L.arc_len(pts, 1), L.arc_len(pts, 2), L.arc_len(pts, 3)
+            lm = self.P["limb"]
+            tw0, tw1 = s_el + 0.06, s_wr - 0.035   # torsión repartida por el antebrazo
+            chains[P_ARM_L if s == "L" else P_ARM_R] = (pts, [
+                (s_sh, 0.06, f"{n}Shoulder", f"{n}UpperArmHalf", f"{n}UpperArm"),
+                (s_el, 0.05 * lm, f"{n}UpperArm", f"{n}ElbowHalf", f"{n}LowerArm"),
+                ((tw0 + tw1) / 2, (tw1 - tw0) / 2, f"{n}LowerArm", None, f"{n}ForeArmTwist"),
+                (s_wr, 0.03, f"{n}ForeArmTwist", None, f"{n}Hand")])
+            pts = self.leg_geom(s)[0]
+            s_hp, s_kn, s_an = L.arc_len(pts, 1), L.arc_len(pts, 2), L.arc_len(pts, 3)
+            chains[P_LEG_L if s == "L" else P_LEG_R] = (pts, [
+                (s_hp, 0.075, "Hips", f"{n}UpperLegHalf", f"{n}UpperLeg"),
+                (s_kn, 0.06 * lm, f"{n}UpperLeg", f"{n}KneeHalf", f"{n}LowerLeg"),
+                (s_an - 0.02, 0.03, f"{n}LowerLeg", None, f"{n}Foot")])
+        def custom(part, co):
+            c = chains.get(part)
+            return L.chain_weights(co, *c)[0] if c else None
+        skin_parts = {P_TORSO, P_NECK, P_ARM_L, P_ARM_R, P_LEG_L, P_LEG_R}
+        L.skin_by_parts(body, arm, part_bones, custom=custom)
+        # la ropa: primero fuera de la piel (en reposo), luego con los pesos de la piel de debajo
+        bvh = L.skin_bvh(body, {P_ARM_L, P_ARM_R, P_LEG_L, P_LEG_R})
+        limb_cloth = {P_SLEEVE_L, P_SLEEVE_R, P_KNEE_L, P_KNEE_R, P_WRIST_L, P_WRIST_R, P_SOCK_L, P_SOCK_R,
+                      P_ARM_L, P_ARM_R}
+        cloth_parts = {P_JERSEY, P_SHORTS, P_ARMTRIM_L, P_ARMTRIM_R, P_SHORTLEG_L, P_SHORTLEG_R, P_KNEE_L, P_KNEE_R,
+                       P_WRIST_L, P_WRIST_R, P_SOCK_L, P_SOCK_R, P_SLEEVE_L, P_SLEEVE_R, P_LONGLEG_L, P_LONGLEG_R, P_TEE}
+        self.pushed = {}
+        for gname, ob in meshes.items():
+            if gname == "body":
+                continue
+            self.pushed[gname] = L.push_out(ob, bvh, 0.004, limb_cloth)
             # el bajo de la camiseta (alternativa) va con la cadera: al levantar los brazos no sube y no
             # deja a la vista la cintura del pantalón
-            L.skin_by_parts(ob, arm, part_bones, pin={P_TEE: (0.6 * self.H, 0.7 * self.H, "Hips")})
+            L.skin_by_parts(ob, arm, part_bones, custom=custom)
+            L.transfer_weights(ob, body, cloth_parts, skin_parts, pin={P_TEE: (0.6 * self.H, 0.7 * self.H, "Hips")})
         self.body_ob, self.arm_ob = body, arm
         self.meshes = meshes
         events = anims.build_all(self, arm)
+        self.bake_helpers(arm, events)
         return body, arm, events
+
+    def bake_helpers(self, arm, events):
+        """Rellena en cada animación los huesos auxiliares, fotograma a fotograma, a partir del giro local
+        de su hueso de referencia (mismo eje en reposo): mitad del giro, o mitad de la torsión."""
+        from mathutils import Quaternion
+        sc = bpy.context.scene
+        ad = arm.animation_data
+        for name in events:
+            act = bpy.data.actions.get(name)
+            if act is None:
+                continue
+            ad.action = act
+            f0, f1 = int(act.frame_range[0]), int(math.ceil(act.frame_range[1]))
+            for f in range(f0, f1 + 1):
+                sc.frame_set(f)
+                for s in SIDES:
+                    n = side_name(s)
+                    for hb, src, mode in self.HELPERS:
+                        q = arm.pose.bones[f"{n}{src}"].rotation_quaternion.normalized()
+                        if mode == "twist":   # componente de giro alrededor del eje del hueso (Y)
+                            q = Quaternion((q.w, 0.0, q.y, 0.0))
+                            q = q.normalized() if q.magnitude > 1e-6 else Quaternion()
+                        if q.w < 0:
+                            q = -q
+                        pb = arm.pose.bones[f"{n}{hb}"]
+                        pb.rotation_quaternion = Quaternion().slerp(q, 0.5)
+                        pb.keyframe_insert("rotation_quaternion", frame=f)
+        ad.action = None
 
     def bake_colors(self, ob):
         """Pasa el color de cada material al color de vértice (alfa = marca de equipo) y deja un único

@@ -31,7 +31,7 @@ var rep_i := 0
 var steps: Array = []         # (v0.5) regates o enlaces del ejercicio, en orden; se avanza al acertar
 
 ## Enlaces que enseña el ejercicio «enlaces»: [regate de entrada ("" = cualquiera), lo que sigue].
-const CHAINS := [["hesi", "drive"], ["cross", "drive"], ["legs", "stepback"], ["spin", "layup"], ["retreat", "pass"], ["", "pullup"]]
+const CHAINS := [["hesi", "drive"], ["cross", "drive"], ["inout", "drive"], ["legs", "stepback"], ["spin", "layup"], ["retreat", "pass"], ["", "pullup"]]
 
 static func roster(drill_id: String, cid: String) -> Array:
 	var pos := Db.position_of(cid)
@@ -573,7 +573,7 @@ func _position_event(k: String, info: Dictionary, mine: bool) -> void:
 				else:
 					_fail(_wrong_dir_txt(info, "spin"))
 			elif k == "shot_start" and mine:
-				_fail("Tiraste en vez de girar. Pulsa REGATE con el joystick hacia el lado del balón.")
+				_fail("Tiraste en vez de girar. Pulsa REGATE con el joystick en diagonal hacia atrás, del lado del balón.")
 		"PF":
 			if k == "dunk" and mine:
 				_ok("¡Mate!")

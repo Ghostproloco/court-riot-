@@ -625,11 +625,12 @@ func _pick_dribble(p, near) -> Dictionary:
 	elif lean > 0.5:
 		choice = "behind" if d < 1.2 and "behind" in allowed else "cross"   # se ha ido a mi mano: cambio
 	elif lean < -0.5:
-		choice = "spin" if "spin" in allowed else "hesi"                    # se ha ido a mi mano libre
+		# se ha ido a mi mano libre: amago de crossover (rápido) o giro, y salgo por el lado del balón
+		choice = "inout" if "inout" in allowed and d > 1.0 else ("spin" if "spin" in allowed else "hesi")
 	elif d > 1.7:
 		choice = "hesi"               # me deja sitio: cambio de ritmo y ataco
 	else:
-		var opts := {"cross": 3.0, "legs": 2.0, "hesi": 2.0, "behind": 1.0, "spin": 1.0, "retreat": 1.0}
+		var opts := {"cross": 3.0, "legs": 2.0, "hesi": 2.0, "inout": 1.0, "behind": 1.0, "spin": 1.0, "retreat": 1.0}
 		var tot := 0.0
 		for k in opts:
 			if k in allowed:
@@ -644,7 +645,7 @@ func _pick_dribble(p, near) -> Dictionary:
 	if not choice in allowed:
 		choice = "cross"
 	var v: Vector3 = {"hesi": f, "behind": (f + fs).normalized(), "cross": fs, "legs": (fs - f).normalized(),
-		"retreat": -f, "spin": bs}.get(choice, fs)
+		"retreat": -f, "spin": (bs - f).normalized(), "inout": bs}.get(choice, fs)
 	return {"kind": "drib", "dir": Vector2(v.x, v.z), "move": choice}
 
 ## Decide una vez por tiro si el defensor salta y cuándo. No sabe si el tiro entrará: solo ve que
