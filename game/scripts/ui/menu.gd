@@ -29,6 +29,7 @@ var cam_mode := ""          # "wardrobe": cámara de cuerpo entero y el personaj
 var ward_cid := ""          # personaje del vestuario / progresión
 var ward_sel := ""          # prenda en vista previa
 var career_sel := -1        # desafío seleccionado en la carrera
+var main_view := false      # (v0.8) portada: personaje en el centro con aura
 
 func _ready() -> void:
 	f_big = load("res://assets/fonts/Anton-Regular.ttf")
@@ -66,6 +67,17 @@ func _build_showcase(cid := "", outfit := {}) -> void:
 	v.setup(dummy)
 	dummy.visual = v
 	dummy.rotation.y = dummy.yaw
+	if aura == null:
+		aura = MeshInstance3D.new()
+		var qm := QuadMesh.new()
+		qm.size = Vector2(2.4, 3.0)
+		aura.mesh = qm
+		var am := ShaderMaterial.new()
+		am.shader = load("res://shaders/aura.gdshader")
+		aura.material_override = am
+		add_child(aura)
+	aura.position = Vector3(-1.2, dummy.H * 0.5 + 0.1, 5.75)
+	(aura.material_override as ShaderMaterial).set_shader_parameter("tint", Color("#ff7a1a"))
 	if ball == null:
 		ball = Ball.new()
 		add_child(ball)
@@ -96,6 +108,19 @@ func _process(dt: float) -> void:
 		dummy.rotation.y = dummy.yaw
 		cam.position = Vector3(-1.2 - 0.9, 1.25, 6.0 + 4.6)
 		cam.look_at(Vector3(-1.2 - 1.05, 1.0, 6.0), Vector3.UP)
+		return
+	if main_view and preview_anim == "":
+		# portada: personaje en el centro (algo a la izquierda: a la derecha van los modos), cámara casi frontal
+		var a0 := sin(show_t * 0.15) * 0.12
+		var hc := dummy.H * 0.55 if dummy != null else 1.0
+		cam.position = Vector3(-1.2 + sin(a0) * 4.6 + 0.55, hc + 0.25, 6.0 + cos(a0) * 4.6)
+		cam.look_at(Vector3(-1.2 + 0.55, hc - 0.05, 6.0), Vector3.UP)
+		if dummy != null:
+			dummy.yaw = lerp_angle(dummy.yaw, 0.15, clampf(dt * 3.0, 0.0, 1.0))
+			dummy.rotation.y = dummy.yaw
+		if tip_label != null and is_instance_valid(tip_label) and fmod(show_t, 6.0) < dt:
+			tip_i += 1
+			tip_label.text = TIPS[tip_i % TIPS.size()]
 		return
 	var a := show_t * 0.08
 	cam.position = Vector3(-1.2 + sin(a) * 1.2 + 1.6, 1.6, 6.0 + 4.2)
@@ -177,6 +202,9 @@ func _header(p: Control, title: String, back := true) -> void:
 
 func go(name: String) -> void:
 	preview_anim = ""
+	main_view = name == "main"
+	if aura != null:
+		aura.visible = main_view
 	if cam_mode == "wardrobe" and name != "wardrobe":
 		cam_mode = ""
 		_build_showcase()
@@ -199,54 +227,308 @@ func _app():
 
 # ------------------------------------------------------------------ páginas
 
+const NEWS_V08 := [
+	"v0.8 · Personajes con estilo anime: caras, ojos y pelo nuevos (bases libres CC0 de VRoid) con nuestro esqueleto y animaciones.",
+	"v0.8 · Sombreado en dos tonos y contorno, como un dibujo. Se quita el contorno con la calidad BAJA.",
+	"v0.8 · Portada nueva: tu personaje en el centro, modos a la derecha y accesos abajo.",
+	"v0.7 · Arco de defensa (verde = bien colocado) y alley-oop.",
+	"v0.6 · Cuerpos con codos y rodillas, esqueleto de 40 huesos y amago de crossover.",
+]
+const TIPS := [
+	"Defiende con el arco VERDE: entre tu rival y el aro, a un paso.",
+	"Pasa cuando tu compañero corte al aro: pase alto, alley-oop.",
+	"Desliza el dedo en el botón de regate para elegir el movimiento.",
+	"Suelta el tiro en la zona verde del indicador para un tiro perfecto.",
+	"Tras robo o rebote defensivo, saca el balón fuera del arco.",
+	"Un regate bien leído deja al defensor desequilibrado: aprovecha y tira.",
+]
+const CREDITS := [
+	"Personajes: bases anime de muestra de VRoid Studio (pixiv), publicadas en dominio público (CC0) en OpenGameArt.",
+	"Ropa, zapatillas, esqueleto, animaciones, cancha, sonidos e interfaz: hechos para COURT RIOT con los scripts del repositorio.",
+	"Fuentes: Anton y Barlow Condensed (SIL OFL); símbolos de DejaVu y GNU FreeFont.",
+	"Motor: Godot 4 (MIT).",
+]
+
+var left_open := true
+var tip_i := 0
+var tip_label: Label
+var aura: MeshInstance3D
+
+## Dibujo libre en un Control (sin escena): la función recibe el propio Control.
+func _painter(parent: Control, rect: Rect2, fn: Callable) -> Control:
+	var c := Control.new()
+	c.position = rect.position
+	c.size = rect.size
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	c.draw.connect(func(): fn.call(c))
+	parent.add_child(c)
+	return c
+
+func _ink(parent: Control, rect: Rect2, title: String, cb: Callable, fill: Color, tsize := 40) -> InkButton:
+	var b := InkButton.new()
+	b.position = rect.position
+	b.size = rect.size
+	b.custom_minimum_size = rect.size
+	b.fill = fill
+	b.title = title
+	b.title_size = tsize
+	b.font_big = f_big
+	b.font_sub = f_txt
+	b.pressed.connect(func(): Sfx.play("ui_click", -6.0); cb.call())
+	parent.add_child(b)
+	return b
+
+## Franja de tinta con borde irregular (arriba o abajo de la pantalla).
+func _ink_band(c: Control, top: bool) -> void:
+	var w := c.size.x
+	var h := c.size.y
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7 if top else 11
+	var pts := PackedVector2Array()
+	if top:
+		pts.append(Vector2(0, 0))
+		pts.append(Vector2(w, 0))
+		var x := w
+		while x > 0:
+			pts.append(Vector2(x, h * rng.randf_range(0.72, 1.0)))
+			x -= rng.randf_range(18, 46)
+		pts.append(Vector2(0, h * 0.8))
+	else:
+		pts.append(Vector2(0, h))
+		pts.append(Vector2(w, h))
+		var x2 := w
+		while x2 > 0:
+			pts.append(Vector2(x2, h * rng.randf_range(0.0, 0.22)))
+			x2 -= rng.randf_range(18, 46)
+		pts.append(Vector2(0, h * 0.15))
+	c.draw_colored_polygon(pts, Color(InkButton.INK, 0.86))
+	# salpicaduras
+	for i in 9:
+		var px := rng.randf_range(0.05, 0.95) * w
+		var py := (h + rng.randf_range(4, 20)) if top else rng.randf_range(-22, -4)
+		c.draw_circle(Vector2(px, py), rng.randf_range(2, 6), Color(InkButton.INK, 0.7))
+
 func _page_main() -> void:
 	var p := _new_page()
-	var logo := _label("COURT", 108, WHITE, f_big)
-	logo.position = Vector2(56, 22)
-	p.add_child(logo)
-	var logo2 := _label("RIOT", 108, ORANGE, f_big)
-	logo2.position = Vector2(56, 118)
-	p.add_child(logo2)
-	var sub := _label("3 CONTRA 3 · CANCHA BLOCK 7", 22, CYAN, f_semi)
-	sub.position = Vector2(62, 248)
-	p.add_child(sub)
-	var cols := HBoxContainer.new()
-	cols.position = Vector2(56, 296)
-	cols.add_theme_constant_override("separation", 14)
-	p.add_child(cols)
-	var vb := VBoxContainer.new()
-	vb.add_theme_constant_override("separation", 6)
-	cols.add_child(vb)
-	var vb2 := VBoxContainer.new()
-	vb2.add_theme_constant_override("separation", 6)
-	cols.add_child(vb2)
-	for it in [["JUGAR", "play", ORANGE], ["CARRERA", "career", Color("#3a2a20")], ["ENTRENAMIENTO", "train", PANEL], ["PERSONAJES", "chars", PANEL],
-			["PERFIL", "profile", PANEL]]:
-		var b := _button(it[0], func(): go(it[1]), it[2], 30, 300)
-		b.custom_minimum_size.y = 60
-		vb.add_child(b)
-	for it in [["VESTUARIO", "wardrobe"], ["HABILIDADES", "skills"], ["PROGRESIÓN", "progress"], ["AJUSTES", "settings"]]:
-		var b := _button(it[0], func(): go(it[1]), PANEL, 30, 300)
-		b.custom_minimum_size.y = 60
-		vb2.add_child(b)
-	var c: Dictionary = Db.chars[Save.data["selected"]]
-	var card := PanelContainer.new()
-	card.add_theme_stylebox_override("panel", _panel_style(0.7))
-	card.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-	card.position = Vector2(-330, -128)
-	card.custom_minimum_size = Vector2(290, 0)
-	p.add_child(card)
-	var cv := VBoxContainer.new()
-	card.add_child(cv)
-	cv.add_child(_label("%s  #%s" % [c["name"], c["number"]], 38, ORANGE, f_big))
+	var vs := get_viewport().get_visible_rect().size
+	var W := vs.x - p.offset_left + p.offset_right
+	var H := vs.y
+	var me: String = Save.data["selected"]
+	var c: Dictionary = Db.chars[me]
 	var prof: Dictionary = Save.data["profile"]
-	var pos: Dictionary = Db.pos_profile(Save.data["selected"])
-	cv.add_child(_label("%s · NIVEL %d" % [str(pos.get("name", c["role"])).to_upper(), Save.char_level(Save.data["selected"])], 22, WHITE, f_semi))
-	cv.add_child(_label("MONEDAS %d · CUENTA NIVEL %d" % [int(Save.data["coins"]), prof["level"]], 18, CYAN, f_semi))
-	var ver := _label("v0.7 · prototipo", 16, Color(WHITE, 0.5), f_semi)
-	ver.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
-	ver.position = Vector2(58, -34)
+	# franjas de tinta arriba y abajo
+	_painter(p, Rect2(-60, 0, W + 120, 96), func(cc): _ink_band(cc, true))
+	_painter(p, Rect2(-60, H - 112, W + 120, 112), func(cc): _ink_band(cc, false))
+	# --- perfil (arriba izquierda): emblema, nombre, nivel y barra de experiencia
+	var pc := Button.new()
+	pc.flat = true
+	pc.focus_mode = Control.FOCUS_NONE
+	pc.position = Vector2(14, 8)
+	pc.size = Vector2(410, 82)
+	pc.pressed.connect(func(): Sfx.play("ui_click", -6.0); go("profile"))
+	p.add_child(pc)
+	var xp_need := Save.xp_for_next(int(prof["level"]))
+	var xp_k := clampf(float(prof["xp"]) / maxf(1.0, float(xp_need)), 0.0, 1.0)
+	var pname := str(prof.get("name", "JUGADOR"))
+	_painter(pc, Rect2(Vector2.ZERO, pc.size), func(cc):
+		var ink := InkButton.INK
+		cc.draw_colored_polygon(PackedVector2Array([Vector2(60, 10), Vector2(404, 10), Vector2(390, 74), Vector2(60, 74)]), Color(ink, 0.75))
+		cc.draw_circle(Vector2(42, 42), 40, ink)
+		cc.draw_circle(Vector2(42, 42), 35, ORANGE)
+		cc.draw_circle(Vector2(42, 42), 35, Color(1, 1, 1, 0.0))
+		Glyph.draw_glyph(cc, "ball", Vector2(42, 42), 24, Color("#ffd2a8"))
+		cc.draw_string(f_big, Vector2(92, 40), pname, HORIZONTAL_ALIGNMENT_LEFT, 240, 28, WHITE)
+		cc.draw_string(f_txt, Vector2(92, 66), "NV %d" % int(prof["level"]), HORIZONTAL_ALIGNMENT_LEFT, -1, 22, CYAN)
+		cc.draw_rect(Rect2(150, 52, 220, 14), ink)
+		cc.draw_rect(Rect2(152, 54, 216 * xp_k, 10), ORANGE)
+		cc.draw_string(f_semi, Vector2(300, 40), "%d/%d XP" % [int(prof["xp"]), xp_need], HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(WHITE, 0.6)))
+	# --- monedas (arriba derecha): solo se ganan jugando; no hay compras
+	var coins := int(Save.data["coins"])
+	_painter(p, Rect2(W - 250, 16, 230, 52), func(cc):
+		cc.draw_colored_polygon(PackedVector2Array([Vector2(14, 0), Vector2(230, 0), Vector2(216, 52), Vector2(0, 52)]), Color(InkButton.INK, 0.8))
+		Glyph.draw_glyph(cc, "coin", Vector2(34, 26), 18, WHITE)
+		cc.draw_string(f_big, Vector2(62, 38), _thousands(coins), HORIZONTAL_ALIGNMENT_LEFT, -1, 30, WHITE))
+	# --- progreso de la carrera (bajo las monedas)
+	var cs: Array = Career.challenges()
+	var done_n := 0
+	for ch in cs:
+		if Career.is_done(ch["id"]):
+			done_n += 1
+	var cw := Button.new()
+	cw.flat = true
+	cw.focus_mode = Control.FOCUS_NONE
+	cw.position = Vector2(W - 330, 104)
+	cw.size = Vector2(310, 60)
+	cw.pressed.connect(func(): Sfx.play("ui_click", -6.0); go("career"))
+	p.add_child(cw)
+	var ck := float(done_n) / maxf(1.0, float(cs.size()))
+	_painter(cw, Rect2(Vector2.ZERO, cw.size), func(cc):
+		cc.draw_colored_polygon(PackedVector2Array([Vector2(12, 0), Vector2(310, 0), Vector2(298, 60), Vector2(0, 60)]), Color(InkButton.INK, 0.72))
+		Glyph.draw_glyph(cc, "trophy", Vector2(36, 30), 20, Color("#ffc23a"))
+		cc.draw_string(f_big, Vector2(66, 27), "CARRERA", HORIZONTAL_ALIGNMENT_LEFT, -1, 22, WHITE)
+		cc.draw_string(f_txt, Vector2(222, 27), "%d/%d" % [done_n, cs.size()], HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color("#ffc23a"))
+		cc.draw_rect(Rect2(66, 36, 214, 12), InkButton.INK)
+		cc.draw_rect(Rect2(68, 38, 210 * ck, 8), Color("#ffc23a")))
+	# --- panel de accesos (izquierda), plegable
+	var panel := Control.new()
+	panel.position = Vector2(14, 112)
+	panel.size = Vector2(330, 214)
+	p.add_child(panel)
+	var tiles := [["NOVEDADES", "news", func(): _popup("NOVEDADES", NEWS_V08)],
+		["CÓMO SE JUEGA", "whistle", func(): _popup("CÓMO SE JUEGA", TIPS)],
+		["AJUSTES", "gear", func(): go("settings")],
+		["CRÉDITOS", "info", func(): _popup("CRÉDITOS", CREDITS)]]
+	var grid := Control.new()
+	grid.size = panel.size
+	grid.visible = left_open
+	panel.add_child(grid)
+	_painter(grid, Rect2(0, 0, 286, 214), func(cc):
+		cc.draw_rect(Rect2(0, 0, 286, 214), Color(InkButton.INK, 0.55)))
+	for i in tiles.size():
+		var t: Array = tiles[i]
+		var b := InkButton.new()
+		b.position = Vector2(10 + (i % 2) * 136, 10 + (i / 2) * 102)
+		b.size = Vector2(130, 94)
+		b.fill = Color("#2a2d33")
+		b.skew = 0.0
+		b.outline = 3.0
+		b.shadow = Vector2(4, 4)
+		b.glyph = t[1]
+		b.glyph_col = Color("#ffd2a8")
+		b.font_big = f_big
+		b.font_sub = f_txt
+		var cb: Callable = t[2]
+		b.pressed.connect(func(): Sfx.play("ui_click", -6.0); cb.call())
+		grid.add_child(b)
+		var gl := _label(t[0], 17, WHITE, f_txt)
+		gl.position = Vector2(0, 62)
+		gl.size = Vector2(130, 24)
+		gl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		b.add_child(gl)
+		b.glyph_col = Color("#ffd2a8")
+	# el icono va arriba, no a la izquierda: se redibuja centrado
+	for b2 in grid.get_children():
+		if b2 is InkButton:
+			var ib: InkButton = b2
+			var gk := ib.glyph
+			ib.glyph = ""
+			_painter(ib, Rect2(0, 0, 130, 60), func(cc): Glyph.draw_glyph(cc, gk, Vector2(65, 34), 22, Color("#ffd2a8")))
+	var tog := InkButton.new()
+	tog.position = Vector2(292 if left_open else 0, 80)
+	tog.size = Vector2(40, 54)
+	tog.fill = Color("#ff3b3b")
+	tog.skew = 0.0
+	tog.outline = 3.0
+	tog.shadow = Vector2(3, 4)
+	tog.glyph = "arrow_l" if left_open else "arrow_r"
+	tog.pressed.connect(func(): Sfx.play("ui_click", -6.0); left_open = not left_open; go("main"))
+	panel.add_child(tog)
+	# --- modos (derecha): botones grandes con retrato
+	var modes := [["PARTIDO", "3 CONTRA 3 · CONTRA LA IA", ORANGE, Color("#c8420a"), "mode_match", func(): go("play")],
+		["CARRERA", "%d DE %d DESAFÍOS" % [done_n, cs.size()], Color("#ffb21a"), Color("#d77a06"), "mode_career", func(): go("career")],
+		["ENTRENAMIENTO", "%d EJERCICIOS" % Db.drills_doc.get("list", []).size(), CYAN, Color("#0b8796"), "mode_train", func(): go("train")]]
+	var bw := 430.0
+	var bh := 118.0
+	for i in modes.size():
+		var m: Array = modes[i]
+		var r := Rect2(W - bw - 26 + i * 10, 186 + i * (bh + 18), bw, bh)
+		var b := _ink(p, r, m[0], m[5], m[2], 50 if i < 2 else 40)
+		b.fill2 = m[3]
+		b.subtitle = m[1]
+		b.sub_size = 19
+		b.text_left = 0.07
+		var tex_path := "res://assets/ui/%s.png" % m[4]
+		if ResourceLoader.exists(tex_path):
+			b.portrait = load(tex_path)
+			b.portrait_rect = Rect2(bw - 200, -58, 190, bh + 50)
+	# --- barra inferior: accesos redondos
+	var nav := [["PERSONAJES", "person", "chars"], ["HABILIDADES", "bolt", "skills"], ["VESTUARIO", "shirt", "wardrobe"],
+		["PROGRESIÓN", "star", "progress"], ["PERFIL", "trophy", "profile"]]
+	for i in nav.size():
+		var n: Array = nav[i]
+		var b := InkButton.new()
+		b.round_shape = true
+		b.position = Vector2(28 + i * 112, H - 104)
+		b.size = Vector2(96, 100)
+		b.fill = [ORANGE, Color("#7a4cff"), Color("#ff3b6b"), Color("#ffb21a"), CYAN][i]
+		b.glyph = n[1]
+		b.glyph_col = Color("#fffaf0")
+		b.outline = 4.0
+		b.shadow = Vector2(3, 4)
+		b.title = n[0]
+		b.title_size = 17
+		b.font_big = f_txt
+		b.font_sub = f_txt
+		b.custom_minimum_size = b.size
+		var dest: String = n[2]
+		b.pressed.connect(func(): Sfx.play("ui_click", -6.0); go(dest))
+		p.add_child(b)
+		# el círculo ocupa el alto menos la etiqueta
+		b.size = Vector2(96, 100)
+	# --- consejo (abajo, encima de la barra)
+	var tip := Control.new()
+	tip.position = Vector2(18, H - 160)
+	tip.size = Vector2(minf(620.0, W * 0.42), 40)
+	tip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	p.add_child(tip)
+	_painter(tip, Rect2(Vector2.ZERO, tip.size), func(cc):
+		var w2: float = cc.size.x
+		cc.draw_colored_polygon(PackedVector2Array([Vector2(0, 0), Vector2(w2, 0), Vector2(w2 - 12, 40), Vector2(0, 40)]), Color(InkButton.INK, 0.78))
+		cc.draw_string(f_big, Vector2(12, 29), "CONSEJO", HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color("#ff3b3b")))
+	tip_label = _label(TIPS[tip_i % TIPS.size()], 18, WHITE, f_semi)
+	tip_label.position = Vector2(104, 8)
+	tip_label.size = Vector2(tip.size.x - 116, 26)
+	tip_label.clip_text = true
+	tip.add_child(tip_label)
+	# --- nombre del personaje (bajo el personaje)
+	var pos: Dictionary = Db.pos_profile(me)
+	var plate := "%s  #%s  ·  %s  ·  NV %d" % [c["name"], c["number"], str(pos.get("name", c["role"])).to_upper(), Save.char_level(me)]
+	var pl := _label(plate, 22, WHITE, f_big)
+	pl.add_theme_constant_override("outline_size", 8)
+	pl.add_theme_color_override("font_outline_color", InkButton.INK)
+	pl.position = Vector2(W * 0.5 - 250, H - 138)
+	pl.size = Vector2(500, 30)
+	pl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	p.add_child(pl)
+	var ver := _label("v0.8 · prototipo", 15, Color(WHITE, 0.5), f_semi)
+	ver.position = Vector2(W - 150, H - 26)
 	p.add_child(ver)
+
+func _thousands(n: int) -> String:
+	var s := str(n)
+	var out := ""
+	while s.length() > 3:
+		out = "." + s.substr(s.length() - 3) + out
+		s = s.substr(0, s.length() - 3)
+	return s + out
+
+## Ventana sencilla con título, líneas de texto y botón de cerrar.
+func _popup(title: String, lines: Array) -> void:
+	var dim := ColorRect.new()
+	dim.color = Color(0, 0, 0, 0.55)
+	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	page.add_child(dim)
+	var box := PanelContainer.new()
+	var sb := _panel_style(0.97)
+	sb.border_color = InkButton.INK
+	sb.set_border_width_all(4)
+	box.add_theme_stylebox_override("panel", sb)
+	box.set_anchors_preset(Control.PRESET_CENTER)
+	box.custom_minimum_size = Vector2(760, 0)
+	dim.add_child(box)
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 10)
+	box.add_child(vb)
+	vb.add_child(_label(title, 40, ORANGE, f_big))
+	for l in lines:
+		var wl := _wrap("• " + str(l), 20)
+		wl.custom_minimum_size = Vector2(700, 0)
+		vb.add_child(wl)
+	var close := _button("CERRAR", func(): dim.queue_free(), PANEL, 26, 200)
+	close.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	vb.add_child(close)
+	await get_tree().process_frame
+	box.position = (page.size - box.size) * 0.5
 
 func _page_play() -> void:
 	var p := _new_page()

@@ -54,6 +54,9 @@ Leyenda: ✅ hecho y probado · 🟡 hecho sin probar del todo · ⬜ pendiente 
   trapecio; esqueleto de 40 huesos con huesos de apoyo; camisetas con sisas recortadas; postura de bote nueva;
   regate 10 (amago de crossover) completo. Aplicado a los 5. Falta: cara y pelo de más calidad, perfiles de
   movimiento por posición en las animaciones, animaciones de paso atrás y frenada. 🟡 Sin probar en un móvil.
+- ✅ v0.7: arco de defensa y alley-oop.
+- ✅ v0.8: personajes anime (bases CC0 de VRoid, adaptadas con `blender/build_vroid.py`; resuelve «cara y pelo de
+  más calidad» de la Entrega 2) y portada con la organización de la captura de la persona. 🟡 Sin probar en un móvil.
 - ⬜ Entrega 3: tiros, mates, pases y habilidades (≥ 30, distinguiendo activa / contextual / pasiva / cosmética).
 - ⬜ Entrega 4: vestuario (más ranuras), talentos, progresión (misiones, retos, logros) y capítulo de carrera.
 - ⬜ Entrega 5: diez personajes, desafíos y canchas (azotea, pabellón).

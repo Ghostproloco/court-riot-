@@ -14,6 +14,10 @@
 - Al cargar la web no hay barra de progreso real mientras baja el motor (solo una barra indeterminada).
 
 ## Arte
+- **v0.8, personajes anime:** el contorno negro dibuja cada personaje dos veces (sin medir en un móvil; con
+  calidad baja se quita). Algunos bordes de la camiseta en la axila se ven algo duros de cerca. En la pantalla
+  de PERSONAJES las fichas tapan al personaje 3D. ROCCO tiene menos triángulos (16 900) porque lleva rapado.
+- El número de KAI avisa «dorsal fuera de la camiseta» al generarse (un vértice); a la vista está bien.
 - Desde la v0.6 los modelos tienen 31 300–33 000 triángulos cada uno (antes 26 000–27 000), por los codos,
   rodillas y dedos. **Sin medir en un móvil.** (Lo que sigue se midió con los modelos de la v0.4.)
 - Los modelos base tenían unos 26 000–27 000 triángulos cada uno. En el partido se dibuja el detalle reducido del

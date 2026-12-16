@@ -1,5 +1,25 @@
 # Cambios
 
+## v0.8 · 2026-12-16 · Personajes anime y portada nueva
+- **Personajes nuevos con estilo anime** (los 5). Petición: «busca modelos gratis… los personajes están feos».
+  - Base: los modelos de muestra de **VRoid Studio** que pixiv publicó en **dominio público (CC0)**
+    (OpenGameArt, «VRoid Studio CC0 models»). Se descargan con `blender/fetch_vroid.sh` (con comprobación
+    SHA-256); no se suben al repositorio.
+  - `blender/build_vroid.py` los convierte en Blender: cara, ojos y peinado de la muestra; cuerpo ajustado
+    por personaje (complexión y tamaño de cabeza); expresión propia; color de piel, pelo, ojos y cejas;
+    nuestro esqueleto de 40 huesos y nuestras 40 animaciones; ropa, zapatillas, número y accesorios propios.
+  - Reparto: KAI pelo oscuro despeinado, ROCCO rapado, NOVA melena corta castaña, GHOST pelo blanco,
+    BRICK pelirrojo (`blender/vroid_cast.py`).
+  - Sombreado de dos tonos (estilo dibujo) y **contorno negro** (se quita con calidad baja).
+  - 17 000–26 400 triángulos por personaje (antes 31 000–33 000).
+- **Portada nueva** con la organización de la captura que mandaste, con aspecto propio:
+  - arriba a la izquierda, perfil con nivel y barra de XP; arriba a la derecha, monedas y progreso de la carrera;
+  - panel izquierdo plegable: NOVEDADES, CÓMO SE JUEGA, AJUSTES y CRÉDITOS;
+  - en el centro, tu personaje con un **aura de fuego**;
+  - a la derecha, tres botones grandes con retrato: PARTIDO, CARRERA y ENTRENAMIENTO;
+  - abajo, accesos redondos: PERSONAJES, HABILIDADES, VESTUARIO, PROGRESIÓN y PERFIL; consejo que cambia cada 6 s.
+  - **No** hay LADDER, PVP, club ni chat: necesitan servidor y jugadores reales, y no se fingen.
+
 ## v0.7 · 2026-12-16 · Más streetball: arco de defensa y alley-oop
 - **Arco de defensa** (la referencia lo tiene; confirmado en guías). En defensa, un arco en el suelo delante
   del rival que marcas, orientado al aro: **verde** si estás bien colocado (entre él y el aro, a 0,8–1,7 m),

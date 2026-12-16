@@ -3,9 +3,16 @@
 Todos los recursos 3D, texturas y sonidos se generan con los scripts de este repositorio: no hay modelos,
 imágenes ni sonidos de terceros. Las únicas piezas externas son las fuentes (con dos recortes de símbolos) y el motor.
 
+**Desde la v0.8** los personajes parten de modelos de terceros en **dominio público (CC0)**: las muestras de
+VRoid Studio publicadas por pixiv (ver la primera fila). El resto sigue siendo propio.
+
 | Recurso | Archivo | Origen | Licencia |
 |---|---|---|---|
-| KAI, NOVA, GHOST, BRICK, ROCCO (malla, esqueleto de 40 huesos —30 + 10 de apoyo en hombros, codos, antebrazos, caderas y rodillas desde v0.6—, 40 animaciones —giro, pantalla, espaldas y gancho propios desde v0.3; seis regates con variante izquierda y derecha, y desequilibrio del defensor desde v0.5; amago de crossover L/R desde v0.6; alley-oop desde v0.7—; 31 300–33 100 triángulos con la ropa base desde v0.6: KAI 33 079 (v0.7), NOVA 32 010, BRICK 31 650, ROCCO 31 406, GHOST 31 306; musculatura por personaje `muscle` en `characters.py`) | `game/assets/characters/*.glb` | `blender/build_character.py` + `anims.py` | propia |
+| Bases anime de los personajes (v0.8): `Base_Male`, `Base_Female`, `HairSample_Male`, `HairSample_Female`, `AvatarSample_D`, `AvatarSample_F` (.vrm). Se usan cara, ojos, peinado y la piel del cuerpo; no se suben al repositorio | `blender/src/` (descarga con `blender/fetch_vroid.sh`, sumas en `blender/vroid.sha256`) | pixiv (VRoid Studio), opengameart.org/content/vroid-studio-cc0-models | **CC0** (dominio público) |
+| KAI, NOVA, GHOST, BRICK, ROCCO desde v0.8: GLB con 40 huesos y 40 animaciones; KAI 26 148, NOVA 26 351, GHOST 26 004, BRICK 26 338, ROCCO 16 923 triángulos; reparto en `blender/vroid_cast.py` | `game/assets/characters/*.glb` | `blender/build_vroid.py <id>` (bases CC0 + ropa, esqueleto y animaciones propios) | CC0 (bases) + propia |
+| Atlas de cara de cada personaje (1024 px: piel de la cara, ojos, cejas, pestañas, boca, reteñidos) | `game/assets/characters/<id>_atlas.png` | `blender/build_vroid.py` a partir de las texturas CC0 | CC0 (origen) |
+| Retratos de los botones de la portada | `game/assets/ui/mode_*.png` | `game/tools/portraits.tscn` | propia |
+| (Hasta v0.7) KAI, NOVA, GHOST, BRICK, ROCCO (malla, esqueleto de 40 huesos —30 + 10 de apoyo en hombros, codos, antebrazos, caderas y rodillas desde v0.6—, 40 animaciones —giro, pantalla, espaldas y gancho propios desde v0.3; seis regates con variante izquierda y derecha, y desequilibrio del defensor desde v0.5; amago de crossover L/R desde v0.6; alley-oop desde v0.7—; 31 300–33 100 triángulos con la ropa base desde v0.6: KAI 33 079 (v0.7), NOVA 32 010, BRICK 31 650, ROCCO 31 406, GHOST 31 306; musculatura por personaje `muscle` en `characters.py`) | `game/assets/characters/*.glb` | `blender/build_character.py` + `anims.py` | propia |
 | Vestuario modular (v0.4): cuerpo + 4 ranuras × 2 variantes por personaje, mallas `<id>_<ranura>_<base\|alt>` en el mismo GLB | `game/assets/characters/*.glb`, `game/data/wardrobe.json` | `blender/build_character.py` (`characters.py` → `alt`) | propia |
 | Carrera, ejercicios y talentos (datos y textos) | `game/data/career.json`, `drills.json`, `talents.json` | escritos a mano | propia |
 | Imágenes de revisión de la ropa (18 poses por personaje) | `blender/review/*_ropa_alt.png` | `blender/render_review.py <id> --ropa=alt` | propia |

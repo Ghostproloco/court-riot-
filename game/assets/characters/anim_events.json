@@ -550,18 +550,19 @@
    "bones": 40,
    "height": 2.01,
    "parts": {
-    "acc_alt": 632,
-    "acc_base": 280,
-    "body": 16074,
-    "bottom_alt": 4660,
-    "bottom_base": 4060,
-    "shoes_alt": 5000,
-    "shoes_base": 5000,
-    "top_alt": 5564,
-    "top_base": 6236
+    "acc_alt": 440,
+    "acc_base": 350,
+    "body": 17784,
+    "bottom_alt": 1568,
+    "bottom_base": 1010,
+    "shoes_alt": 5854,
+    "shoes_base": 5848,
+    "top_alt": 1833,
+    "top_base": 1346
    },
-   "tris": 31650,
-   "verts": 8200
+   "style": "anime",
+   "tris": 26338,
+   "verts": 13258
   }
  },
  "ghost": {
@@ -1115,18 +1116,19 @@
    "bones": 40,
    "height": 1.96,
    "parts": {
-    "acc_alt": 504,
-    "acc_base": 476,
-    "body": 16114,
-    "bottom_alt": 4660,
-    "bottom_base": 4060,
-    "shoes_alt": 5000,
-    "shoes_base": 5000,
-    "top_alt": 5220,
-    "top_base": 5656
+    "acc_alt": 649,
+    "acc_base": 367,
+    "body": 17532,
+    "bottom_alt": 1568,
+    "bottom_base": 1080,
+    "shoes_alt": 5856,
+    "shoes_base": 5848,
+    "top_alt": 1749,
+    "top_base": 1177
    },
-   "tris": 31306,
-   "verts": 8215
+   "style": "anime",
+   "tris": 26004,
+   "verts": 13074
   }
  },
  "kai": {
@@ -1680,18 +1682,19 @@
    "bones": 40,
    "height": 1.84,
    "parts": {
-    "acc_alt": 268,
-    "acc_base": 56,
-    "body": 17171,
-    "bottom_alt": 4660,
-    "bottom_base": 4060,
-    "shoes_alt": 5000,
-    "shoes_base": 5000,
-    "top_alt": 5784,
-    "top_base": 6792
+    "acc_alt": 162,
+    "acc_base": 45,
+    "body": 17681,
+    "bottom_alt": 1580,
+    "bottom_base": 1116,
+    "shoes_alt": 5884,
+    "shoes_base": 5848,
+    "top_alt": 1893,
+    "top_base": 1458
    },
-   "tris": 33079,
-   "verts": 8843
+   "style": "anime",
+   "tris": 26148,
+   "verts": 13194
   }
  },
  "nova": {
@@ -2245,18 +2248,19 @@
    "bones": 40,
    "height": 1.8,
    "parts": {
-    "acc_alt": 336,
-    "acc_base": 156,
-    "body": 17098,
-    "bottom_alt": 4660,
-    "bottom_base": 4060,
-    "shoes_alt": 5000,
-    "shoes_base": 5000,
-    "top_alt": 5224,
-    "top_base": 5696
+    "acc_alt": 384,
+    "acc_base": 72,
+    "body": 17710,
+    "bottom_alt": 1594,
+    "bottom_base": 1134,
+    "shoes_alt": 5800,
+    "shoes_base": 5848,
+    "top_alt": 2139,
+    "top_base": 1587
    },
-   "tris": 32010,
-   "verts": 8729
+   "style": "anime",
+   "tris": 26351,
+   "verts": 13359
   }
  },
  "rocco": {
@@ -2810,18 +2814,19 @@
    "bones": 40,
    "height": 2.06,
    "parts": {
-    "acc_alt": 952,
-    "acc_base": 224,
-    "body": 16442,
-    "bottom_alt": 4660,
-    "bottom_base": 4060,
-    "shoes_alt": 5000,
-    "shoes_base": 5000,
-    "top_alt": 5320,
-    "top_base": 5680
+    "acc_alt": 744,
+    "acc_base": 314,
+    "body": 8555,
+    "bottom_alt": 1556,
+    "bottom_base": 988,
+    "shoes_alt": 5896,
+    "shoes_base": 5848,
+    "top_alt": 1764,
+    "top_base": 1218
    },
-   "tris": 31406,
-   "verts": 8419
+   "style": "anime",
+   "tris": 16923,
+   "verts": 5459
   }
  }
 }

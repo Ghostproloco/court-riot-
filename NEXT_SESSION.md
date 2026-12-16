@@ -1,13 +1,18 @@
 # Para la próxima sesión (continuar exactamente desde aquí)
 
 ## Estado
-- Rama `claude/court-riot-v0-1` del repositorio `Ghostproloco/court-riot-`. Última versión: **v0.7**: arco de defensa y alley-oop, con sus ejercicios, y arreglo del generador
-  aleatorio. La v0.6 trajo los cuerpos con codos y rodillas, el esqueleto de 40 huesos y el amago de
+- Rama `claude/court-riot-v0-1` del repositorio `Ghostproloco/court-riot-`. Última versión: **v0.8**: personajes anime a partir de las muestras CC0 de VRoid
+  (`blender/fetch_vroid.sh` → `blender/build_vroid.py <id>`, reparto en `blender/vroid_cast.py`) y portada nueva
+  con la organización de la captura de Dunk Nation (perfil, monedas, panel plegable, aura, modos con retrato,
+  accesos abajo). La v0.7 trajo el arco de defensa y el alley-oop. La v0.6 trajo los cuerpos con codos y rodillas, el esqueleto de 40 huesos y el amago de
   crossover.
 - Última petición: «más cosas como Dunk Nation» (tras «todo igual a Dunk Nation»).
 - Última petición de la persona: «todo igual a Dunk Nation, el menú que te pasé, los regates… modelos bien,
   con codos, mejores regates y animaciones». Se acerca la jugabilidad con aspecto propio (no se copia su
-  interfaz ni su arte). **La captura del menú no está en el contexto:** pedírsela otra vez si no la ha mandado.
+  interfaz ni su arte). La captura del menú llegó y se usó en la v0.8. Última petición: «busca modelos gratis…
+  los personajes están feos» → hecho en la v0.8.
+- **Siguiente propuesto:** más variedad de caras y peinados (hay 6 bases CC0), retocar axilas de la camiseta,
+  pantalla de PERSONAJES con el personaje visible, y seguir con la Entrega 3 (tiros, mates, habilidades).
 - Encargo vigente:
   - entregas 1 a 6 (ver `ROADMAP.md`);
   - criterio de «completo»: control + lógica + animación + balón + defensa + sonido + prueba;
@@ -25,7 +30,10 @@
 | Pruebas de una versión | añadir `--solo-v04`, `--solo-v05` o `--solo-v07` |
 | Revisión de articulaciones | `blender/render_review.py <cid> --detalle [--tag=antes]` (codos, rodillas, manos en poses) |
 | Medida del balón | `godot --headless --path game res://tools/ball_track.tscn -- --out=x.json [--detail=kai,cross,R]` |
-| Personajes | `/home/user/tools/bpyenv/bin/python blender/build_character.py <cid>` |
+| Personajes (v0.8, anime) | `blender/fetch_vroid.sh` una vez; luego `/home/user/tools/bpyenv/bin/python blender/build_vroid.py <cid>` (1–2 min cada uno), `godot --headless --path game --import` y poner `mipmaps/generate=true` en `assets/characters/*_atlas.png.import` |
+| Retratos de la portada | `xvfb-run … godot --path game res://tools/portraits.tscn` (o `-- --probe=cid:anim:t:giro:dy:dist`) |
+| Capturas de la portada | `xvfb-run … godot --path game --resolution 1557x720 res://tools/shots_v08.tscn -- --out=DIR [--pages=main,chars,wardrobe]` |
+| Personajes antiguos (hasta v0.7) | `/home/user/tools/bpyenv/bin/python blender/build_character.py <cid>` |
 | Hoja de revisión de regates | `blender/render_review.py <cid> --regates` |
 | Capturas | `VK_ICD_FILENAMES=/opt/lavapipe/lvp_icd.json xvfb-run -a -s "-screen 0 1280x592x24" godot --path game --resolution 1280x592 res://tools/shots_v07.tscn -- --out=DIR [--video] [--solo-menu]` |
 | Web | `tools/export_web.sh /home/user/tools/godot` → `build/web` |

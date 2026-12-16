@@ -2,6 +2,41 @@
 
 Qué se hizo, cómo se comprobó y qué no se comprobó. Lo más reciente arriba.
 
+## 2026-12-16 · v0.8 · Personajes anime (bases CC0 de VRoid) y portada nueva
+
+Peticiones de la persona: la captura del menú de Dunk Nation con «Sigue», y «busca modelos gratis… que sea
+como Dunk Nation, los personajes es que esos están feos».
+
+### Hecho
+- **Modelos gratuitos:** se buscaron bases anime con licencia que permita usarlas en un juego. Elegidas las
+  muestras de VRoid Studio publicadas por pixiv en dominio público (CC0) en OpenGameArt
+  (opengameart.org/content/vroid-studio-cc0-models). No son personajes de Dunk Nation ni de nadie.
+  - `blender/fetch_vroid.sh` + `blender/vroid.sha256`: descarga y comprobación (6 archivos VRM a `blender/src/`,
+    ignorado por git).
+  - `blender/vroid_cast.py`: reparto (base, peinado, colores, complexión, cabeza, expresión).
+  - `blender/build_vroid.py` (`VroidBuilder`, hereda de `build_character.Builder`): importa el VRM, hornea la
+    expresión con las claves de forma, une el peinado de otra muestra, pone los brazos en nuestra pose de
+    reposo, ajusta cuerpo y cabeza, calcula nuestras articulaciones desde las de VRoid, reasigna pesos a
+    nuestros 40 huesos y hace la ropa copiando caras de la piel (con cortes limpios y suavizado). Atlas de
+    1024 px por personaje (cara, ojos, cejas, boca) y color por vértice para lo demás.
+  - Godot: `character.gdshader` con atlas y sombreado de dos tonos; `outline.gdshader` (contorno por casco
+    invertido, sin contorno en los rasgos de la cara); `player_visual.gd` lo activa si existe el atlas.
+- **Portada** (`menu.gd` `_page_main`), con `scripts/ui/ink.gd` (`InkButton`: botón en paralelogramo con
+  contorno de tinta, retrato y subtítulo) y `scripts/ui/glyph.gd` (iconos dibujados). Aura: `shaders/aura.gdshader`.
+  Retratos de los botones: `tools/portraits.tscn` → `assets/ui/mode_*.png`.
+- Capturas: `tools/shots_v08.tscn` (guarda y restaura la partida guardada).
+
+### Comprobado
+- `tests.tscn --sims=4`: **312 bien, 0 fallos** con los modelos nuevos.
+- `ball_track`: 85 de 86 combinaciones dentro del criterio; la de siempre (KAI, detrás → giro) da 0,235 m
+  (antes 0,218; criterio 0,21).
+- Capturas reales (render por software) de portada, personajes, vestuario y partido: `docs/media/v0.8/`.
+
+### No comprobado
+- Nada en un iPhone: ni rendimiento del contorno (dobla el dibujo de los personajes), ni del atlas, ni la
+  portada en la pantalla real.
+- La web exportada solo se comprobó que se genera; no se jugó en Safari.
+
 ## 2026-12-16 · v0.7 · Más streetball: arco de defensa y alley-oop
 
 Petición de la persona: «más cosas como Dunk Nation». Se eligió primero el **arco de defensa** porque es

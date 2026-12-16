@@ -129,8 +129,7 @@ La persona pidió que el menú, los regates y todo lo demás sean iguales a Dunk
   (qué pantallas hay y en qué orden).
 - **No:** copiar su interfaz, su arte, sus modelos, sus animaciones, sus nombres ni sus sonidos. El aspecto
   sigue siendo propio de COURT RIOT.
-- La captura del menú que mandó la persona **no está en el contexto de esta sesión**: hace falta que la
-  vuelva a enviar para comparar el flujo pantalla por pantalla.
+- La captura del menú llegó en la v0.8 y se usó para la organización de la portada.
 
 ## v0.7: más sistemas de la referencia
 
@@ -138,4 +137,5 @@ La persona pidió que el menú, los regates y todo lo demás sean iguales a Dunk
 |---|---|---|---|---|
 | Arco de defensa | Arco delante del rival marcado, verde si estás bien colocado, rojo si no | V (guías) | ✅ implementado | Regla, números y efectos propios (`GAMEPLAY.md`). Falta probarlo con personas y en un móvil |
 | Alley-oop | Las guías encontradas no lo describen | ? / P | ✅ implementado | Decisión propia: pase a un compañero que machaca y corta; animación propia; IA y ejercicio. Falta probarlo en un móvil |
-| Menú | Captura que mandó la persona | — | ⬜ pendiente | No está en el contexto de esta sesión: hace falta que la reenvíe |
+| Menú | Captura que mandó la persona | V (captura) | ✅ v0.8 (organización) | Misma colocación: perfil y nivel arriba a la izquierda, monedas arriba a la derecha, iconos plegables a la izquierda, personaje con aura en el centro, modos grandes con personaje a la derecha, accesos abajo. Aspecto propio. Sin LADDER/PVP/club/chat (necesitan servidor) |
+| Personajes | Estilo anime de la referencia | V (captura) | 🟨 v0.8 | Bases CC0 de VRoid, adaptadas. No son sus personajes. Falta más variedad de caras y ropa |

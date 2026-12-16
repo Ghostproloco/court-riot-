@@ -62,6 +62,21 @@ func setup(player) -> void:
 	mat.shader = load("res://shaders/character.gdshader")
 	mat.set_shader_parameter("team_primary", TEAM_COLORS[p.team][0])
 	mat.set_shader_parameter("team_secondary", TEAM_COLORS[p.team][1])
+	# (v0.8) personajes anime: atlas de la cara, sombreado en dos tonos y contorno
+	var atlas_path := "res://assets/characters/%s_atlas.png" % cid
+	if ResourceLoader.exists(atlas_path):
+		var tex: Texture2D = load(atlas_path)
+		mat.set_shader_parameter("use_atlas", true)
+		mat.set_shader_parameter("atlas", tex)
+		mat.set_shader_parameter("toon", 1.0)
+		mat.set_shader_parameter("rim_amount", 0.5)
+		if Save.setting("quality") != "low":
+			var ol := ShaderMaterial.new()
+			ol.shader = load("res://shaders/outline.gdshader")
+			ol.set_shader_parameter("use_atlas", true)
+			ol.set_shader_parameter("atlas", tex)
+			ol.set_shader_parameter("width", 0.0065 * p.H / 1.85)
+			mat.next_pass = ol
 	for mi in model.find_children("*", "MeshInstance3D", true, false):
 		(mi as MeshInstance3D).material_override = mat
 		(mi as MeshInstance3D).layers = 1 | CHAR_LAYER   # capa 2: la luz propia de los jugadores

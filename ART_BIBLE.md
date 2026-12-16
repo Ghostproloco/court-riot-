@@ -1,5 +1,12 @@
 # Biblia de arte
 
+
+## Estilo desde la v0.8: anime
+- Personajes con cara anime (bases CC0 de VRoid), sombreado de dos tonos con un poco de brillo y borde de luz,
+  y contorno negro fino. Ropa y zapatillas en colores planos del equipo.
+- Interfaz: paralelogramos con contorno de «tinta» (#15161a), sombra desplazada, degradado, textos con contorno
+  grueso, iconos dibujados con formas simples. Naranja, amarillo y cian como colores de acción.
+
 ## Idea
 Baloncesto de barrio al atardecer: asfalto oscuro, luz naranja baja, ventanas encendidas y grafitis propios.
 Estilo estilizado y limpio (colores planos por vértice, sin texturas en los personajes), legible desde la
