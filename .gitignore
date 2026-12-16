@@ -1,5 +1,4 @@
 .godot/
-*.import
 blender/review/_tmp/
 __pycache__/
 build/

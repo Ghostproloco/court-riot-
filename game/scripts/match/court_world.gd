@@ -22,7 +22,7 @@ func _ready() -> void:
 	env.sky = sky
 	env.background_mode = Environment.BG_SKY
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	env.ambient_light_energy = 0.75
+	env.ambient_light_energy = 0.95
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	env.tonemap_exposure = 1.05
 	if q != "low":
@@ -47,7 +47,7 @@ func _ready() -> void:
 	add_child(sun)
 	var fill := DirectionalLight3D.new()
 	fill.light_color = Color(0.5, 0.65, 1.0)
-	fill.light_energy = 0.35
+	fill.light_energy = 0.5
 	fill.rotation_degrees = Vector3(-40, 140, 0)
 	add_child(fill)
 	var court: Node3D = load("res://assets/court/court_block7.glb").instantiate()

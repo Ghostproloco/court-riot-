@@ -87,7 +87,7 @@ func _button(t: String, cb: Callable, bg := PANEL, size := 30, min_w := 320.0) -
 	b.text = t
 	b.add_theme_font_override("font", f_big)
 	b.add_theme_font_size_override("font_size", size)
-	b.custom_minimum_size = Vector2(min_w, 58)
+	b.custom_minimum_size = Vector2(min_w, 66)
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	for st in ["normal", "hover", "pressed", "focus", "disabled"]:
 		var sb := StyleBoxFlat.new()
@@ -173,7 +173,7 @@ func _page_main() -> void:
 	p.add_child(sub)
 	var vb := VBoxContainer.new()
 	vb.position = Vector2(56, 300)
-	vb.add_theme_constant_override("separation", 8)
+	vb.add_theme_constant_override("separation", 6)
 	p.add_child(vb)
 	vb.add_child(_button("JUGAR", func(): go("play"), ORANGE, 34))
 	vb.add_child(_button("ENTRENAMIENTO", func(): _app().start_match({"mode": "training"})))
@@ -212,7 +212,7 @@ func _page_play() -> void:
 	vb.add_child(_choice("DIFICULTAD", "difficulty", [["easy", "FÁCIL"], ["normal", "NORMAL"], ["hard", "DIFÍCIL"]]))
 	vb.add_child(_choice("TIEMPO", "minutes", [[2, "2 MIN"], [3, "3 MIN"], [5, "5 MIN"]]))
 	vb.add_child(_choice("GANA QUIEN LLEGA A", "target", [[11, "11"], [15, "15"], [21, "21"]]))
-	var rules := _label("Reglas de la casa: canasta 2 o 3 puntos (fuera del arco), posesión de 12 s, tras cambio de\nposesión hay que sacar el balón fuera del arco, prórroga a la siguiente canasta.", 19, Color(WHITE, 0.75), f_semi)
+	var rules := _label("Reglas de la casa: canasta de 2 o de 3 (fuera del arco), posesión de 12 s; tras robo o rebote\ndefensivo hay que sacar el balón fuera del arco; empate al final: gana la siguiente canasta.", 19, Color(WHITE, 0.75), f_semi)
 	vb.add_child(rules)
 	var go_b := _button("EMPEZAR", func(): _app().start_match({"mode": "match"}), ORANGE, 36)
 	vb.add_child(go_b)

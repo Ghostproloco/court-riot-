@@ -32,7 +32,10 @@ func _apply(dt: float) -> void:
 	want.x = clampf(want.x, -3.6, 3.6)
 	want.z = clampf(want.z, 1.2, 8.5)
 	focus = focus.lerp(want, 1.0 - exp(-3.5 * dt))
-	var pos := Vector3(focus.x * 0.55, 8.4, focus.z + 10.8)
+	# en pantallas más anchas (móviles de 19,5:9) se ve más cancha a los lados: acercamos un poco
+	var vs := get_viewport().get_visible_rect().size
+	var k := clampf((vs.x / maxf(vs.y, 1.0) - 1.78) / 0.4, 0.0, 1.0)
+	var pos := Vector3(focus.x * 0.55, lerpf(8.0, 7.0, k), focus.z + lerpf(10.2, 9.0, k))
 	var look := Vector3(focus.x * 0.8, 1.3, focus.z - 2.0)
 	if shake_amt > 0.001:
 		pos += Vector3(sin(_t * 71.0), sin(_t * 53.0 + 1.3), 0) * shake_amt * 0.12

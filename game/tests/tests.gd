@@ -29,6 +29,8 @@ func _ready() -> void:
 	test_sims(sims)
 	print("== determinismo")
 	test_determinism()
+	print("== entradas táctiles")
+	await test_vinput()
 	print("RESULTADO: %d bien, %d fallos" % [passes, fails])
 	get_tree().quit(1 if fails > 0 else 0)
 
@@ -213,6 +215,22 @@ func test_sims(n: int) -> void:
 	if total["games"] > 0:
 		print("  media: %.1f puntos/partido, %.0f%% de acierto, %d robos, %d tapones" % [
 			float(total["pts"]) / total["games"], 100.0 * total["makes"] / maxf(1, total["shots"]), total["steals"], total["blocks"]])
+
+func test_vinput() -> void:
+	VInput.clear()
+	await get_tree().physics_frame
+	VInput.press("shoot")           # llega entre dos pasos de física
+	await get_tree().physics_frame
+	ok(VInput.just_pressed("shoot") and VInput.is_held("shoot"), "un toque se ve como 'recién pulsado' en el siguiente paso")
+	await get_tree().physics_frame
+	ok(not VInput.just_pressed("shoot") and VInput.is_held("shoot"), "solo durante un paso")
+	VInput.release("shoot")
+	VInput.press("pass")            # toque muy rápido: pulsar y soltar sin paso intermedio
+	VInput.release("pass")
+	await get_tree().physics_frame
+	ok(VInput.just_released("shoot"), "soltar también se entrega")
+	ok(VInput.just_pressed("pass") and VInput.just_released("pass"), "un toque rapidísimo no se pierde")
+	VInput.clear()
 
 func test_determinism() -> void:
 	var a := _sim(77, 1.0)

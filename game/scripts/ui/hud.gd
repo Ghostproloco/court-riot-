@@ -148,7 +148,14 @@ func _scoreboard() -> void:
 		vb.add_child(n)
 		vb.add_child(sc)
 		score_l.append(sc)
-		var pl := _label("●", 20, ORANGE if t == 0 else CYAN, f_txt)
+		var pl := Panel.new()
+		var dot := StyleBoxFlat.new()
+		dot.bg_color = ORANGE if t == 0 else CYAN
+		dot.set_corner_radius_all(7)
+		pl.add_theme_stylebox_override("panel", dot)
+		pl.custom_minimum_size = Vector2(14, 14)
+		pl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		pl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		poss_l.append(pl)
 		if t == 0:
 			hb.add_child(vb)
@@ -364,7 +371,7 @@ func show_results(result: Dictionary) -> void:
 		grid.add_child(_label(h, 20, Color(WHITE, 0.6), f_txt))
 	for p in result["players"]:
 		var s: Dictionary = p["stats"]
-		var nm: String = ("▶ " if p["human"] else "") + Db.chars[p["cid"]]["name"] + (" (R)" if p["team"] == 0 else " (B7)")
+		var nm: String = ("» " if p["human"] else "") + Db.chars[p["cid"]]["name"] + (" (R)" if p["team"] == 0 else " (B7)")
 		var col := ORANGE if p["team"] == 0 else CYAN
 		var pct := "—" if s["fga"] == 0 else "%d%%" % int(round(100.0 * s["fgm"] / s["fga"]))
 		for v in [nm, s["pts"], s["ast"], s["reb"], s["stl"], s["blk"], "%d/%d" % [s["fgm"], s["fga"]], pct]:
