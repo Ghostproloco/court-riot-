@@ -1,0 +1,175 @@
+"""COURT RIOT · efectos de sonido sintetizados (originales, sin muestras externas).
+Uso: python3 tools/gen_sfx.py -> game/assets/sfx/*.wav (mono 22 kHz 16 bits)"""
+import math
+import os
+import struct
+import wave
+
+import numpy as np
+
+SR = 22050
+OUT = os.path.join(os.path.dirname(__file__), "..", "game", "assets", "sfx")
+rng = np.random.default_rng(1234)
+
+
+def save(name, x, gain=0.9):
+    x = np.asarray(x, np.float64)
+    x = x / (np.max(np.abs(x)) + 1e-9) * gain
+    data = (x * 32767).astype(np.int16)
+    with wave.open(os.path.join(OUT, name + ".wav"), "wb") as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(SR)
+        w.writeframes(data.tobytes())
+
+
+def t(dur):
+    return np.arange(int(SR * dur)) / SR
+
+
+def env(tt, a, d):
+    return np.minimum(1, tt / max(a, 1e-4)) * np.exp(-tt / d)
+
+
+def lowpass(x, k):
+    y = np.zeros_like(x)
+    acc = 0.0
+    for i, v in enumerate(x):
+        acc += (v - acc) * k
+        y[i] = acc
+    return y
+
+
+def bounce(name, f0, dur=0.22):
+    tt = t(dur)
+    f = f0 * (1 + 0.6 * np.exp(-tt / 0.01))
+    body = np.sin(2 * np.pi * np.cumsum(f) / SR) * env(tt, 0.001, 0.05)
+    slap = lowpass(rng.standard_normal(len(tt)), 0.25) * env(tt, 0.0005, 0.012)
+    save(name, body * 0.9 + slap * 0.6)
+
+
+def swish():
+    tt = t(0.45)
+    n = rng.standard_normal(len(tt))
+    hp = n - lowpass(n, 0.08)
+    e = np.sin(np.pi * np.clip(tt / 0.42, 0, 1)) ** 1.5
+    save("swish", hp * e * (0.6 + 0.4 * np.sin(2 * np.pi * 23 * tt)), 0.7)
+
+
+def rim():
+    tt = t(0.6)
+    x = np.zeros_like(tt)
+    for f, a, d in ((612, 1, 0.18), (1458, 0.6, 0.09), (2287, 0.4, 0.06), (3020, 0.25, 0.04)):
+        x += a * np.sin(2 * np.pi * f * tt) * np.exp(-tt / d)
+    x += lowpass(rng.standard_normal(len(tt)), 0.5) * env(tt, 0.0003, 0.01) * 0.8
+    save("rim", x, 0.8)
+
+
+def board():
+    tt = t(0.35)
+    x = np.sin(2 * np.pi * 140 * tt) * env(tt, 0.001, 0.07) + 0.5 * np.sin(2 * np.pi * 330 * tt) * env(tt, 0.001, 0.04)
+    x += lowpass(rng.standard_normal(len(tt)), 0.3) * env(tt, 0.0005, 0.02)
+    save("board", x, 0.85)
+
+
+def squeak(name, f0, f1, dur):
+    tt = t(dur)
+    f = f0 + (f1 - f0) * (tt / dur) + 60 * np.sin(2 * np.pi * 37 * tt)
+    ph = 2 * np.pi * np.cumsum(f) / SR
+    x = (np.sin(ph) + 0.4 * np.sin(2 * ph) + 0.2 * np.sin(3 * ph)) * np.sin(np.pi * tt / dur) ** 0.7
+    save(name, x, 0.35)
+
+
+def crowd_loop():
+    dur = 4.0
+    tt = t(dur)
+    x = np.zeros_like(tt)
+    for i in range(40):  # murmullo: muchas "voces" de ruido filtrado modulado
+        n = lowpass(rng.standard_normal(len(tt)), rng.uniform(0.04, 0.12))
+        m = 0.5 + 0.5 * np.sin(2 * np.pi * rng.uniform(0.3, 2.2) * tt + rng.uniform(0, 6.28))
+        x += n * m
+    fade = np.minimum(1, np.minimum(tt, dur - tt) / 0.25)
+    save("crowd_loop", x * (0.85 + 0.15 * fade), 0.4)
+
+
+def cheer():
+    tt = t(2.2)
+    x = np.zeros_like(tt)
+    for i in range(60):
+        n = rng.standard_normal(len(tt))
+        n = lowpass(n, rng.uniform(0.08, 0.25))
+        x += n * (0.6 + 0.4 * np.sin(2 * np.pi * rng.uniform(3, 9) * tt))
+    e = np.minimum(1, tt / 0.18) * np.exp(-np.maximum(0, tt - 0.6) / 0.7)
+    save("cheer", x * e, 0.75)
+
+
+def buzzer():
+    tt = t(0.9)
+    x = np.sign(np.sin(2 * np.pi * 220 * tt)) * 0.6 + np.sign(np.sin(2 * np.pi * 277 * tt)) * 0.4
+    save("buzzer", lowpass(x, 0.3) * env(tt, 0.01, 2.0) * (tt < 0.85), 0.55)
+
+
+def whistle():
+    tt = t(0.5)
+    f = 2900 + 180 * np.sin(2 * np.pi * 38 * tt)
+    x = np.sin(2 * np.pi * np.cumsum(f) / SR) * np.sin(np.pi * tt / 0.5) ** 0.3
+    save("whistle", x + 0.1 * rng.standard_normal(len(tt)) * np.sin(np.pi * tt / 0.5), 0.45)
+
+
+def whoosh():
+    tt = t(0.3)
+    n = rng.standard_normal(len(tt))
+    k = 0.05 + 0.3 * np.sin(np.pi * tt / 0.3)
+    y = np.zeros_like(n)
+    acc = 0.0
+    for i, v in enumerate(n):
+        acc += (v - acc) * k[i]
+        y[i] = acc
+    save("whoosh", y * np.sin(np.pi * tt / 0.3), 0.5)
+
+
+def catch():
+    tt = t(0.12)
+    x = lowpass(rng.standard_normal(len(tt)), 0.35) * env(tt, 0.0005, 0.02) + 0.6 * np.sin(2 * np.pi * 180 * tt) * env(tt, 0.001, 0.03)
+    save("catch", x, 0.7)
+
+
+def slam():
+    tt = t(0.8)
+    x = np.zeros_like(tt)
+    for f, a, d in ((95, 1.0, 0.2), (520, 0.7, 0.25), (1210, 0.4, 0.12)):
+        x += a * np.sin(2 * np.pi * f * tt) * np.exp(-tt / d)
+    x += lowpass(rng.standard_normal(len(tt)), 0.5) * env(tt, 0.0005, 0.04) * 1.2
+    save("slam", x, 0.95)
+
+
+def click():
+    tt = t(0.06)
+    save("ui_click", np.sin(2 * np.pi * 1400 * tt) * env(tt, 0.0005, 0.012) + 0.4 * np.sin(2 * np.pi * 2800 * tt) * env(tt, 0.0005, 0.006), 0.5)
+
+
+def perfect():
+    tt = t(0.35)
+    x = sum(np.sin(2 * np.pi * f * tt) * np.exp(-tt / 0.15) * a for f, a in ((1046, 1), (1568, 0.6), (2093, 0.35)))
+    save("perfect", x * np.minimum(1, tt / 0.004), 0.5)
+
+
+if __name__ == "__main__":
+    os.makedirs(OUT, exist_ok=True)
+    bounce("bounce", 95)
+    bounce("bounce_soft", 80, 0.15)
+    swish()
+    rim()
+    board()
+    squeak("squeak1", 1900, 2600, 0.12)
+    squeak("squeak2", 2400, 1700, 0.09)
+    crowd_loop()
+    cheer()
+    buzzer()
+    whistle()
+    whoosh()
+    catch()
+    slam()
+    click()
+    perfect()
+    print("sfx ->", os.path.abspath(OUT))

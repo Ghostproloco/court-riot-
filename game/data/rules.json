@@ -1,0 +1,11 @@
+{
+ "_nota": "Reglas propias de COURT RIOT (arcade). No son el reglamento oficial de 3x3.",
+ "target_score": 21,
+ "time_limit": 180,
+ "shot_clock": 12,
+ "inside_points": 2,
+ "outside_points": 3,
+ "overtime": "next_basket",
+ "clear_after_change": true,
+ "dead_ball_pause": 1.6
+}

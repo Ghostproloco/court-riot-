@@ -1,0 +1,429 @@
+"""COURT RIOT · animaciones procedurales del esqueleto compartido.
+
+Cada animación se describe con parámetros de alto nivel (altura de cadera, inclinación, posición de
+cada pie, ángulos de los brazos...). Las piernas usan IK analítica de dos huesos para que los pies
+apoyen en el suelo con cualquier proporción de personaje. Los saltos NO suben la cadera: el juego
+mueve la raíz del personaje entre los eventos 'takeoff' y 'land' (así la altura depende del jugador).
+
+Los tiempos de los eventos (soltar el balón, despegue, aterrizaje, ventana de robo...) se exportan a
+anim_events.json y el juego los usa para sincronizar la lógica con la animación.
+"""
+import math
+import copy
+from mathutils import Vector, Quaternion, Euler, Matrix
+
+import crlib as L
+
+FPS = 30
+
+DEF = dict(
+    drop=0.0, hfwd=0.0, hpitch=0.0, hroll=0.0, hyaw=0.0,
+    lean=0.0, twist=0.0, bend=0.0, head_x=0.0, head_z=0.0,
+)
+for _s in "LR":
+    DEF.update({
+        f"fy{_s}": 0.0, f"fz{_s}": 0.0, f"fx{_s}": 0.0, f"toe{_s}": 0.0,
+        f"af{_s}": 0.0, f"ao{_s}": 0.0, f"at{_s}": 0.0, f"el{_s}": 0.0, f"ft{_s}": 0.0,
+        f"wf{_s}": 0.0, f"wd{_s}": 0.0, f"fing{_s}": 0.0, f"shrug{_s}": 0.0,
+    })
+
+MIRROR_NEG = {"hroll", "hyaw", "twist", "bend", "head_z"}
+
+
+def P(**kw):
+    """Pose = valores por defecto + cambios. Las claves 'X_' se aplican a ambos lados (fy_ -> fyL, fyR)."""
+    p = dict(DEF)
+    for k, v in kw.items():
+        if k.endswith("_"):
+            p[k[:-1] + "L"] = v
+            p[k[:-1] + "R"] = v
+        else:
+            p[k] = v
+    return p
+
+
+def mirror(p):
+    q = dict(p)
+    for k, v in p.items():
+        if k in MIRROR_NEG:
+            q[k] = -v
+        elif k[-1] in "LR" and k[:-1] + ("R" if k[-1] == "L" else "L") in p:
+            q[k[:-1] + ("R" if k[-1] == "L" else "L")] = v
+    return q
+
+
+def mix(a, b, u):
+    return {k: a[k] + (b[k] - a[k]) * u for k in a}
+
+
+def over(p, **kw):
+    q = dict(p)
+    for k, v in kw.items():
+        if k.endswith("_"):
+            q[k[:-1] + "L"] = v
+            q[k[:-1] + "R"] = v
+        else:
+            q[k] = v
+    return q
+
+
+# ----------------------------------------------------------------- poses base
+# Brazos: ao = ángulo en el plano frontal respecto a la pose A (-34 = pegado al cuerpo, +52 = en cruz),
+# af = elevación hacia delante (90 = horizontal), el = codo, at = rotación del húmero (+ = interna).
+STANCE = P(drop=0.045, hfwd=0.01, lean=9, head_x=-5,
+           fxL=0.035, fxR=0.035, fyL=0.03, fyR=-0.03,
+           af_=12, ao_=-30, el_=32, at_=12, fing_=12, wf_=5)
+IDLE = P(drop=0.02, lean=3, head_x=-2, fxL=0.03, fxR=0.03, fyL=0.02, fyR=-0.04,
+         af_=3, ao_=-34, el_=14, at_=6, fing_=18)
+DEFENSE = P(drop=0.15, hfwd=0.02, lean=22, head_x=-18, fxL=0.16, fxR=0.16, fyL=0.02, fyR=0.0,
+            af_=30, ao_=26, el_=32, fing_=5, wf_=-5, at_=-10)
+HOLDB = over(STANCE, drop=0.06, lean=12, head_x=-10, at_=28, fing_=22, wf_=-8)
+DRIB_BODY = over(STANCE, drop=0.09, lean=17, head_x=-14, fxL=0.06, fxR=0.06, fyL=0.08, fyR=-0.06,
+                 afL=42, aoL=-18, elL=78, atL=30, wfL=0, fingL=8)
+
+
+def two(ball, br=0.13):
+    """Objetivos de las dos palmas a los lados de un balón."""
+    x, y, z = ball
+    return dict(hL=(x + br, y, z), hR=(x - br, y, z))
+
+
+def dribble_arm(p, phase, side, top, bot):
+    """Brazo que bota: arriba en phase=0 (recibe), empuja hacia abajo y vuelve a subir para recibir.
+    top/bot son poses resueltas con IK (mano arriba / mano abajo)."""
+    up = 0.5 + 0.5 * math.cos(2 * math.pi * phase)
+    q = dict(p)
+    for k in ("af", "ao", "el", "at"):
+        q[k + side] = bot[k + side] + (top[k + side] - bot[k + side]) * up
+    q[f"wf{side}"] = -20 * up + 35 * (1 - up)
+    q[f"fing{side}"] = 6
+    return q
+
+
+# ----------------------------------------------------------------- generadores
+def keys_anim(keys, length, loop=False):
+    """keys: [(frame, pose)], interpolación suave por tramos."""
+    def f(fr):
+        if fr <= keys[0][0]:
+            return keys[0][1]
+        for (f0, a), (f1, b) in zip(keys, keys[1:]):
+            if fr <= f1:
+                return mix(a, b, L.smooth((fr - f0) / max(f1 - f0, 1e-6)))
+        return keys[-1][1]
+    return f
+
+
+def gait(base, phase, stride, lift, stance_frac, bob, arm_swing, arm_el, lean_add=0.0, dribble=None):
+    p = dict(base)
+    for s, off in (("L", 0.0), ("R", 0.5)):
+        ph = (phase + off) % 1.0
+        if ph < stance_frac:
+            u = ph / stance_frac
+            p[f"fy{s}"] = stride * (0.5 - u)
+            p[f"fz{s}"] = 0.0
+            p[f"toe{s}"] = 18 * max(0.0, (u - 0.7) / 0.3)
+        else:
+            u = (ph - stance_frac) / (1 - stance_frac)
+            p[f"fy{s}"] = stride * (-0.5 + L.smooth(u))
+            p[f"fz{s}"] = lift * math.sin(math.pi * u) ** 0.8
+            p[f"toe{s}"] = 25 * (1 - u)
+        # brazo contrario a la pierna
+        sw = math.sin(2 * math.pi * (ph - stance_frac * 0.5))
+        o = "R" if s == "L" else "L"
+        p[f"af{o}"] = base[f"af{o}"] + arm_swing * sw
+        p[f"el{o}"] = arm_el + 15 * max(0, sw)
+    p["drop"] = base["drop"] + bob * (0.5 + 0.5 * math.cos(4 * math.pi * (phase - stance_frac * 0.5)))
+    p["lean"] = base["lean"] + lean_add
+    p["hyaw"] = 6 * math.sin(2 * math.pi * phase)
+    p["twist"] = -9 * math.sin(2 * math.pi * phase)
+    if dribble:
+        p = dribble_arm(p, phase, *dribble)
+    return p
+
+
+# ----------------------------------------------------------------- definición de animaciones
+def definitions(rig):
+    A = {}
+    S = lambda p, **t: solve(rig, p, **t)
+
+    # REPOSO sin balón: respiración y balanceo leve
+    def idle(fr):
+        t = fr / 60 * 2 * math.pi
+        return over(IDLE, drop=0.02 + 0.006 * math.sin(t), lean=3 + 1.2 * math.sin(t + 0.6),
+                    head_x=-2 + 1.5 * math.sin(t + 1.2), head_z=4 * math.sin(t * 0.5),
+                    afL=3 + 2 * math.sin(t + 0.4), afR=3 + 2 * math.sin(t + 0.9), hroll=1.5 * math.sin(t * 0.5))
+    A["idle"] = dict(len=60, loop=True, f=idle, ev={})
+
+    # REPOSO con balón: un bote por ciclo
+    d_top = S(DRIB_BODY, hR=(-0.29, -0.30, 0.98))
+    d_bot = S(DRIB_BODY, hR=(-0.30, -0.36, 0.80))
+
+    def idle_ball(fr):
+        ph = fr / 20
+        p = over(DRIB_BODY, drop=0.09 + 0.012 * math.cos(2 * math.pi * ph))
+        return dribble_arm(p, ph, "R", d_top, d_bot)
+    A["idle_ball"] = dict(len=20, loop=True, f=idle_ball, ev={"bounce": 10 / FPS, "hand": 0.0}, hand="R")
+    A["idle_ball_L"] = dict(len=20, loop=True, f=lambda fr: mirror(idle_ball(fr)), ev={"bounce": 10 / FPS, "hand": 0.0}, hand="L")
+
+    # ANDAR
+    def walk(fr):
+        return gait(over(IDLE, drop=0.03, lean=5), fr / 30, 0.42, 0.08, 0.6, 0.012, 22, 18)
+    A["walk"] = dict(len=30, loop=True, f=walk, ev={"step": [0.0, 15 / FPS]}, speed=1.6)
+
+    # CORRER (sin balón)
+    RUNB = over(STANCE, drop=0.075, lean=16, head_x=-12, af_=8, ao_=-31, at_=8)
+
+    def run(fr):
+        return gait(RUNB, fr / 18, 0.95, 0.22, 0.36, 0.03, 50, 88)
+    A["run"] = dict(len=18, loop=True, f=run, ev={"step": [0.0, 9 / FPS]}, speed=5.4)
+
+    RUNBALL = over(STANCE, drop=0.08, lean=20, head_x=-16, afL=40, aoL=-20, elL=80, atL=30)
+    r_top = S(RUNBALL, hR=(-0.29, -0.40, 0.98))
+    r_bot = S(RUNBALL, hR=(-0.30, -0.48, 0.80))
+
+    def run_ball(fr):
+        p = gait(RUNBALL, fr / 18, 0.88, 0.18, 0.38, 0.028, 0, 80, dribble=("R", r_top, r_bot))
+        p["afL"], p["elL"] = RUNBALL["afL"], RUNBALL["elL"]
+        return p
+    A["run_ball"] = dict(len=18, loop=True, f=run_ball, ev={"step": [0.0, 9 / FPS], "bounce": 9 / FPS}, speed=5.0, hand="R")
+    A["run_ball_L"] = dict(len=18, loop=True, f=lambda fr: mirror(run_ball(fr)), ev={"step": [0.0, 9 / FPS], "bounce": 9 / FPS},
+                           speed=5.0, hand="L")
+
+    # DEFENSA: desplazamiento lateral (pasos cortos sin cruzar)
+    def defense(fr):
+        ph = fr / 20
+        p = dict(DEFENSE)
+        p["fzL"] = 0.05 * max(0, math.sin(2 * math.pi * ph))
+        p["fzR"] = 0.05 * max(0, math.sin(2 * math.pi * (ph + 0.5)))
+        p["fxL"] = 0.16 + 0.05 * math.sin(2 * math.pi * ph)
+        p["fxR"] = 0.16 - 0.05 * math.sin(2 * math.pi * ph)
+        p["drop"] = 0.15 + 0.012 * math.cos(4 * math.pi * ph)
+        p["afL"] = 30 + 6 * math.sin(2 * math.pi * ph)
+        p["afR"] = 30 - 6 * math.sin(2 * math.pi * ph)
+        return p
+    A["defense"] = dict(len=20, loop=True, f=defense, ev={}, speed=3.6)
+
+    # FRENADA / cambio de dirección
+    brake0 = over(STANCE, drop=0.07, lean=18)
+    brake1 = over(STANCE, drop=0.17, lean=-6, head_x=-4, fyL=0.42, fyR=-0.2, toeR=25, af_=35, ao_=5, el_=30)
+    A["brake"] = dict(len=12, loop=False, f=keys_anim([(0, brake0), (4, brake1), (12, STANCE)], 12), ev={})
+
+    # balón sujeto con dos manos a la altura del pecho
+    HOLD = S(HOLDB, **two((0, -0.30, 1.17)))
+
+    # TIRO EN SUSPENSIÓN
+    s_g = S(over(HOLDB, drop=0.17, lean=14, head_x=-16), **two((0, -0.27, 0.98)))
+    TOB = over(HOLDB, drop=-0.02, lean=4, head_x=-12, toe_=38, fyL=0.04, fyR=-0.01)
+    s_to = S(TOB, **two((0, -0.22, 1.55)))
+    s_set = S(over(TOB, fz_=0.05, toe_=30, head_x=-16, lean=2), **two((0, -0.14, 1.98)))
+    s_rel = over(s_set, afR=168, aoR=-26, elR=6, wfR=55, fingR=0, atR=10, afL=135, elL=40, lean=2)
+    s_air = over(s_rel, fzL=0.07, fzR=0.04, fyL=0.06, fyR=-0.02)
+    s_land = over(STANCE, drop=0.11, lean=8, afR=100, aoR=-28, elR=25, wfR=40, afL=55, elL=35, aoL=-20)
+    A["shoot"] = dict(len=36, loop=False, f=keys_anim(
+        [(0, HOLD), (7, s_g), (10, s_to), (15, s_set), (17, s_rel), (24, s_air), (27, s_land), (36, STANCE)], 36),
+        ev={"takeoff": 10 / FPS, "release": 16 / FPS, "land": 27 / FPS}, two_hand_until="release")
+
+    # BANDEJA (despegue con la izquierda, sube la rodilla derecha, deja el balón con la derecha)
+    l0 = S(over(HOLDB, drop=0.1, lean=16), **two((0, -0.30, 1.08)))
+    LTO = over(HOLDB, drop=0.02, lean=8, fyL=-0.05, toeL=35, fyR=0.3, fzR=0.38, toeR=10)
+    l_to = S(LTO, **two((-0.05, -0.25, 1.62)))
+    l_rel = over(l_to, afR=174, aoR=-24, elR=6, wfR=35, atR=10, afL=105, elL=50, aoL=-14, head_x=-25, lean=0)
+    l_air = over(l_rel, fyR=0.2, fzR=0.25, fzL=0.08)
+    l_land = over(STANCE, drop=0.12, lean=10, afR=70, elR=20, afL=40)
+    A["layup"] = dict(len=30, loop=False, f=keys_anim(
+        [(0, l0), (8, l_to), (14, l_rel), (20, l_air), (24, l_land), (30, STANCE)], 30),
+        ev={"takeoff": 8 / FPS, "release": 14 / FPS, "land": 24 / FPS}, two_hand_until="takeoff", hand="R")
+
+    # MATE a dos manos con cuelgue del aro
+    d_g = S(over(HOLDB, drop=0.2, lean=22, head_x=-20, fyL=0.12, fyR=-0.12), **two((0, -0.28, 0.92)))
+    DTO = over(HOLDB, drop=-0.02, lean=2, toe_=40, head_x=-22)
+    d_to = S(DTO, **two((0, -0.2, 1.8)))
+    d_cock = S(over(DTO, lean=-14, fz_=0.26, fyL=-0.12, fyR=-0.08, head_x=-10), **two((0, 0.06, 2.2)))
+    d_slam = S(over(DTO, lean=22, fz_=0.12, fyL=0.14, fyR=0.06, head_x=-5, wf_=30), **two((0, -0.44, 2.02)))
+    d_hang = over(d_slam, lean=-4, afR=174, aoR=-26, elR=6, wfR=-10, fingR=60, afL=150, aoL=-6, elL=20,
+                  fzL=0.04, fzR=0.0, fyL=0.08, fyR=-0.05, head_x=-8, toe_=20)
+    d_hang2 = over(d_hang, fyL=-0.06, fyR=0.08, lean=0)
+    d_land = over(STANCE, drop=0.16, lean=14, af_=50, ao_=-10, el_=40)
+    A["dunk"] = dict(len=40, loop=False, f=keys_anim(
+        [(0, HOLD), (8, d_g), (10, d_to), (17, d_cock), (22, d_slam), (25, d_hang), (31, d_hang2), (36, d_land), (40, STANCE)], 40),
+        ev={"takeoff": 10 / FPS, "slam": 22 / FPS, "release_rim": 31 / FPS, "land": 36 / FPS}, two_hand_until="slam")
+
+    # PASE DE PECHO
+    p_push = S(over(HOLDB, drop=0.07, lean=16, fyL=0.12, wf_=30), **two((0, -0.62, 1.2)))
+    A["pass"] = dict(len=14, loop=False, f=keys_anim([(0, HOLD), (5, p_push), (8, p_push), (14, STANCE)], 14),
+                     ev={"release": 6 / FPS}, two_hand_until="release")
+
+    # RECEPCIÓN
+    c_out = S(over(STANCE, drop=0.06, lean=10, at_=20, fing_=6), **two((0, -0.52, 1.25), 0.15))
+    A["catch"] = dict(len=10, loop=False, f=keys_anim([(0, c_out), (4, c_out), (10, HOLD)], 10), ev={"secure": 4 / FPS})
+
+    # TAPÓN
+    b_to = over(STANCE, drop=0.16, lean=12, af_=50, ao_=-22, el_=40)
+    b_up = over(STANCE, drop=-0.02, lean=-2, toe_=35, af_=172, ao_=-28, el_=4, wf_=-10, fz_=0.06, head_x=-28)
+    A["block"] = dict(len=28, loop=False, f=keys_anim([(0, STANCE), (4, b_to), (6, over(b_up, af_=120)), (11, b_up), (17, b_up),
+                                                       (22, over(STANCE, drop=0.12)), (28, STANCE)], 28),
+                      ev={"takeoff": 6 / FPS, "window": [8 / FPS, 16 / FPS], "land": 22 / FPS})
+
+    # REBOTE: salto con dos manos y bajar el balón al pecho
+    r_up = over(b_up, af_=165, ao_=-26, el_=12)
+    r_grab = S(over(b_up, fing_=30), **two((0, -0.18, 2.3)))
+    A["rebound"] = dict(len=28, loop=False, f=keys_anim([(0, STANCE), (4, b_to), (6, over(r_up, af_=120)), (12, r_up), (14, r_grab),
+                                                         (22, S(over(HOLDB, drop=0.13), **two((0, -0.3, 1.1)))), (28, HOLD)], 28),
+                        ev={"takeoff": 6 / FPS, "grab": 13 / FPS, "land": 22 / FPS})
+
+    # ROBO: zarpazo bajo con la derecha y paso adelante
+    STB = over(STANCE, drop=0.14, lean=32, twist=-16, head_x=-20, fyR=0.3, fyL=-0.12, afL=10, aoL=-14, elL=40, atR=0, wfR=10)
+    st_r = S(STB, hR=(-0.14, -0.78, 0.82))
+    st_r2 = S(over(STB, twist=8), hR=(0.06, -0.72, 0.78))
+    A["steal"] = dict(len=16, loop=False, f=keys_anim([(0, STANCE), (5, st_r), (9, st_r2), (16, STANCE)], 16),
+                      ev={"window": [4 / FPS, 9 / FPS]})
+
+    # CELEBRACIÓN: doble bíceps y pecho fuera
+    ce1 = over(IDLE, drop=0.06, lean=-10, head_x=12, af_=0, ao_=55, el_=115, at_=-90, fing_=90, shrug_=10)
+    ce2 = over(ce1, ao_=62, el_=128, drop=0.03, lean=-14)
+    A["celebrate"] = dict(len=40, loop=False, f=keys_anim([(0, STANCE), (8, ce1), (14, ce2), (20, ce1), (26, ce2), (40, IDLE)], 40), ev={})
+
+    # CROSSOVER: cambio de mano frontal (de derecha a izquierda) y su espejo
+    cr0 = dribble_arm(DRIB_BODY, 0.0, "R", d_top, d_bot)
+    cr_push = S(over(DRIB_BODY, fyL=0.18, fxL=0.12, twist=10, hroll=4, lean=22, drop=0.13, wfR=30), hR=(-0.06, -0.4, 0.66))
+    cr_catch = over(mirror(cr0), drop=0.11, lean=20, twist=-6)
+    A["crossover"] = dict(len=12, loop=False, f=keys_anim([(0, cr0), (4, cr_push), (8, cr_catch), (12, cr_catch)], 12),
+                          ev={"switch": 7 / FPS}, hand_from="R")
+    A["crossover_L"] = dict(len=12, loop=False, f=lambda fr: mirror(A["crossover"]["f"](fr)), ev={"switch": 7 / FPS}, hand_from="L")
+    return A
+
+
+# ----------------------------------------------------------------- aplicar al esqueleto
+class Rig:
+    def __init__(self, builder, arm_ob):
+        self.b = builder
+        self.ob = arm_ob
+        self.pz = L.Poser(arm_ob)
+        bones = arm_ob.data.bones
+        self.leg = {}
+        for s in "LR":
+            n = "Left" if s == "L" else "Right"
+            hip = bones[f"{n}UpperLeg"].head_local
+            knee = bones[f"{n}LowerLeg"].head_local
+            ank = bones[f"{n}Foot"].head_local
+            L1 = (knee - hip).length
+            L2 = (ank - knee).length
+            rest = self._ik_angles(L1, L2, -(ank.y - hip.y), ank.z - hip.z)
+            self.leg[s] = dict(hip=hip.copy(), ank=ank.copy(), L1=L1, L2=L2, rest=rest, len=(ank - hip).length)
+        self.hand_frame = {s: builder.hand_frame(s) for s in "LR"}
+
+    @staticmethod
+    def _ik_angles(L1, L2, fwd, dz):
+        D = min(math.hypot(fwd, dz), (L1 + L2) * 0.9995)
+        D = max(D, abs(L1 - L2) + 1e-4)
+        g = math.acos(max(-1, min(1, (L1 * L1 + L2 * L2 - D * D) / (2 * L1 * L2))))
+        bend = math.pi - g
+        a = math.acos(max(-1, min(1, (L1 * L1 + D * D - L2 * L2) / (2 * L1 * D))))
+        phi = math.atan2(fwd, -dz)
+        return phi + a, bend
+
+    def apply(self, p):
+        pz = self.pz
+        pz.clear()
+        sc = self.b.H / 1.85
+        pz.hips(0, -p["hfwd"] * sc, -p["drop"] * sc)
+        pz.rot("Hips", p["hpitch"], p["hroll"], p["hyaw"])
+        for bn, w in (("Spine", 0.35), ("Chest", 0.35), ("UpperChest", 0.3)):
+            pz.rot(bn, p["lean"] * w, p["bend"] * w, p["twist"] * w)
+        pz.rot("Neck", p["head_x"] * 0.4, 0, p["head_z"] * 0.4)
+        pz.rot("Head", p["head_x"] * 0.6, 0, p["head_z"] * 0.6)
+        for s in "LR":
+            lg = self.leg[s]
+            hip, ank = lg["hip"], lg["ank"]
+            fwd = -(ank.y - hip.y) + (p[f"fy{s}"] - p["hfwd"]) * sc
+            dz = (ank.z + p[f"fz{s}"] * sc) - (hip.z - p["drop"] * sc)
+            tf, bd = self._ik_angles(lg["L1"], lg["L2"], fwd, dz)
+            dtf = math.degrees(tf - lg["rest"][0])
+            dbd = math.degrees(bd - lg["rest"][1])
+            abd = math.degrees(math.atan2(p[f"fx{s}"] * sc, lg["len"]))
+            hp = p["hpitch"]
+            pz.rot_side(s, "UpperLeg", -dtf - hp, -abd, -p["hyaw"] * (1 if s == "L" else -1))
+            pz.rot_side(s, "LowerLeg", dbd, 0, 0)
+            pz.rot_side(s, "Foot", dtf - dbd + p[f"toe{s}"], abd * 0.8, 0)
+            pz.rot_side(s, "Toes", -p[f"toe{s}"] * 0.6, 0, 0)
+            # brazos
+            pz.rot_side(s, "Shoulder", 0, -p[f"shrug{s}"], 0)
+            pz.rot_side(s, "UpperArm", -p[f"af{s}"], -p[f"ao{s}"], 0, twist=p[f"at{s}"], order='YXZ')
+            pz.rot_side(s, "LowerArm", -p[f"el{s}"], 0, 0, twist=p[f"ft{s}"])
+            pz.rot_side(s, "Hand", -p[f"wf{s}"], 0, p[f"wd{s}"])
+            d, n, t = self.hand_frame[s]
+            k = 1 if s == "L" else -1
+            curl = p[f"fing{s}"]
+            nm = "Left" if s == "L" else "Right"
+            pz.rot_axis(f"{nm}Fingers1", t * k, curl * 0.7)
+            pz.rot_axis(f"{nm}Fingers2", t * k, curl * 0.8)
+            pz.rot_axis(f"{nm}Thumb1", d, curl * 0.3 * k)
+
+
+def _palm(ob, side):
+    n = "Left" if side == "L" else "Right"
+    pb = ob.pose.bones
+    return pb[f"{n}Hand"].head.lerp(pb[f"{n}Fingers1"].head, 0.6)
+
+
+def solve(rig, p, **targets):
+    """IK de brazo: ajusta af/ao/el (con at fijo) para que la palma llegue al objetivo.
+    targets: hL=(x,y,z), hR=(x,y,z) en metros para un personaje de 1,85 m (se escalan)."""
+    import bpy
+    q = dict(p)
+    sc = rig.b.H / 1.85
+    for side in "LR":
+        tg = targets.get(f"h{side}")
+        if tg is None:
+            continue
+        tgt = Vector((tg[0] * (0.85 + 0.15 * sc), tg[1] * sc, tg[2] * sc))
+        keys = [f"af{side}", f"ao{side}", f"el{side}"]
+        init = [q[k] for k in keys]
+
+        def cost(vals):
+            for k, v in zip(keys, vals):
+                q[k] = v
+            rig.apply(q)
+            bpy.context.view_layer.update()
+            d = (_palm(rig.ob, side) - tgt).length
+            reg = sum((v - i) ** 2 for v, i in zip(vals, init)) * 2e-7
+            pen = 0.0 if 0 <= vals[2] <= 150 else 0.01 * (abs(vals[2] - max(0, min(150, vals[2]))))
+            return d * d + reg + pen
+        vals = list(init)
+        best = cost(vals)
+        step = 16.0
+        while step > 0.25:
+            improved = False
+            for i in range(3):
+                for sgn in (1, -1):
+                    v2 = list(vals)
+                    v2[i] += sgn * step
+                    c = cost(v2)
+                    if c < best:
+                        best, vals, improved = c, v2, True
+            if not improved:
+                step *= 0.5
+        for k, v in zip(keys, vals):
+            q[k] = v
+        rig.err = max(getattr(rig, "err", 0.0), math.sqrt(max(best, 0)))
+    return q
+
+
+def build_all(builder, arm_ob):
+    rig = Rig(builder, arm_ob)
+    defs = definitions(rig)
+    events = {}
+    for name, a in defs.items():
+        L.new_action(arm_ob, name)
+        n = a["len"]
+        last = n if not a["loop"] else n  # en bucles el último fotograma = el primero
+        for fr in range(0, last + 1):
+            src = fr % n if a["loop"] else fr
+            rig.apply(a["f"](src))
+            rig.pz.key(fr)
+        e = dict(length=n / FPS, loop=a["loop"], events=a["ev"])
+        for k in ("speed", "hand", "two_hand_until", "hand_from"):
+            if k in a:
+                e[k] = a[k]
+        events[name] = e
+    return events

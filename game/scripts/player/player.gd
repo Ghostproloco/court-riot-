@@ -1,0 +1,450 @@
+## Lógica de un jugador: movimiento, estados y acciones. No dibuja nada (eso es PlayerVisual) y no decide
+## resultados (eso lo hace Match con la RNG del partido). Los tiempos de cada acción salen de
+## assets/characters/anim_events.json para que lógica y animación coincidan.
+class_name Player
+extends Node3D
+
+const FREE := "free"
+const SHOOT := "shoot"
+const LAYUP := "layup"
+const DUNK := "dunk"
+const PASS := "pass"
+const CATCH := "catch"
+const STEAL := "steal"
+const BLOCK := "block"
+const REBOUND := "rebound"
+const CROSS := "crossover"
+const CELEBRATE := "celebrate"
+const STUN := "stun"
+
+const RADIUS := 0.36
+
+var team := 0
+var slot := 0
+var cid := "kai"
+var H := 1.85
+var human := false
+var intent := Intent.new()
+var game                       # Match
+var visual                     # PlayerVisual o null (modo sin gráficos)
+
+var vel := Vector3.ZERO
+var yaw := 0.0
+var air := 0.0                 # altura del salto (la raíz del modelo sube esto)
+var state := FREE
+var t := 0.0
+var st: Dictionary = {}
+var energy := 1.0
+var hand := "R"                # mano de bote
+var stun_t := 0.0
+var boost_t := 0.0
+var brake_t := 0.0
+var steal_cd := 0.0
+var has_ball := false
+var defending := false
+var mark = null                # jugador al que defiende
+var stats := {"pts": 0, "ast": 0, "reb": 0, "stl": 0, "blk": 0, "fga": 0, "fgm": 0, "tpa": 0, "tpm": 0}
+
+func setup(_game, _team: int, _slot: int, _cid: String) -> void:
+	game = _game
+	team = _team
+	slot = _slot
+	cid = _cid
+	H = float(Db.chars[cid]["height"])
+	name = "P%d_%d_%s" % [team, slot, cid]
+
+func a(key: String) -> float:
+	return Db.attr(cid, key)
+
+func forward() -> Vector3:
+	return Vector3(sin(yaw), 0, cos(yaw))
+
+func right() -> Vector3:
+	return Vector3(-cos(yaw), 0, sin(yaw))
+
+func flat_pos() -> Vector3:
+	return Vector3(position.x, 0, position.z)
+
+func dist_to(p) -> float:
+	return Vector2(position.x - p.position.x, position.z - p.position.z).length()
+
+func dist_rim() -> float:
+	return Court.floor_dist_to_rim(position)
+
+func busy() -> bool:
+	return state != FREE
+
+func airborne() -> bool:
+	return air > 0.05
+
+## Punto lógico del balón cuando lo lleva este jugador (la mano dibujada lo corrige visualmente).
+func ball_anchor() -> Vector3:
+	if state in [SHOOT, DUNK, PASS, CATCH, LAYUP]:
+		return flat_pos() + forward() * 0.32 + Vector3.UP * (H * 0.66 + air)
+	var side := right() * (0.3 if hand == "R" else -0.3)
+	return flat_pos() + side + forward() * 0.3 + Vector3.UP * 0.85
+
+## Punto de alcance de las manos (rebote, tapón, recoger).
+func reach_point() -> Vector3:
+	var lift := H * 1.24 if state in [BLOCK, REBOUND] else H * 0.75
+	return flat_pos() + forward() * 0.25 + Vector3.UP * (lift + air)
+
+func on_got_ball() -> void:
+	has_ball = true
+
+func on_lost_ball() -> void:
+	has_ball = false
+
+# ------------------------------------------------------------------ bucle
+
+func step(dt: float) -> void:
+	steal_cd = maxf(0.0, steal_cd - dt)
+	boost_t = maxf(0.0, boost_t - dt)
+	brake_t = maxf(0.0, brake_t - dt)
+	var stam := a("stamina")
+	if intent.sprint and vel.length() > 2.0 and state == FREE:
+		energy = maxf(0.0, energy - dt * (0.26 - 0.12 * stam))
+	else:
+		energy = minf(1.0, energy + dt * (0.12 + 0.1 * stam))
+	t += dt
+	match state:
+		FREE:
+			_free(dt)
+		STUN:
+			_move(dt, 0.0, 6.0)
+			if t >= st.get("dur", 0.4):
+				_set(FREE)
+		SHOOT:
+			_shoot(dt)
+		LAYUP:
+			_layup(dt)
+		DUNK:
+			_dunk(dt)
+		PASS:
+			_pass(dt)
+		CATCH:
+			_move(dt, _max_speed() * 0.5, 20.0)
+			if t >= 0.12 and (intent.shoot_down or intent.pass_down or intent.action_down):
+				_set(FREE)
+				_free(dt)
+			elif t >= Db.anim_info("catch")["length"] * 0.9:
+				_set(FREE)
+		STEAL:
+			_steal(dt)
+		BLOCK, REBOUND:
+			_jump_action(dt)
+		CROSS:
+			_cross(dt)
+		CELEBRATE:
+			_move(dt, 0.0, 10.0)
+			if t >= Db.anim_info("celebrate")["length"]:
+				_set(FREE)
+	position = Court.clamp_player(position)
+
+func _set(s: String, data := {}) -> void:
+	state = s
+	t = 0.0
+	st = data
+	if s == FREE:
+		air = 0.0
+
+# ------------------------------------------------------------------ movimiento
+
+func _max_speed() -> float:
+	var v := lerpf(4.4, 6.3, a("speed"))
+	if has_ball:
+		v *= 0.86 + 0.08 * a("handling")
+	if intent.sprint and energy > 0.04:
+		v *= 1.22
+	elif defending and mark != null and dist_to(mark) < 3.0:
+		v *= 0.9   # postura defensiva: pasos laterales
+	if boost_t > 0.0:
+		v *= 1.18
+	return v
+
+func _accel() -> float:
+	return lerpf(16.0, 34.0, a("accel"))
+
+func _move(dt: float, max_speed: float, accel: float) -> void:
+	var want := Vector3(intent.move.x, 0, intent.move.y) * max_speed
+	var dv := want - vel
+	var lim := accel * dt
+	if dv.length() > lim:
+		dv = dv.normalized() * lim
+	vel += dv
+	position += vel * dt
+
+func _face(dir: Vector3, dt: float, rate := 12.0) -> void:
+	if dir.length() < 0.01:
+		return
+	var target := atan2(dir.x, dir.z)
+	yaw = rotate_toward(yaw, target, rate * dt)
+
+func face_rim(dt: float, rate := 14.0) -> void:
+	_face(Court.rim() - position, dt, rate)
+
+func _free(dt: float) -> void:
+	var before := vel
+	_move(dt, _max_speed(), _accel())
+	if before.length() > 4.0 and Vector3(intent.move.x, 0, intent.move.y).dot(before.normalized()) < -0.3:
+		brake_t = 0.25
+	if intent.face.length() > 0.01 and intent.move.length() < 0.5:
+		_face(Vector3(intent.face.x, 0, intent.face.y), dt, 10.0)
+	elif defending and mark != null and dist_to(mark) < 3.2 and not intent.sprint:
+		_face(mark.position - position, dt, 10.0)
+	elif vel.length() > 0.4:
+		_face(vel, dt, 13.0)
+	# acciones
+	if has_ball:
+		if intent.shoot_down:
+			begin_shot()
+		elif intent.pass_down:
+			game.request_pass(self)
+		elif intent.action_down:
+			begin_crossover()
+	else:
+		if intent.shoot_down:
+			if game.ball.is_free() or (game.ball.state == Ball.S.SHOT):
+				begin_jump(REBOUND)
+			elif defending:
+				begin_jump(BLOCK)
+			else:
+				begin_jump(REBOUND)
+		elif intent.action_down and defending:
+			begin_steal()
+		elif intent.pass_down and not defending:
+			game.call_for_ball(self)
+
+# ------------------------------------------------------------------ ofensiva
+
+## Pulsar TIRAR con balón: cerca del aro hace bandeja o mate (acción contextual), si no, tiro en suspensión.
+func begin_shot() -> void:
+	var d := dist_rim()
+	var to_rim := (Court.rim() - position)
+	to_rim.y = 0
+	var approaching := vel.dot(to_rim.normalized()) > 1.2
+	if d < 3.4 and (approaching or d < 2.2):
+		if can_dunk(d):
+			_start_dunk()
+		else:
+			_start_layup()
+		return
+	_set(SHOOT, {"released": false, "rel_t": 0.0, "delay": 0.0, "press_up": -1.0, "speed0": vel.length()})
+	vel *= 0.25
+	game.on_shot_start(self)
+
+func can_dunk(d: float) -> bool:
+	var dk := a("dunk")
+	if dk >= 0.6:
+		return d < 3.3
+	if dk >= 0.45:
+		return d < 2.6 and intent.sprint and game.lane_open(self, 1.4)
+	return false
+
+func _shoot(dt: float) -> void:
+	face_rim(dt, 16.0)
+	_move(dt, 0.0, 9.0)
+	var ev_to := Db.ev("shoot", "takeoff")
+	var ev_rel := Db.ev("shoot", "release")
+	var ev_land := Db.ev("shoot", "land")
+	var length: float = Db.anim_info("shoot")["length"]
+	if not st["released"]:
+		if st["press_up"] < 0.0 and (intent.shoot_up or not intent.shoot_held):
+			st["press_up"] = t
+		var max_hold := ev_rel + 0.24
+		var min_rel := ev_to + 0.05
+		if (st["press_up"] >= 0.0 and t >= min_rel) or t >= max_hold:
+			var timing: float = (st["press_up"] if st["press_up"] >= 0.0 else t) - ev_rel + intent.release_bias
+			st["released"] = true
+			st["rel_t"] = t
+			st["delay"] = maxf(0.0, t - ev_rel)
+			game.release_shot(self, timing, st["speed0"])
+	var tt := t - float(st["delay"]) if st["released"] else minf(t, ev_rel)
+	var h := lerpf(0.42, 0.72, a("jump"))
+	air = _arc(tt, ev_to, ev_land, h)
+	if st["released"] and t - float(st["delay"]) >= length * 0.82:
+		_set(FREE)
+	elif st["released"] and t - float(st["delay"]) >= ev_land + 0.08 and intent.move.length() > 0.3:
+		_set(FREE)  # cancelar la recuperación para responder rápido
+
+func _start_layup() -> void:
+	var to_rim := Court.rim() - position
+	to_rim.y = 0
+	_set(LAYUP, {"from": flat_pos(), "dir": to_rim.normalized(), "released": false})
+	game.on_shot_start(self)
+
+func _layup(dt: float) -> void:
+	var ev_to := Db.ev("layup", "takeoff")
+	var ev_rel := Db.ev("layup", "release")
+	var ev_land := Db.ev("layup", "land")
+	face_rim(dt, 16.0)
+	# avanza hacia un punto a 0,9 m del aro hasta soltar
+	var goal: Vector3 = Court.rim() - st["dir"] * 0.9
+	goal.y = 0
+	var rem := maxf(ev_rel - t, 0.05)
+	var d := goal - flat_pos()
+	if t < ev_rel:
+		vel = d / rem if d.length() > 0.05 else Vector3.ZERO
+		vel = vel.limit_length(7.5)
+	else:
+		vel = vel.lerp(Vector3.ZERO, clampf(dt * 6.0, 0, 1))
+	position += vel * dt
+	air = _arc(t, ev_to, ev_land, lerpf(0.55, 0.85, a("jump")))
+	if not st["released"] and t >= ev_rel:
+		st["released"] = true
+		game.release_layup(self)
+	if t >= Db.anim_info("layup")["length"] * 0.85:
+		_set(FREE)
+
+func _start_dunk() -> void:
+	var to_rim := Court.rim() - position
+	to_rim.y = 0
+	var dir := to_rim.normalized()
+	_set(DUNK, {"from": flat_pos(), "dir": dir, "slammed": false, "blocked": false})
+	game.on_shot_start(self)
+
+## Altura del salto necesaria para que el balón quede sobre el aro en el fotograma del mate.
+func dunk_height() -> float:
+	return maxf(0.6, Court.rim().y + 0.22 - H * (2.02 / 1.85))
+
+func _dunk(dt: float) -> void:
+	var ev_to := Db.ev("dunk", "takeoff")
+	var ev_slam := Db.ev("dunk", "slam")
+	var ev_off := Db.ev("dunk", "release_rim")
+	var ev_land := Db.ev("dunk", "land")
+	var dir: Vector3 = st["dir"]
+	face_rim(dt, 18.0)
+	var spot: Vector3 = Court.rim() - dir * 0.5
+	spot.y = 0
+	if t < ev_slam:
+		var rem := maxf(ev_slam - t, 0.05)
+		var d := spot - flat_pos()
+		vel = (d / rem).limit_length(8.5) if t > ev_to * 0.5 else vel * 0.9 + d.normalized() * 0.4
+		position += vel * dt
+	elif t < ev_off:
+		vel = Vector3.ZERO
+	else:
+		vel = -dir * 1.2
+		position += vel * dt
+	var hpk := dunk_height()
+	if t < ev_to:
+		air = 0.0
+	elif t < ev_slam:
+		var u := (t - ev_to) / (ev_slam - ev_to)
+		air = hpk * (1.0 - (1.0 - u) * (1.0 - u))
+	elif t < ev_off:
+		air = hpk - 0.12 * (t - ev_slam) / (ev_off - ev_slam)
+	elif t < ev_land:
+		var u2 := (t - ev_off) / (ev_land - ev_off)
+		air = (hpk - 0.12) * (1.0 - u2 * u2)
+	else:
+		air = 0.0
+	if not st["slammed"] and not st["blocked"] and t >= ev_slam:
+		st["slammed"] = true
+		game.dunk_slam(self)
+	if t >= Db.anim_info("dunk")["length"]:
+		_set(FREE)
+
+func begin_pass(target) -> void:
+	_set(PASS, {"target": target, "released": false})
+	vel *= 0.4
+
+func _pass(dt: float) -> void:
+	var tg = st["target"]
+	if tg != null:
+		_face(tg.position - position, dt, 18.0)
+	_move(dt, _max_speed() * 0.3, 12.0)
+	if not st["released"] and t >= Db.ev("pass", "release"):
+		st["released"] = true
+		game.release_pass(self, tg)
+	if t >= Db.anim_info("pass")["length"] * 0.8:
+		_set(FREE)
+
+func begin_catch() -> void:
+	_set(CATCH)
+
+func begin_crossover() -> void:
+	if energy < 0.08:
+		return
+	energy -= 0.08
+	var from := hand
+	_set(CROSS, {"from": from, "switched": false})
+	var side := right() * (-1.0 if from == "R" else 1.0)  # el balón cruza hacia la otra mano
+	vel += side * 3.2
+	boost_t = 0.55
+	game.on_crossover(self)
+
+func _cross(dt: float) -> void:
+	_move(dt, _max_speed(), _accel() * 0.8)
+	if vel.length() > 0.4:
+		_face(vel, dt, 8.0)
+	if not st["switched"] and t >= Db.ev("crossover", "switch"):
+		st["switched"] = true
+		hand = "L" if st["from"] == "R" else "R"
+	if t >= Db.anim_info("crossover")["length"]:
+		_set(FREE)
+
+# ------------------------------------------------------------------ defensa
+
+func begin_steal() -> void:
+	if steal_cd > 0.0:
+		return
+	steal_cd = 0.9
+	_set(STEAL, {"tried": false})
+	if mark != null:
+		_face(mark.position - position, 1.0, 100.0)
+	vel += forward() * 2.0
+
+func _steal(dt: float) -> void:
+	_move(dt, 1.5, 10.0)
+	var w := Db.ev_window("steal", "window")
+	if not st["tried"] and t >= w.x and t <= w.y:
+		var res: int = game.try_steal(self)
+		if res >= 0:
+			st["tried"] = true
+			if res == 0:
+				st["fail"] = true
+	if t >= Db.anim_info("steal")["length"]:
+		if st.get("fail", false):
+			_set(STUN, {"dur": 0.32})   # recuperación si falla: el atacante puede irse
+		else:
+			_set(FREE)
+
+func begin_jump(kind: String) -> void:
+	_set(kind, {"done": false})
+	vel *= 0.5
+
+func _jump_action(dt: float) -> void:
+	var anim := state
+	var ev_to := Db.ev(anim, "takeoff")
+	var ev_land := Db.ev(anim, "land")
+	_move(dt, 1.2, 6.0)
+	var h := lerpf(0.45, 0.85, a("jump"))
+	air = _arc(t, ev_to, ev_land, h)
+	if state == BLOCK:
+		var w := Db.ev_window("block", "window")
+		if t >= w.x and t <= w.y and not st["done"]:
+			if game.try_block(self):
+				st["done"] = true
+	else:
+		if t >= ev_to and t <= ev_land and not st["done"]:
+			if game.try_grab(self, true):
+				st["done"] = true
+	if t >= Db.anim_info(anim)["length"] * 0.85:
+		_set(FREE)
+
+func celebrate() -> void:
+	_set(CELEBRATE)
+
+func stun(dur: float) -> void:
+	_set(STUN, {"dur": dur})
+
+func cancel_to_free() -> void:
+	_set(FREE)
+
+## Parábola de salto entre despegue y aterrizaje.
+func _arc(tt: float, t0: float, t1: float, h: float) -> float:
+	if tt <= t0 or tt >= t1:
+		return 0.0
+	var u := (tt - t0) / (t1 - t0)
+	return 4.0 * h * u * (1.0 - u)

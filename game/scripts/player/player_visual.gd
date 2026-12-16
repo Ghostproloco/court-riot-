@@ -1,0 +1,159 @@
+## Dibujo de un jugador: modelo GLB, colores del equipo, animación sincronizada con la lógica y
+## colocación del balón en las manos (la lógica decide; esto solo lo hace verse conectado).
+class_name PlayerVisual
+extends Node3D
+
+const TEAM_COLORS := [
+	[Color("#ff6a1a"), Color("#1d1f24")],   # RIOT (naranja)
+	[Color("#f2ede4"), Color("#16c6d8")],   # BLOCK 7 (blanco cálido y cian)
+]
+const ACTIONS := ["shoot", "layup", "dunk", "pass", "catch", "steal", "block", "rebound", "crossover", "celebrate"]
+
+static var _scenes := {}
+
+var p                       # Player
+var model: Node3D
+var ap: AnimationPlayer
+var skel: Skeleton3D
+var mat: ShaderMaterial
+var ring: MeshInstance3D
+var cur := ""
+var bones := {}
+var _last_phase := 0.0
+var flash_t := 0.0
+
+func setup(player) -> void:
+	p = player
+	var cid: String = Db.chars[p.cid]["model"]
+	if not _scenes.has(cid):
+		_scenes[cid] = load("res://assets/characters/%s.glb" % cid)
+	model = _scenes[cid].instantiate()
+	add_child(model)
+	ap = model.find_children("*", "AnimationPlayer", true, false)[0]
+	skel = model.find_children("*", "Skeleton3D", true, false)[0]
+	mat = ShaderMaterial.new()
+	mat.shader = load("res://shaders/character.gdshader")
+	mat.set_shader_parameter("team_primary", TEAM_COLORS[p.team][0])
+	mat.set_shader_parameter("team_secondary", TEAM_COLORS[p.team][1])
+	for mi in model.find_children("*", "MeshInstance3D", true, false):
+		(mi as MeshInstance3D).material_override = mat
+	for n in ap.get_animation_list():
+		var info := Db.anim_info(n)
+		var an := ap.get_animation(n)
+		an.loop_mode = Animation.LOOP_LINEAR if info.get("loop", false) else Animation.LOOP_NONE
+	for b in ["LeftHand", "RightHand", "LeftFingers1", "RightFingers1", "LeftFingers2", "RightFingers2"]:
+		bones[b] = skel.find_bone(b)
+	ring = MeshInstance3D.new()
+	var tm := TorusMesh.new()
+	tm.inner_radius = 0.42
+	tm.outer_radius = 0.5
+	tm.rings = 32
+	tm.ring_segments = 6
+	ring.mesh = tm
+	ring.scale = Vector3(1, 0.05, 1)
+	var rm := StandardMaterial3D.new()
+	rm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	rm.albedo_color = Color("#16c6d8")
+	ring.material_override = rm
+	ring.position.y = 0.02
+	ring.visible = false
+	add_child(ring)
+	play("idle", 0.0)
+
+func play(name: String, blend := 0.12, speed := 1.0) -> void:
+	if cur != name:
+		ap.play(name, blend, speed)
+		cur = name
+	else:
+		ap.speed_scale = speed
+
+func set_controlled(on: bool) -> void:
+	ring.visible = on
+
+func update(dt: float) -> void:
+	model.position.y = p.air
+	rotation.y = 0.0
+	flash_t = maxf(0.0, flash_t - dt)
+	mat.set_shader_parameter("flash", flash_t * 1.5)
+	var speed: float = Vector2(p.vel.x, p.vel.z).length()
+	if p.state == Player.FREE:
+		if p.brake_t > 0.0 and not p.has_ball:
+			play("brake", 0.08)
+		elif p.has_ball:
+			var base := "run_ball" if speed > 0.7 else "idle_ball"
+			if p.hand == "L":
+				base += "_L"
+			var sp := clampf(speed / 5.0, 0.85, 1.35) if speed > 0.7 else 1.0
+			play(base, 0.15, sp)
+		elif p.defending and p.mark != null and p.dist_to(p.mark) < 3.2 and not p.intent.sprint and speed < 4.6:
+			play("defense", 0.18, clampf(speed / 3.2, 0.35, 1.4))
+		elif speed < 0.35:
+			play("idle", 0.2)
+		elif speed < 2.4:
+			play("walk", 0.15, clampf(speed / 1.6, 0.6, 1.5))
+		else:
+			play("run", 0.15, clampf(speed / 5.4, 0.75, 1.45))
+	elif p.state == Player.STUN:
+		play("brake", 0.08)
+	else:
+		var n: String = p.state
+		if n == "crossover" and p.st.get("from", "R") == "L":
+			n = "crossover_L"
+		play(n, 0.08)
+		var want: float = p.t
+		if n == "shoot":
+			var rel := Db.ev("shoot", "release")
+			want = (p.t - float(p.st["delay"])) if p.st["released"] else minf(p.t, rel - 0.02)
+		if absf(ap.current_animation_position - want) > 0.03:
+			ap.seek(clampf(want, 0.0, ap.current_animation_length - 0.001), true)
+
+# ------------------------------------------------------------------ manos y balón
+
+func _bone_pos(name: String) -> Vector3:
+	return skel.global_transform * skel.get_bone_global_pose(bones[name]).origin
+
+func palm(side: String) -> Array:
+	var n := "Left" if side == "L" else "Right"
+	var h := _bone_pos(n + "Hand")
+	var f1 := _bone_pos(n + "Fingers1")
+	var f2 := _bone_pos(n + "Fingers2")
+	var d := (f1 - h).normalized()
+	var nv := ((f2 - f1) - d * (f2 - f1).dot(d)).normalized()
+	return [h.lerp(f1, 0.6), nv]
+
+## Posición dibujada del balón si lo lleva este jugador. Misma regla que blender/render_review.py.
+func ball_visual() -> Vector3:
+	var R := Ball.R
+	var n := cur
+	var info := Db.anim_info(n)
+	var two := str(info.get("two_hand_until", ""))
+	if p.state == Player.CATCH or (two != "" and p.state != Player.FREE and p.t <= Db.ev(n, two, 99.0) + (float(p.st.get("delay", 0.0)) if n == "shoot" else 0.0)):
+		var l := palm("L")
+		var r := palm("R")
+		return (l[0] + r[0]) * 0.5
+	if n.begins_with("idle_ball") or n.begins_with("run_ball"):
+		var hs := "L" if n.ends_with("_L") else "R"
+		var pr := palm(hs)
+		var c: Vector3 = pr[0]
+		var phase := fmod(ap.current_animation_position, info["length"]) / float(info["length"])
+		if _last_phase < 0.5 and phase >= 0.5:
+			Sfx.play("bounce", -6.0 + randf() * 2.0, 0.95 + randf() * 0.1)
+		_last_phase = phase
+		var top := maxf(c.y - R, R)
+		var y := R + (top - R) * pow((phase - 0.5) / 0.5, 2.0)
+		return Vector3(c.x, y, c.z) + Vector3(pr[1].x, 0, pr[1].z) * 0.05
+	if n.begins_with("crossover"):
+		var from: String = p.st.get("from", "R")
+		var to := "L" if from == "R" else "R"
+		var a: Vector3 = palm(from)[0]
+		var b: Vector3 = palm(to)[0]
+		var u := clampf(p.t / float(info["length"]), 0.0, 1.0)
+		var xz := a.lerp(b, smoothstep(0.0, 1.0, u))
+		var hy := lerpf(a.y, b.y, u)
+		if _last_phase < 0.5 and u >= 0.5:
+			Sfx.play("bounce", -6.0)
+		_last_phase = u
+		return Vector3(xz.x, R + (hy - R) * absf(cos(PI * u)), xz.z)
+	var side := str(info.get("hand", "R"))
+	var pr2 := palm(side if side in ["L", "R"] else "R")
+	return pr2[0] + pr2[1] * (R + 0.012)

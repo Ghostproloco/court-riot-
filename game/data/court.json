@@ -1,0 +1,55 @@
+{
+ "rim": {
+  "center": [
+   0,
+   3.05,
+   0
+  ],
+  "radius": 0.229,
+  "tube": 0.011
+ },
+ "backboard": {
+  "center": [
+   0,
+   3.425,
+   -0.4
+  ],
+  "size": [
+   1.8,
+   1.05,
+   0.05
+  ]
+ },
+ "pole": {
+  "center": [
+   0,
+   1.85,
+   -2.625
+  ],
+  "size": [
+   0.4,
+   3.7,
+   0.4
+  ]
+ },
+ "court": {
+  "baseline_z": -1.575,
+  "halfcourt_z": 12.425,
+  "half_width": 7.5,
+  "three_radius": 6.75,
+  "three_corner_x": 6.6,
+  "key_width": 4.9,
+  "key_length": 5.8
+ },
+ "bounds": {
+  "x": [
+   -9.1,
+   9.1
+  ],
+  "z": [
+   -4.1,
+   14.0
+  ]
+ },
+ "tris": 11290
+}
