@@ -7,7 +7,9 @@ const TEAM_COLORS := [
 	[Color("#ff6a1a"), Color("#1d1f24")],   # RIOT (naranja)
 	[Color("#f2ede4"), Color("#16c6d8")],   # BLOCK 7 (blanco cálido y cian)
 ]
-const ACTIONS := ["shoot", "layup", "dunk", "pass", "catch", "steal", "block", "rebound", "crossover", "celebrate"]
+const ACTIONS := ["shoot", "layup", "dunk", "pass", "catch", "steal", "block", "rebound", "crossover", "celebrate", "hook", "spin"]
+
+const CHAR_LAYER := 2              # capa de render de los jugadores (luz de jugadores en court_world.gd)
 
 static var _scenes := {}
 
@@ -45,6 +47,7 @@ func setup(player) -> void:
 	mat.set_shader_parameter("team_secondary", TEAM_COLORS[p.team][1])
 	for mi in model.find_children("*", "MeshInstance3D", true, false):
 		(mi as MeshInstance3D).material_override = mat
+		(mi as MeshInstance3D).layers = 1 | CHAR_LAYER   # capa 2: la luz propia de los jugadores
 	for n in ap.get_animation_list():
 		var info := Db.anim_info(n)
 		var an := ap.get_animation(n)
@@ -81,8 +84,8 @@ func set_controlled(on: bool) -> void:
 func update(dt: float) -> void:
 	model.position.y = p.air
 	rotation.y = p.yaw - p.rotation.y   # el nodo del jugador no gira; el dibujo sí
-	if p.state != Player.SPIN:
-		model.rotation.y = 0.0
+	if p.state != Player.SPIN and not (p.state == Player.LAYUP and p.st.get("hook", false)):
+		model.rotation.y = lerp_angle(model.rotation.y, 0.0, clampf(dt * 14.0, 0.0, 1.0))
 	flash_t = maxf(0.0, flash_t - dt)
 	mat.set_shader_parameter("flash", flash_t * 1.5)
 	var speed: float = Vector2(p.vel.x, p.vel.z).length()
@@ -112,18 +115,33 @@ func update(dt: float) -> void:
 		var want_f := Db.ev("shoot", "takeoff") * 0.85 * sin(PI * u)
 		ap.seek(want_f, true)
 	elif p.state == Player.SCREEN:
-		play("defense", 0.12, 0.0)
+		# pantalla propia: base ancha y brazos cruzados; al recibir el choque, encaja el golpe
+		var hit_t: float = p.st.get("hit_t", -9.0)
+		if p.t - hit_t < Db.anim_info("screen_hit")["length"]:
+			play("screen_hit", 0.05)
+			ap.seek(clampf(p.t - hit_t, 0.0, ap.current_animation_length - 0.001), true)
+		else:
+			play("screen", 0.15)
 	elif p.state == Player.POST:
-		var base_p := "run_ball" if speed > 0.5 else "idle_ball"
-		play(base_p + ("_L" if p.hand == "L" else ""), 0.15, 0.7)
+		# juego de espaldas: bote bajo con la mano exterior; el paso se acelera al empujar
+		play("post" + ("_L" if p.hand == "L" else ""), 0.15, clampf(0.8 + speed * 0.5, 0.8, 1.4))
 	elif p.state == Player.SPIN:
-		play("crossover", 0.06)
+		# giro: el cuerpo pivota (animación propia) y el modelo da la vuelta completa hacia el lado
+		# por el que sale. Derecha: pivote en el pie izquierdo; izquierda: el espejo.
+		var right_turn: bool = p.st.get("right_turn", true)
+		play("spin" if right_turn else "spin_L", 0.05)
 		ap.seek(clampf(p.t, 0.0, ap.current_animation_length - 0.001), true)
-		model.rotation.y = -TAU * smoothstep(0.0, 1.0, clampf(p.t / 0.5, 0.0, 1.0))
+		var u_s := smoothstep(0.0, 1.0, clampf((p.t - 0.05) / 0.42, 0.0, 1.0))
+		model.rotation.y = (-TAU if right_turn else TAU) * u_s
 	else:
 		var n: String = p.state
 		if n == "crossover" and p.st.get("from", "R") == "L":
 			n = "crossover_L"
+		if n == "layup" and p.st.get("hook", false):
+			# gancho: el hombro libre apunta al aro (cuerpo de lado) desde la recogida hasta caer
+			n = "hook"
+			var k := smoothstep(0.0, 0.2, p.t) * (1.0 - smoothstep(Db.ev("hook", "land"), Db.ev("hook", "land") + 0.2, p.t))
+			model.rotation.y = -PI * 0.5 * k
 		play(n, 0.08)
 		var want: float = p.t
 		if n == "shoot":
@@ -156,7 +174,7 @@ func ball_visual() -> Vector3:
 		var l := palm("L")
 		var r := palm("R")
 		return (l[0] + r[0]) * 0.5
-	if n.begins_with("idle_ball") or n.begins_with("run_ball"):
+	if n.begins_with("idle_ball") or n.begins_with("run_ball") or n.begins_with("post"):
 		var hs := "L" if n.ends_with("_L") else "R"
 		var pr := palm(hs)
 		var c: Vector3 = pr[0]

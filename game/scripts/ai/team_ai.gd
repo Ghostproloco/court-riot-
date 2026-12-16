@@ -163,6 +163,14 @@ func _handler(p) -> void:
 	if p.busy():
 		return
 	var pl: Dictionary = plan.get(p, {})
+	if game.lab:
+		# laboratorio: guarda el balón quieto, de cara a ti, hasta que se lo pidas
+		if pl.get("kind", "") == "pass" and timers.get(p, 0.0) <= 0.0 and pl.get("to") != null:
+			game.request_pass(p, pl["to"])
+			plan[p] = {"kind": "hold"}
+		elif game.controlled != null:
+			p.intent.face = Vector2(game.controlled.position.x - p.position.x, game.controlled.position.z - p.position.z)
+		return
 	if pl.get("kind", "") == "pass" and timers.get(p, 0.0) <= 0.0 and pl.get("to") != null:
 		game.request_pass(p, pl["to"])
 		plan[p] = {"kind": "hold"}
@@ -229,9 +237,12 @@ func _decide(p) -> Dictionary:
 			return {"kind": "pass", "to": c}
 	if clock < 2.2:
 		return {"kind": "drive"} if d < 4.0 and game.lane_open(p, 1.0) else {"kind": "shoot"}
+	# pívot: con un defensor pegado cerca de la zona, juego de espaldas y gancho (antes que penetrar:
+	# un pívot lento encarando de frente pierde contra su marca)
+	if p.can_post() and d > 1.8 and game.nearest_rival_dist(p) < 2.3 and game.rng.f() < _aip(p, "post") * 1.3:
+		return {"kind": "post"}
 	if d < 3.2:
 		return {"kind": "drive"}
-	# pívot: juego de espaldas cerca de la zona
 	if _aip(p, "post") > 0.0 and d < 5.4 and game.rng.f() < _aip(p, "post"):
 		return {"kind": "post"}
 	if game.lane_open(p, 1.1) and p.a("finish") + p.a("dunk") > 1.2 and d < 9.0:
@@ -276,8 +287,11 @@ func _post_play(p) -> void:
 	var pl: Dictionary = plan.get(p, {})
 	var t_lim: float = pl.get("post_t", 1.5)
 	p.intent.move = Vector2(-p.position.x, -p.position.z).normalized()
-	if p.t > t_lim or p.dist_rim() < 2.0:
+	# gancho al llegar a buena distancia o al agotar el tiempo; si el defensor se va, encara
+	if p.t > t_lim or p.dist_rim() < 2.2:
 		p.intent.shoot_down = true
+	elif p.t > 0.5 and game.nearest_rival_dist(p) > 2.6:
+		p.intent.action_down = true
 
 func _off_ball(p) -> void:
 	if p.busy():
@@ -286,6 +300,9 @@ func _off_ball(p) -> void:
 		return
 	var b: Ball = game.ball
 	var handler = b.holder
+	if game.lab:
+		_go(p, Vector3(5.4 if game.controlled == null or game.controlled.position.x < 0 else -5.4, 0, 4.6), 1.0, 4.0)
+		return
 	# pantalla para el compañero con balón (sobre todo los interiores)
 	if handler != null and handler.team == team and handler != p:
 		var sc: Dictionary = plan.get(p, {})

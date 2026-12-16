@@ -1,5 +1,32 @@
 # Cambios
 
+## v0.3 · 2026-12-16 · Prioridad 4: controles, animaciones, cámara, luz y rendimiento
+- **Controles (causa del fallo PEDIR → TIRAR):** el toque se traducía con la situación del paso de física en que
+  se procesaba, no con la del momento del toque; y la finta se medía con el tiempo de simulación, así que con
+  pocos FPS un toque corto acababa en tiro. Ahora cada pulsación tiene identificador, situación al tocar y hora
+  real de pulsar y soltar; su significado queda ligado (PEDIR nunca se convierte en tiro). Se quitó el bloqueo
+  general de 0,2 s.
+- **Web:** la duración del toque la mide el navegador (hora del evento táctil). A ~6 FPS el motor medía 330–380 ms
+  para un toque de 60 ms; con la hora del navegador, 10 de 10 fintas.
+- Pulsaciones hechas estando ocupado (pase, regate…) se guardan hasta 0,6 s y se aplican al quedar libre.
+- **Laboratorio de controles** (ENTRENAMIENTO): compañero que guarda el balón hasta que lo pidas y registro en
+  pantalla de pulsaciones, perdidas, duplicadas e ignoradas. Prueba web `tools/web_controls_test.js`.
+- **Animaciones propias** en Blender: giro (y espejo), pantalla y choque en pantalla, juego de espaldas con bote
+  bajo (y espejo) y gancho con eventos propios. Integradas en el juego (27 animaciones por personaje).
+- **IA:** el pívot juega de espaldas y lanza ganchos cuando tiene un defensor encima cerca de la zona; el gancho
+  es más difícil de taponar (presión ×0,6). Pruebas de efecto real: la pantalla quita 3,9 m en 1 s al defensor,
+  el corte gana un 36 % de terreno y la defensa intensa sube la presión sobre el tiro de 0,00 a 0,73.
+- **Cámara:** encuadra mi personaje, el balón y el aro; mi personaje lejos del joystick y de los botones; se
+  aleja despacio si algo se sale e inclina la mirada con el balón alto. Balón fuera de imagen: 22 → 5 fotogramas
+  de 301 en la misma jugada.
+- **Iluminación:** corregida la doble conversión de color de los personajes (las pieles oscuras salían casi
+  negras) y la sombra de los edificios sobre toda la cancha; luz suave propia para los jugadores.
+- **Rendimiento** (`docs/PERFORMANCE.md`): cancha unida por material (132 → 26 piezas), sombras solo donde hacen
+  falta, detalle de malla por distancia. Llamadas de dibujo 199 → 87, primitivas 147 340 → 88 436, en la misma
+  escena y con render por software.
+- Pruebas: 139 comprobaciones (entrada de extremo a extremo, efecto de pantalla, corte y defensa intensa, uso del
+  gancho por la IA).
+
 ## v0.2 · 2026-12-16 · Cambio de dirección: mi personaje, posiciones y habilidades
 - Auditoría `DUNK_NATION_PARITY.md` (qué está verificado en fuentes, qué es propuesta propia y qué falta).
 - **Modo «mi personaje» por defecto:** controlas al mismo jugador todo el partido; el control ya no salta al que

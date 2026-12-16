@@ -10,7 +10,11 @@ Si cambias un número allí, actualízalo aquí.
   perder el balón o al recuperarlo, el control **no cambia**. Tus compañeros los lleva la IA.
 - **Equipo** (Ajustes → CONTROL): el modo anterior; el control pasa al que tiene el balón y en defensa puedes
   cambiar de jugador.
-- La cámara sigue sobre todo a tu personaje (peso 0,55 frente al balón en modo «mi personaje»).
+- La cámara sigue sobre todo a tu personaje (peso 0,6 frente al balón en modo «mi personaje»). Cada fotograma
+  comprueba que tu personaje, el balón y el aro caben en la imagen, y tu personaje además lejos del joystick y
+  de los botones (20 % de cada lado). Si algo se sale, se aleja poco a poco (hasta ×1,35, con la velocidad de
+  zoom limitada a 0,3 por segundo); con el balón alto inclina la mirada en vez de alejarse
+  (`scripts/camera/game_camera.gd`).
 
 ### Botones contextuales
 
@@ -35,6 +39,31 @@ cambia según la situación y el botón parpadea 0,35 s cuando cambia:
   de ambos. Aviso «¡PANTALLA!».
 - **CORTE:** arrancada de 0,8 s hacia el aro (+20 % de velocidad) y pide el balón automáticamente.
 - **DEFENSA (mantener):** te colocas solo entre tu marca y el aro, a 1,05 m, de cara a ella.
+
+### Cómo se lee una pulsación (v0.3)
+
+Antes, el significado de un botón se decidía en el paso de física en el que se procesaba el toque, con la
+situación de *ese* momento. Si el balón te llegaba entre el toque y su proceso, un PEDIR se convertía en TIRAR.
+Además, la finta se medía con el tiempo de simulación: con pocos FPS la suelta llegaba tarde y un toque corto
+acababa en tiro. Ahora (`scripts/core/virtual_input.gd`, `scripts/player/human_input.gd`):
+
+1. Cada pulsación tiene un **identificador**, el botón, la **situación en el instante del toque** (con balón,
+   ataque sin balón, aire, defensa) y la hora real de pulsar y soltar (`Time.get_ticks_usec`, no FPS).
+2. El significado queda **ligado** al pulsar: PEDIR sigue siendo PEDIR aunque recibas con el dedo encima. Si
+   al procesarse ya no tiene sentido (p. ej. PEDIR cuando ya tienes el balón), se registra como «ignorada:
+   cambió la situación» y no hace nada. Una pulsación **nueva** tras recibir responde de inmediato. No hay
+   bloqueo general de 0,2 s.
+3. La finta se decide con la **duración real del toque**: menos de 0,17 s = finta, aunque la suelta se procese
+   varios fotogramas tarde.
+4. Si pulsas mientras tu jugador está ocupado (pase, regate, robo…), la pulsación se **guarda** hasta 0,6 s y
+   se aplica al quedar libre. Si caduca o la sustituye otra, se registra como perdida o sustituida.
+5. Cada pulsación acaba con **un** resultado en el registro (pase, tiro, finta, pedir, pantalla, corte,
+   regate, giro, espaldas, gancho…). Las pruebas y el laboratorio cuentan pérdidas (sin resultado) y
+   duplicados (más de un resultado).
+
+**Laboratorio de controles** (ENTRENAMIENTO → LABORATORIO DE CONTROLES): un compañero guarda el balón quieto
+hasta que lo pidas; en pantalla salen las últimas pulsaciones con su duración y resultado, y los contadores
+PULSACIONES / PERDIDAS / DUPLICADAS / IGNORADAS.
 
 ## Reglas de la casa (no son el reglamento oficial de 3x3)
 
@@ -86,7 +115,15 @@ decisiones de la IA**, no solo atributos; los atributos del personaje se aplican
   (`0,25 + 0,4·manejo − 0,35·velocidad del defensor`).
 - **Juego de espaldas (pívot):** con balón entre 1,2 y 5,6 m del aro, el botón 3 te pone de espaldas. Empujando
   hacia el aro ganas terreno (más si eres fuerte y el defensor no). TIRAR lanza un **gancho** (medio paso, más
-  difícil de taponar: ×0,6; base −0,05 y −0,06 por metro a partir de 1,6 m). El botón 3 vuelve a encarar.
+  difícil de taponar: la presión cuenta ×0,6, también mientras estás de espaldas; base −0,05 y −0,06 por metro a
+  partir de 1,6 m). El botón 3 vuelve a encarar.
+- **Animaciones propias (v0.3, `blender/anims.py`):** `spin`/`spin_L` (pivote sobre un pie, la otra pierna
+  barre por detrás, balón protegido con las dos manos; el juego gira el modelo 360° hacia el lado de salida),
+  `screen` (base ancha, manos cruzadas delante de la cadera) y `screen_hit` (encaja el choque), `post`/`post_L`
+  (cadera baja, bote bajo con la mano exterior, antebrazo libre en barra, mirada al aro por encima del hombro)
+  y `hook` (hombro libre hacia el aro, despega con un pie y sube la rodilla contraria, el brazo barre por
+  encima de la cabeza; eventos `takeoff` 0,27 s · `release` 0,47 s · `land` 0,8 s; el cuerpo se pone de lado
+  90° durante el gancho).
 - **Alineaciones:** tus compañeros completan lo que te falta (base → pívot + alero; alero → base + pívot;
   interior → base + alero; 2 contra 2: base ↔ pívot). El rival rota entre PG-SF-C, SG-PF-C y PG-SG-PF (3v3),
   PG-C y SG-PF (2v2) o tu misma posición (1v1).
@@ -138,7 +175,7 @@ El acierto depende **sobre todo** de atributos, distancia y defensa; el momento 
 | \|t\| > 0,18 s | PRONTO / TARDE | × 0,6 |
 
 Si mantienes el botón, el tiro sale solo 0,06 s después de `release` (cuenta como BIEN). Soltar antes de
-0,17 s es una finta. Si el botón acaba de pasar de PEDIR a TIRAR (te llega el balón), un toque en los 0,2 s siguientes se ignora para no tirar sin querer.
+0,17 s (duración real del toque) es una finta. Una pulsación hecha como PEDIR nunca se convierte en tiro.
 
 **Probabilidad base** según la distancia `d` al aro y los atributos (0..1):
 
@@ -192,7 +229,9 @@ tiro va a entrar y no tiene ventajas físicas.
   Antes de cada tiro decide una sola vez si salta a taponar y cuándo, con error.
 - **Ataque:** el poseedor decide entre sacar el balón, penetrar, tirar (valor esperado ≥ 0,86 con 1,45 m de
   espacio, o ≥ 0,7 con poco reloj), pasar, finta (7 % si le cubren), juego de espaldas (pívot), cambio de mano,
-  amague o esperar. Los demás ocupan los huecos de su posición (`positions.json` → `ai.spots`), hacen cortes,
+  amague o esperar. El **pívot** con un defensor a menos de 2,3 m, entre 1,8 y 5,6 m del aro, juega de espaldas
+  (probabilidad 0,6 × 1,3 por decisión) antes de plantearse penetrar; de espaldas empuja hacia el aro y lanza
+  el gancho al llegar a 2,2 m o al agotar su tiempo (0,8–2,2 s); si el defensor se separa más de 2,6 m, encara. Los demás ocupan los huecos de su posición (`positions.json` → `ai.spots`), hacen cortes,
   ponen pantallas al compañero con balón (sobre todo PF y C) y piden el balón.
 - **Petición del humano:** se evalúa al momento (ver PEDIR); si acepta, pasa tras 0,05 s + 40 % de su reacción.
 - **Fintas:** el defensor del tirador «pica» (salta) con probabilidad 45 % / 30 % / 18 % (fácil / normal /
@@ -219,3 +258,21 @@ equilibrio entre IAs, **no** prueba que el juego sea divertido para una persona:
   habilidades. Se guardan en el dispositivo: **se pueden manipular** y no valen para nada competitivo.
 - **Nivel de cuenta** (XP como antes) y **nivel de personaje** (la mitad de la XP del partido va al personaje
   que usaste; 300 + 100·(n−1) por nivel, máximo 10). Todavía no da ventajas.
+
+## Iluminación (v0.3)
+
+- **Jugadores oscuros, causa 1 (color):** los colores de los personajes van horneados en el color de vértice, en
+  espacio lineal. El renderizador de Godot los volvía a convertir de sRGB a lineal, de modo que cada color quedaba
+  elevado a ~2,2. Las pieles oscuras casi desaparecían (ROCCO, piel `#5b3926`, salía con el brazo en (27, 9, 5)).
+  Comprobado midiendo píxeles: el modelo «doble conversión + tonemap fílmico» predice 28 para ROCCO y 75 para
+  NOVA, y la captura dio 27 y 77. `shaders/character.gdshader` deshace esa conversión. Ahora ROCCO sale con el
+  brazo en (98, 51, 27), como en Blender.
+- **Jugadores oscuros, causa 2 (sombra):** el sol bajo (28°) desde la izquierda hacía que el edificio de ese lado
+  (14 m) proyectara ~26 m de sombra sobre toda la cancha. Los edificios, el depósito, los carteles y los focos ya
+  no proyectan sombra; los jugadores, el aro y los bancos sí.
+- **Luz de jugadores:** una luz direccional suave sin sombra, solo para la capa de los jugadores
+  (`PlayerVisual.CHAR_LAYER`), llega desde el lado de la cámara y algo a la derecha (energía 0,6). Da volumen a la
+  cara que ve la cámara (el sol llega desde atrás a la izquierda) sin aclarar la cancha.
+- Revisado con `game/tools/look.gd`: filas de los cinco personajes de frente y de espaldas, primeros planos y
+  las cuatro zonas de la cancha (izquierda, derecha, bajo el aro, arriba).
+

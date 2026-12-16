@@ -28,6 +28,9 @@ var fb_col := WHITE
 var fb_t := 0.0
 var toast_tw: Tween
 var skill_l: Label
+var lab_l: Label
+const SEM_NAMES := {"shoot": "TIRAR", "call": "PEDIR", "jump": "SALTO", "pass": "PASAR", "screen": "PANTALLA",
+	"guard": "DEFENSA", "switch": "CAMBIO", "move": "REGATE", "cut": "CORTE", "steal": "ROBAR"}
 var skill_tw: Tween
 var banner_tw: Tween
 
@@ -81,6 +84,12 @@ func setup(g) -> void:
 	skill_l.add_theme_color_override("font_outline_color", ASPHALT)
 	skill_l.modulate.a = 0.0
 	root.add_child(skill_l)
+	if game.lab:
+		lab_l = _label("", 17, WHITE, f_txt)
+		lab_l.position = Vector2(24, 64)
+		lab_l.add_theme_constant_override("outline_size", 6)
+		lab_l.add_theme_color_override("font_outline_color", ASPHALT)
+		root.add_child(lab_l)
 	train_l = _label("", 22, WHITE, f_txt)
 	train_l.position = Vector2(24, 20)
 	train_l.visible = game.training
@@ -201,11 +210,39 @@ func _process(dt: float) -> void:
 		clear_l.modulate.a = 0.6 + 0.4 * sin(Time.get_ticks_msec() / 120.0)
 	else:
 		clear_l.text = ""
-	if game.training:
+	if lab_l != null:
+		lab_l.text = lab_text()
+	if game.training and not game.lab:
 		var tr: Dictionary = Save.data["training"]
 		train_l.text = "ENTRENAMIENTO  ·  ACIERTOS %d / %d  ·  PERFECTOS %d" % [tr["makes"], tr["attempts"], tr["perfects"]]
 	fb_t = maxf(0.0, fb_t - dt)
 	draw_layer.queue_redraw()
+
+## Registro del laboratorio: cada pulsación con su situación inicial, duración real y resultado.
+## Perdida = pulsación válida sin resultado tras 1,5 s; duplicada = más de un resultado.
+func lab_text() -> String:
+	var hi = game.human_input
+	var n := 0
+	var lost := 0
+	var dup := 0
+	var ign := 0
+	var lines: Array = []
+	for e in hi.presses:
+		n += 1
+		var r: String = e["result"]
+		if r.begins_with("ignorada"):
+			ign += 1
+		elif r == "" and game.sim_time - float(e["t"]) > 1.5 or r.begins_with("perdida"):
+			lost += 1
+		elif r.contains(" + "):
+			dup += 1
+	for k in range(maxi(0, hi.presses.size() - 8), hi.presses.size()):
+		var e: Dictionary = hi.presses[k]
+		var ms := "" if int(e["ms"]) < 0 else " %d ms" % e["ms"]
+		var r2: String = e["result"] if e["result"] != "" else "…"
+		lines.append("#%d %s%s → %s" % [e["id"], SEM_NAMES.get(e["sem"], e["sem"]), ms, r2.to_upper()])
+	return "LABORATORIO DE CONTROLES · PEDIR para recibir · toque corto = finta\nPULSACIONES %d · PERDIDAS %d · DUPLICADAS %d · IGNORADAS %d\n%s" % [
+		n, lost, dup, ign, "\n".join(lines)]
 
 func toast(text: String, col: Color, dur := 1.0) -> void:
 	toast_l.text = text

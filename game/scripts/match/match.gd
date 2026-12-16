@@ -11,6 +11,7 @@ const TEAM_NAMES := ["RIOT", "BLOCK 7"]
 var cfg := {}
 var headless := false
 var training := false
+var lab := false              # laboratorio de controles: compañero que guarda el balón hasta que lo pidas
 var rng := Rng.new(1)
 var rules := MatchRules.new()
 var ball: Ball
@@ -42,7 +43,8 @@ func _ready() -> void:
 	headless = cfg.get("headless", false)
 	if OS.has_feature("web"):
 		echo_log = bool(JavaScriptBridge.eval("location.search.indexOf('debug=1') >= 0", true))
-	training = cfg.get("mode", "match") == "training"
+	lab = cfg.get("mode", "match") == "lab"
+	training = cfg.get("mode", "match") in ["training", "lab"]
 	rng.reseed(int(cfg.get("seed", Time.get_ticks_usec() & 0x7fffffff)))
 	var diff: String = cfg.get("difficulty", "normal")
 	rules.setup({"target": cfg.get("target", Db.rules["target_score"]), "time_limit": float(cfg.get("minutes", 3)) * 60.0,
@@ -71,6 +73,10 @@ func _ready() -> void:
 	if training:
 		roster0 = [mine]
 		roster1 = []
+	if lab:
+		roster0 = [mine, "kai" if mine != "kai" else "nova"]
+		if cfg.get("lab_defender", false):
+			roster1 = [_cid_for(Db.position_of(mine), [])]
 	for i in roster0.size():
 		_spawn(0, i, roster0[i])
 	for i in roster1.size():
@@ -78,6 +84,7 @@ func _ready() -> void:
 	_equip_skills(diff)
 	ai = [TeamAI.new(self, 0, diff), TeamAI.new(self, 1, diff)]
 	human_input = HumanInput.new()
+	VInput.ctx_provider = func() -> String: return HumanInput.context(self, controlled)
 	if not cfg.get("ai_only", false):
 		controlled = teams[0][0]
 		controlled.human = true
@@ -178,7 +185,7 @@ func step(dt: float) -> void:
 	phase_t += dt
 	for p in players:
 		p.intent.clear()
-	if controlled != null and not headless:
+	if controlled != null and (not headless or cfg.get("drive_input", false)):
 		human_input.fill(controlled.intent, self)
 		if controlled.intent.switch_down and not is_single():
 			switch_player()
@@ -246,6 +253,8 @@ func _start_check(team: int, first: bool) -> void:
 			handler = p
 	if team == 0 and controlled != null and controlled.team == 0 and training:
 		handler = controlled
+	if lab and off.size() > 1:
+		handler = off[1]
 	var order := [handler]
 	for p in off:
 		if p != handler:
@@ -367,6 +376,7 @@ func _screen_contact(s, d) -> void:
 	if d.has_ball:
 		return
 	s.st["hit"] = true
+	s.st["hit_t"] = s.t
 	var dur: float = 0.25 + 0.25 * s.pv("screen_power") * (0.7 + 0.6 * s.a("strength")) - 0.15 * d.a("strength")
 	d.screened_t = clampf(dur, 0.15, 0.75)
 	d.vel *= 0.3
@@ -386,6 +396,10 @@ func contest(shooter) -> float:
 	c *= float(mods.get("contest_mult", 1.0))
 	if shooter.state == Player.LAYUP and shooter.st.get("reverse", false):
 		c *= shooter.skv("sf_reversa", "contest_mult")
+	if shooter.state == Player.LAYUP and shooter.st.get("hook", false):
+		c *= 0.6   # gancho: el cuerpo de lado y el brazo libre alejan el balón del defensor
+	elif shooter.state == Player.POST:
+		c *= 0.6
 	return c
 
 func _raw_contest(shooter) -> float:
@@ -468,7 +482,9 @@ func release_shot(p, timing: float, speed0: float) -> void:
 func release_layup(p) -> void:
 	if ball.holder != p:
 		return
-	var info := shot_chance(p, 0.0, 0.0, "hook" if p.st.get("hook", false) else "layup")
+	var kind := "hook" if p.st.get("hook", false) else "layup"
+	var info := shot_chance(p, 0.0, 0.0, kind)
+	info["kind"] = kind
 	var make := rng.f() < float(info["p"])
 	var from: Vector3 = p.flat_pos() + p.forward() * 0.3 + Vector3.UP * (p.H * 1.28 + p.air)
 	_launch(p, from, make, info, 0.45)
@@ -495,7 +511,8 @@ func _launch(p, from: Vector3, make: bool, info: Dictionary, arc: float) -> void
 	ball.launch_shot(from, target, arc, shot)
 	rules.shot_released()
 	last_shot = shot
-	_log("shot", {"p": p.name, "make": make, "prob": info["p"], "timing": info["timing"], "contest": info["contest"]})
+	_log("shot", {"p": p.name, "make": make, "prob": info["p"], "timing": info["timing"], "contest": info["contest"],
+		"kind": info.get("kind", "jump")})
 	if not headless:
 		Sfx.play("whoosh", -14.0)
 
@@ -687,6 +704,13 @@ func skill_used(p, id: String) -> void:
 	_log("skill", {"p": p.name, "id": id})
 	if hud != null and (p.human or p.team == 1):
 		hud.skill_flash(Db.skills[id]["name"], p.team == 0)
+
+## Resultado de una pulsación humana (registro): lo usan el laboratorio de controles y las pruebas.
+func input_result(pid: int, what: String) -> void:
+	if pid < 0:
+		return
+	human_input.result(pid, what)
+	_log("input", {"id": pid, "r": what})
 
 func on_fake(p) -> void:
 	_log("fake", {"p": p.name})

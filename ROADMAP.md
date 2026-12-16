@@ -23,7 +23,8 @@ Leyenda: ✅ hecho y probado · 🟡 hecho sin probar del todo · ⬜ pendiente 
 - ⛔ APK de Android: falta el SDK de Android (descarga bloqueada en este entorno)
 
 ## Hito 3 · Pulido
-- ⬜ Bajar los personajes de ~27 000 a ≤ 12 000 triángulos (y un nivel de detalle lejano)
+- 🟡 Geometría de personajes: se usa el detalle por distancia del importador (umbral 2 px; ~11 000 triángulos por
+  jugador a la distancia del partido). Falta medirlo en un móvil antes de recortar los modelos base.
 - ⬜ Medir FPS en un móvil real (no se afirma ningún dato de rendimiento hasta medirlo)
 - ⬜ Repetición del mate tras una interrupción (que se pueda saltar)
 - ⬜ Mejor transición entre animaciones; recepción y pase en movimiento
@@ -36,7 +37,11 @@ Leyenda: ✅ hecho y probado · 🟡 hecho sin probar del todo · ⬜ pendiente 
 - ✅ P2 Control de un personaje, juego sin balón (pedir, pantalla, corte), controles contextuales, finta
 - ✅ P3 Cinco posiciones (GHOST y BRICK nuevos) con 2+ habilidades por posición y página de habilidades
 - ✅ P6 1v1 y 2v2 contra la IA
-- 🟡 P4 Cámara centrada en mi personaje (sin valorar jugando); ⬜ arco defensivo, animaciones nuevas, modelos ligeros
+- ✅ P4 (v0.3) Controles verificados de extremo a extremo en Chromium (pedir→recibir→tirar, PEDIR mantenido, fintas
+  a ~6 FPS, moverse mientras se pulsa); animaciones propias de giro, pantalla, espaldas y gancho; cámara con
+  encuadre de mi personaje + balón + aro; iluminación corregida; −56 % llamadas de dibujo y −40 % primitivas.
+  🟡 Sin probar en un móvil real. ⬜ Arco defensivo.
+- ⬜ Siguiente fase (tras P4): vestuario, carrera y entrenamiento.
 - ⬜ P5 Vestuario modular, talentos, capítulo 1 de carrera, entrenamiento con ejercicios
 - ⬜ P7 Online y social (servidor autoritativo; antes se explicarán costes)
 

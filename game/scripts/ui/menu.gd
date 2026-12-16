@@ -167,6 +167,7 @@ func go(name: String) -> void:
 		"play": _page_play()
 		"chars": _page_chars()
 		"skills": _page_skills()
+		"train": _page_train()
 		"custom": _page_custom()
 		"profile": _page_profile()
 		"settings": _page_settings()
@@ -193,7 +194,7 @@ func _page_main() -> void:
 	vb.add_theme_constant_override("separation", 6)
 	p.add_child(vb)
 	vb.add_child(_button("JUGAR", func(): go("play"), ORANGE, 34))
-	vb.add_child(_button("ENTRENAMIENTO", func(): _app().start_match({"mode": "training"})))
+	vb.add_child(_button("ENTRENAMIENTO", func(): go("train")))
 	vb.add_child(_button("PERSONAJES", func(): go("chars")))
 	vb.add_child(_button("HABILIDADES", func(): go("skills")))
 	vb.add_child(_button("PERFIL", func(): go("profile")))
@@ -340,6 +341,21 @@ func _char_card(cid: String) -> Control:
 		b.alignment = HORIZONTAL_ALIGNMENT_CENTER
 		vb.add_child(b)
 	return card
+
+func _page_train() -> void:
+	var p := _new_page()
+	_header(p, "ENTRENAMIENTO")
+	var box := PanelContainer.new()
+	box.add_theme_stylebox_override("panel", _panel_style())
+	box.position = Vector2(48, 120)
+	p.add_child(box)
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 12)
+	box.add_child(vb)
+	vb.add_child(_button("TIRO LIBRE", func(): _app().start_match({"mode": "training"}), ORANGE, 30, 420))
+	vb.add_child(_label("Media pista para ti solo: tira, entra a canasta y repite.", 20, Color(WHITE, 0.75), f_semi))
+	vb.add_child(_button("LABORATORIO DE CONTROLES", func(): _app().start_match({"mode": "lab"}), PANEL, 30, 420))
+	vb.add_child(_label("Un compañero guarda el balón hasta que lo pidas. Prueba pedir, recibir, tirar y fintas;\nen pantalla se registra cada pulsación (perdidas y duplicadas).", 20, Color(WHITE, 0.75), f_semi))
 
 # ------------------------------------------------------------------ habilidades
 

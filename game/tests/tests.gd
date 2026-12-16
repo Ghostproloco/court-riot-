@@ -45,10 +45,12 @@ func _ready() -> void:
 	test_spacing()
 	print("== progreso (monedas, habilidades, migración)")
 	test_progress()
+	print("== efecto real de pantalla, corte y defensa intensa")
+	test_off_ball_effects()
 	print("== entradas táctiles")
 	await test_vinput()
-	print("== margen PEDIR -> TIRAR")
-	await test_grace()
+	print("== entrada de extremo a extremo (laboratorio de controles)")
+	test_input_e2e()
 	print("RESULTADO: %d bien, %d fallos" % [passes, fails])
 	get_tree().quit(1 if fails > 0 else 0)
 
@@ -200,7 +202,8 @@ func _sim(seed: int, minutes: float, target := 21) -> Match:
 	return m
 
 func test_sims(n: int) -> void:
-	var total := {"shots": 0, "makes": 0, "pts": 0, "games": 0, "steals": 0, "blocks": 0, "passes": 0}
+	var total := {"shots": 0, "makes": 0, "pts": 0, "games": 0, "steals": 0, "blocks": 0, "passes": 0,
+		"posts": 0, "hooks": 0, "hook_makes": 0, "screens": 0, "screen_hits": 0, "spins": 0}
 	for k in n:
 		var seed := 1000 + k
 		var t0 := Time.get_ticks_msec()
@@ -222,6 +225,15 @@ func test_sims(n: int) -> void:
 		for e in m.log_events:
 			if e[1] == "score" and e[2]["counted"]:
 				scored_events += 1
+			match e[1]:
+				"post": total["posts"] += 1
+				"screen_set": total["screens"] += 1
+				"screen": total["screen_hits"] += 1
+				"spin": total["spins"] += 1
+				"shot":
+					if e[2].get("kind", "") == "hook":
+						total["hooks"] += 1
+						total["hook_makes"] += int(e[2]["make"])
 		ok(scored_events == fgm, "semilla %d: cada canasta se cuenta una sola vez (%d eventos, %d canastas)" % [seed, scored_events, fgm])
 		ok(fga >= 6, "semilla %d: hay juego (%d tiros)" % [seed, fga])
 		total["shots"] += fga
@@ -233,6 +245,11 @@ func test_sims(n: int) -> void:
 	if total["games"] > 0:
 		print("  media: %.1f puntos/partido, %.0f%% de acierto, %d robos, %d tapones" % [
 			float(total["pts"]) / total["games"], 100.0 * total["makes"] / maxf(1, total["shots"]), total["steals"], total["blocks"]])
+		print("  movimientos: %d juegos de espaldas, %d ganchos (%d dentro), %d pantallas (%d frenan a un defensor), %d giros" % [
+			total["posts"], total["hooks"], total["hook_makes"], total["screens"], total["screen_hits"], total["spins"]])
+		ok(total["posts"] >= total["games"], "la IA del pívot juega de espaldas (%d en %d partidos)" % [total["posts"], total["games"]])
+		ok(total["hooks"] >= total["games"] / 2, "la IA del pívot lanza ganchos (%d en %d partidos)" % [total["hooks"], total["games"]])
+		ok(total["screen_hits"] > 0, "las pantallas de la IA llegan a frenar a defensores (%d)" % total["screen_hits"])
 
 func test_vinput() -> void:
 	VInput.clear()
@@ -563,31 +580,209 @@ func test_progress() -> void:
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(Save.PATH))
 	Save.load_game()
 
-func test_grace() -> void:
-	var m := _hm({})
-	var kai = _by_cid(m, 0, "kai")
-	var ghost = _by_cid(m, 0, "ghost")
-	_run(m, 1.2)
-	m.ball.give(ghost)
-	var hi := HumanInput.new()
-	var it := Intent.new()
+func _tick(m: Match, n := 1) -> void:
+	for k in n:
+		VInput._physics_process(1.0 / 60.0)
+		m.step(1.0 / 60.0)
+
+## Suelta un botón como si se hubiera mantenido `secs` segundos reales (sin gráficos la simulación va mucho
+## más rápida que el reloj real y la finta se decide con la duración real del toque).
+func _rel(btn: String, secs: float) -> void:
+	if VInput._cur.has(btn):
+		VInput._cur[btn]["t0"] = Time.get_ticks_usec() - int(secs * 1e6)
+	VInput.release(btn)
+
+func _results(m: Match) -> Dictionary:
+	var out := {"lost": 0, "dup": 0, "ign": 0, "n": 0}
+	for e in m.human_input.presses:
+		out["n"] += 1
+		var r: String = e["result"]
+		if r.begins_with("ignorada"):
+			out["ign"] += 1
+		elif r == "" or r.begins_with("perdida"):
+			out["lost"] += 1
+		elif r.contains(" + "):
+			out["dup"] += 1
+	return out
+
+func test_input_e2e() -> void:
 	VInput.clear()
-	VInput.active = true
-	hi.fill(it, m)                       # contexto: sin balón en ataque (PEDIR)
-	m.ball.give(kai)
+	var m := _hm({"mode": "lab", "drive_input": true, "human": "nova", "no_skills": true})
+	var me = m.controlled
+	var mate = m.teams[0][1]
+	_tick(m, 70)
+	ok(mate.has_ball and m.phase == "live", "laboratorio: el compañero tiene el balón")
+	_tick(m, 120)
+	ok(mate.has_ball, "laboratorio: el compañero lo guarda hasta que lo pidas")
+	# A) PEDIR y mantener el botón mientras llega el balón: esa pulsación NO se convierte en tiro
+	var id_call := VInput.press("shoot")
+	var got := false
+	for k in 90:
+		_tick(m)
+		if me.has_ball:
+			got = true
+	_tick(m, 15)
+	_rel("shoot", 1.8)
+	_tick(m, 20)
+	var e_call: Dictionary = m.human_input.find(id_call)
+	ok(got, "PEDIR: el compañero me pasa")
+	ok(e_call.get("sem", "") == "call" and e_call.get("result", "") == "pedir", "la pulsación de PEDIR queda como PEDIR (%s)" % str(e_call))
+	ok(me.has_ball and not me.state in [Player.SHOOT, Player.FAKE] and m.ball.state == Ball.S.HELD, "mantener PEDIR al recibir no dispara ni finta")
+	# B) una pulsación nueva y deliberada tras recibir sí tira (sin bloqueo general)
+	var id_shot := VInput.press("shoot")
+	_tick(m, 30)
+	_rel("shoot", 0.5)
+	_tick(m, 30)
+	ok(m.human_input.find(id_shot).get("result", "") == "tiro", "nueva pulsación tras recibir = tiro (%s)" % m.human_input.find(id_shot).get("result", "?"))
+	# esperar a que vuelva el balón al compañero (o recogerlo) y pedirlo otra vez
+	_tick(m, 150)
+	if not mate.has_ball:              # si el rebote lo cogí yo, se lo devuelvo al compañero
+		m.ball.give(mate)
+		m._gain(mate, "pass")
+	_tick(m, 30)
 	VInput.press("shoot")
-	await get_tree().physics_frame
-	it.clear()
-	hi.fill(it, m)
-	ok(not it.shoot_down, "toque justo al recibir (era PEDIR): no tira")
-	VInput.release("shoot")
-	await get_tree().physics_frame
-	m.sim_time += 0.3
-	VInput.press("shoot")
-	await get_tree().physics_frame
-	it.clear()
-	hi.fill(it, m)
-	ok(it.shoot_down, "pasado el margen, TIRAR funciona")
-	VInput.release("shoot")
+	_tick(m, 2)
+	_rel("shoot", 0.05)
+	for k in 120:
+		_tick(m)
+		if me.has_ball:
+			break
+	_tick(m, 12)
+	ok(me.has_ball, "segunda petición: recibo")
+	# C) FPS bajos: la suelta llega a la simulación 0,4 s después, pero el toque real fue corto -> finta
+	var id_f := VInput.press("shoot")
+	_tick(m, 1)
+	_rel("shoot", 0.09)              # toque real de 90 ms...
+	_tick(m, 0)
+	var e_f: Dictionary = m.human_input.find(id_f)
+	# ...pero simulamos un fotograma lento: la suelta se entrega tras 24 pasos sin procesarla antes
+	var saved: Array = VInput._pending.duplicate()
+	VInput._pending = []
+	for k in 24:
+		VInput._physics_process(1.0 / 60.0)
+		m.step(1.0 / 60.0)
+	VInput._pending = saved
+	_tick(m, 30)
+	ok(e_f.get("result", "") == "finta", "toque corto con la suelta retrasada 0,4 s = finta (%s)" % e_f.get("result", "?"))
+	ok(me.has_ball, "tras la finta conservo el balón")
+	# D) fintas repetidas moviéndome
+	VInput.stick = Vector2(0.7, -0.3)
+	var pos0: Vector3 = me.position
+	var ids: Array = []
+	for r in 5:
+		ids.append(VInput.press("shoot"))
+		_tick(m, 4)
+		_rel("shoot", 0.07 + 0.02 * r)
+		_tick(m, 30)
+	VInput.stick = Vector2.ZERO
+	var fakes := 0
+	for id in ids:
+		if m.human_input.find(id).get("result", "") == "finta":
+			fakes += 1
+	ok(fakes == 5, "5 fintas seguidas = 5 fintas (%d)" % fakes)
+	ok(me.position.distance_to(pos0) > 0.5, "me muevo mientras pulso (%.2f m)" % me.position.distance_to(pos0))
+	# E) pulsar TIRAR durante un regate: se guarda y se aplica al acabar (no se pierde)
+	var id_cross := VInput.press("action")
+	_tick(m, 2)
+	_rel("action", 0.04)
+	var id_after := VInput.press("shoot")
+	_tick(m, 45)
+	_rel("shoot", 0.75)
+	_tick(m, 40)
+	var ra: String = m.human_input.find(id_after).get("result", "")
+	ok(m.human_input.find(id_cross).get("result", "") == "regate" and ra in ["tiro", "bandeja", "mate"], "TIRAR durante un regate se aplica después (%s)" % ra)
+	var res := _results(m)
+	print("  registro: %d pulsaciones, %d perdidas, %d duplicadas, %d ignoradas" % [res["n"], res["lost"], res["dup"], res["ign"]])
+	ok(res["lost"] == 0 and res["dup"] == 0, "ninguna pulsación perdida ni duplicada")
 	VInput.clear()
 	m.queue_free()
+
+# ------------------------------------------------------------------ efecto de pantalla, corte y defensa intensa
+## Escenas mínimas sin IA: solo se mueven los jugadores implicados, con la misma física del partido.
+
+func _drive(m: Match, ps: Array, secs: float, set_intent: Callable) -> void:
+	for i in int(secs * 60.0):
+		for p in ps:
+			p.intent.clear()
+		set_intent.call()
+		for p in ps:
+			p.step(1.0 / 60.0)
+		m._separate()
+
+func _screen_trial(with_screen: bool) -> Array:
+	var m := _hm({"format": 3, "human": "kai"})
+	var s = _by_cid(m, 0, "rocco")
+	var d = m.teams[1][0]
+	for p in m.players:
+		p.position = Vector3(20, 0, 20) + Vector3(p.team * 2, 0, m.players.find(p))
+		p.cancel_to_free()
+	m.ball.give(_by_cid(m, 0, "kai"))
+	d.position = Vector3(0, 0, 7.0)
+	d.vel = Vector3(0, 0, -4.0)
+	s.position = Vector3(0.1, 0, 5.4) if with_screen else Vector3(6, 0, 5.4)
+	s.begin_screen()
+	_drive(m, [s, d], 1.0, func(): d.intent.move = Vector2(0, -1))
+	var r := [d.position.z, d.screened_t, s.st.get("hit", false)]
+	m.queue_free()
+	return r
+
+func test_off_ball_effects() -> void:
+	# PANTALLA: un defensor que corre hacia la zona choca con el pantallista y pierde terreno
+	var free_run := _screen_trial(false)
+	var blocked := _screen_trial(true)
+	var lost: float = blocked[0] - free_run[0]
+	print("  pantalla: el defensor avanza %.2f m sin pantalla y %.2f m con ella (pierde %.2f m)" % [7.0 - free_run[0], 7.0 - blocked[0], lost])
+	ok(bool(blocked[2]), "la pantalla registra el choque")
+	ok(lost > 0.8, "la pantalla frena al defensor de verdad (pierde %.2f m en 1 s)" % lost)
+	# CORTE: arrancada hacia el aro más rápida que correr sin más y pide el balón con prioridad
+	var dist := []
+	for cut in [false, true]:
+		var m := _hm({"format": 3, "human": "kai"})
+		var a = _by_cid(m, 0, "ghost")
+		m.ball.give(_by_cid(m, 0, "rocco"))   # lo lleva un compañero de la IA (que decide si pasa)
+		a.position = Vector3(5.5, 0, 6.0)
+		a.cancel_to_free()
+		a.energy = 1.0
+		if cut:
+			a.begin_cut()
+		var start: float = a.dist_rim()
+		_drive(m, [a], 0.8, func(): a.intent.move = Vector2(-a.position.x, -a.position.z).normalized())
+		dist.append(start - a.dist_rim())
+		if cut:
+			var called := false
+			for e in m.log_events:
+				if e[1] == "call" and e[2].get("cut", false):
+					called = true
+			ok(called, "el corte pide el balón")
+		m.queue_free()
+	print("  corte: %.2f m hacia el aro en 0,8 s corriendo y %.2f m cortando" % [dist[0], dist[1]])
+	ok(dist[1] > dist[0] * 1.15, "el corte gana terreno respecto a correr (%.2f vs %.2f m)" % [dist[1], dist[0]])
+	# DEFENSA INTENSA: mantener DEFENSA te coloca entre tu marca y el aro y aumenta la presión de tiro
+	var cont := []
+	for guard in [false, true]:
+		var m := _hm({"format": 3, "human": "kai"})
+		var h = m.teams[1][0]
+		var d = _by_cid(m, 0, "kai")
+		for p in m.players:
+			if p != h and p != d:
+				p.position = Vector3(20, 0, 20) + Vector3(0, 0, m.players.find(p))
+		m.ball.give(h)
+		h.position = Vector3(4.0, 0, 6.5)
+		h.cancel_to_free()
+		d.position = Vector3(6.2, 0, 5.2)
+		d.cancel_to_free()
+		d.defending = true
+		d.mark = h
+		_drive(m, [h, d], 1.0, func():
+			h.intent.move = Vector2(-0.35, -1).normalized() * 0.45
+			d.intent.guard_held = guard)
+		var to_rim: Vector3 = (Court.rim() - h.position)
+		to_rim.y = 0
+		var to_d: Vector3 = d.position - h.position
+		to_d.y = 0
+		cont.append([m._raw_contest(h), to_d.normalized().dot(to_rim.normalized())])
+		m.queue_free()
+	print("  defensa intensa: presión sobre el tiro %.2f sin mantener DEFENSA y %.2f manteniéndolo (delante del aro: %.2f / %.2f)" % [
+		cont[0][0], cont[1][0], cont[0][1], cont[1][1]])
+	ok(cont[1][1] > 0.8, "la defensa intensa te coloca entre tu marca y el aro")
+	ok(cont[1][0] > cont[0][0] + 0.2, "la defensa intensa sube la presión sobre el tiro")

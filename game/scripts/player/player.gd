@@ -59,6 +59,9 @@ var caught_t := -99.0          # momento en que recibió el último pase (recibi
 var screened_t := 0.0          # frenado por una pantalla
 var cut_t := 0.0               # corte hacia el aro en curso
 var called_t := -99.0          # último momento en que pidió el balón
+var buf := {}                  # pulsación humana guardada mientras está ocupado {f, pid, age, tap}
+const BUF_MAX := 0.6           # cuánto espera una pulsación hecha durante otra acción
+const DOWN_FIELDS := ["shoot_down", "pass_down", "action_down", "call_down", "screen_down", "cut_down"]
 
 func setup(_game, _team: int, _slot: int, _cid: String) -> void:
 	game = _game
@@ -168,6 +171,8 @@ func step(dt: float) -> void:
 	cut_t = maxf(0.0, cut_t - dt)
 	for k in skill_cd.keys():
 		skill_cd[k] = maxf(0.0, skill_cd[k] - dt)
+	if human:
+		_buffer_inputs(dt)
 	var stam := a("stamina")
 	if intent.sprint and vel.length() > 2.0 and state == FREE:
 		energy = maxf(0.0, energy - dt * (0.26 - 0.12 * stam))
@@ -192,7 +197,7 @@ func step(dt: float) -> void:
 			_pass(dt)
 		CATCH:
 			_move(dt, _max_speed() * 0.5, 20.0)
-			if t >= 0.12 and (intent.shoot_down or intent.pass_down or intent.action_down):
+			if _any_down():
 				_set_state(FREE)
 				_free(dt)
 			elif t >= Db.anim_info("catch")["length"] * 0.9:
@@ -210,7 +215,10 @@ func step(dt: float) -> void:
 		FAKE:
 			_move(dt, 0.0, 14.0)
 			face_rim(dt, 12.0)
-			if t >= FAKE_LEN:
+			if t >= 0.15 and _any_down():      # de la finta se puede salir tirando, pasando o regateando
+				_set_state(FREE)
+				_free(dt)
+			elif t >= FAKE_LEN:
 				_set_state(FREE)
 		SCREEN:
 			_screen(dt)
@@ -219,6 +227,45 @@ func step(dt: float) -> void:
 		SPIN:
 			_spin(dt)
 	position = Court.clamp_player(position)
+
+func _any_down() -> bool:
+	for f in DOWN_FIELDS:
+		if intent.get(f):
+			return true
+	return false
+
+## Una pulsación hecha mientras el jugador está ocupado (pase, regate, robo...) no se pierde: se guarda
+## hasta BUF_MAX y se aplica en cuanto puede actuar. Si caduca, queda registrada como perdida.
+func _buffer_inputs(dt: float) -> void:
+	var free_now := state in [FREE, CATCH, POST, SCREEN] or (state == FAKE and t >= 0.15)
+	if not free_now:
+		for f in DOWN_FIELDS:
+			if intent.get(f):
+				if not buf.is_empty() and game != null:
+					game.input_result(buf["pid"], "sustituida por otra pulsación")
+				buf = {"f": f, "pid": intent.press_id, "age": 0.0, "tap": -1.0}
+				intent.set(f, false)
+		if not buf.is_empty():
+			if buf["f"] == "shoot_down" and intent.shoot_up and intent.tap_dur >= 0.0:
+				buf["tap"] = intent.tap_dur
+			buf["age"] += dt
+			if buf["age"] > BUF_MAX:
+				if game != null:
+					game.input_result(buf["pid"], "perdida: ocupado (%s)" % state)
+				buf = {}
+	elif not buf.is_empty():
+		if not _any_down():
+			intent.set(buf["f"], true)
+			intent.press_id = buf["pid"]
+			if buf["tap"] >= 0.0:
+				intent.tap_dur = buf["tap"]
+				intent.shoot_up = true
+		buf = {}
+
+## Resultado de la pulsación humana que provocó una acción (registro del laboratorio de controles).
+func _res(what: String, pid := -2) -> void:
+	if human and game != null:
+		game.input_result(intent.press_id if pid == -2 else pid, what)
 
 func _set_state(s: String, data := {}) -> void:
 	state = s
@@ -293,30 +340,41 @@ func _free(dt: float) -> void:
 			begin_shot()
 		elif intent.pass_down:
 			game.request_pass(self)
+			_res("pase" if state == PASS else "pase: sin compañero")
 		elif intent.action_down:
 			if can_post():
 				begin_post()
+				_res("espaldas")
 			elif can_spin():
 				begin_spin()
+				_res("giro" if state == SPIN else "giro: sin energía")
 			else:
 				begin_crossover()
+				_res("regate" if state == CROSS else "regate: sin energía")
 	else:
 		if intent.shoot_down:
 			if game.ball.is_free() or (game.ball.state == Ball.S.SHOT):
 				begin_jump(REBOUND)
+				_res("rebote")
 			elif defending:
 				begin_jump(BLOCK)
+				_res("tapón")
 			else:
 				begin_jump(REBOUND)
+				_res("salto")
 		elif intent.action_down and defending:
 			begin_steal()
+			_res("robo" if state == STEAL else "robo: en recarga")
 		elif intent.call_down:
 			called_t = game.sim_time
 			game.call_for_ball(self)
+			_res("pedir")
 		elif intent.screen_down:
 			begin_screen()
+			_res("pantalla")
 		elif intent.cut_down:
 			begin_cut()
+			_res("corte" if cut_t > 0.0 else "corte: sin energía")
 
 # ------------------------------------------------------------------ ofensiva
 
@@ -326,8 +384,10 @@ func begin_shot() -> void:
 	if d < 3.4 and approaching_rim() or can_dunk(d) and approaching_rim():
 		if can_dunk(d):
 			_start_dunk()
+			_res("mate")
 		else:
 			_start_layup()
+			_res("bandeja")
 		return
 	var speed0 := Vector2(vel.x, vel.z).length()
 	var mods := {}
@@ -353,7 +413,7 @@ func begin_shot() -> void:
 		mods["bonus"] = mods.get("bonus", 0.0) + skv("sf_parada", "bonus")
 		use_skill("sf_parada")
 	_set_state(SHOOT, {"released": false, "rel_t": 0.0, "delay": 0.0, "press_up": -1.0, "speed0": speed0,
-		"tempo": tempo, "mods": mods, "back": back})
+		"tempo": tempo, "mods": mods, "back": back, "pid": intent.press_id})
 	vel *= 0.25
 	game.on_shot_start(self)
 
@@ -377,12 +437,23 @@ func _shoot(dt: float) -> void:
 	var ev_land := Db.ev("shoot", "land")
 	var length: float = Db.anim_info("shoot")["length"]
 	if not st["released"]:
-		if st["press_up"] < 0.0 and (intent.shoot_up or not intent.shoot_held):
-			st["press_up"] = t
-			if t < FAKE_WINDOW:
-				_set_state(FAKE)
-				game.on_fake(self)
-				return
+		if st["press_up"] < 0.0:
+			# Fin de la pulsación. Si se conoce la duración REAL del toque (humano), manda esa: así un toque
+			# corto es finta aunque los FPS sean bajos y la suelta llegue tarde a la simulación.
+			var up_real := -1.0
+			if intent.shoot_up and intent.tap_dur >= 0.0:
+				up_real = intent.tap_dur
+			elif intent.shoot_up or not intent.shoot_held:
+				up_real = t / float(st.get("tempo", 1.0))
+			if up_real >= 0.0:
+				st["press_up"] = up_real * float(st.get("tempo", 1.0))
+				if up_real < FAKE_WINDOW:
+					var pid: int = st.get("pid", -1)
+					_set_state(FAKE)
+					air = 0.0
+					game.on_fake(self)
+					_res("finta", pid)
+					return
 		# paso atrás: el desplazamiento ocurre antes del despegue
 		var back: Vector3 = st.get("back", Vector3.ZERO)
 		if back.length() > 0.0 and t < ev_to:
@@ -395,6 +466,7 @@ func _shoot(dt: float) -> void:
 			st["rel_t"] = t
 			st["delay"] = maxf(0.0, t - ev_rel)
 			game.release_shot(self, timing, st["speed0"])
+			_res("tiro", int(st.get("pid", -1)))
 	var tt := t - float(st["delay"]) if st["released"] else minf(t, ev_rel)
 	var h := lerpf(0.42, 0.72, a("jump"))
 	air = _arc(tt, ev_to, ev_land, h)
@@ -417,9 +489,10 @@ func _start_layup(hook := false) -> void:
 	game.on_shot_start(self)
 
 func _layup(dt: float) -> void:
-	var ev_to := Db.ev("layup", "takeoff")
-	var ev_rel := Db.ev("layup", "release")
-	var ev_land := Db.ev("layup", "land")
+	var an := "hook" if st.get("hook", false) else "layup"
+	var ev_to := Db.ev(an, "takeoff")
+	var ev_rel := Db.ev(an, "release")
+	var ev_land := Db.ev(an, "land")
 	face_rim(dt, 16.0)
 	# avanza hacia un punto a 0,9 m del aro hasta soltar
 	var goal: Vector3 = st["goal"] if st.has("goal") else Court.rim() - st["dir"] * 0.9
@@ -436,7 +509,7 @@ func _layup(dt: float) -> void:
 	if not st["released"] and t >= ev_rel:
 		st["released"] = true
 		game.release_layup(self)
-	if t >= Db.anim_info("layup")["length"] * 0.85:
+	if t >= Db.anim_info(an)["length"] * 0.85:
 		_set_state(FREE)
 
 func _start_dunk() -> void:
@@ -549,7 +622,10 @@ func _screen(dt: float) -> void:
 	var bh = game.ball_handler()
 	if bh != null and bh.team == team:
 		_face(bh.position - position, dt, 8.0)
-	if t > 1.6 or (t > 0.35 and intent.move.length() > 0.5) or (has_ball):
+	if _any_down():
+		_set_state(FREE)
+		_free(dt)
+	elif t > 1.6 or (t > 0.35 and intent.move.length() > 0.5) or (has_ball):
 		_set_state(FREE)
 
 ## Corte: arrancada hacia el aro y pide el balón.
@@ -588,11 +664,15 @@ func _post(dt: float) -> void:
 	if not has_ball:
 		_set_state(FREE)
 	elif intent.shoot_down:
-		_start_layup(true)      # gancho: sale con la animación de bandeja, más difícil de taponar
+		_start_layup(true)      # gancho
+		_res("gancho")
 	elif intent.pass_down:
 		_set_state(FREE)
 		game.request_pass(self)
+		_res("pase")
 	elif intent.action_down or t > 3.2 or dist_rim() < 1.2:
+		if intent.action_down:
+			_res("encarar")
 		_set_state(FREE)
 		vel = dir * 2.0
 
@@ -608,7 +688,7 @@ func begin_spin() -> void:
 	var side := right()
 	if def != null and (def.position - position).dot(right()) > 0:
 		side = -side
-	_set_state(SPIN, {"dir": dir, "side": side, "yaw0": yaw, "beat": false})
+	_set_state(SPIN, {"dir": dir, "side": side, "yaw0": yaw, "beat": false, "right_turn": side.dot(right()) > 0.0})
 	game.on_spin(self, def)
 
 func _spin(dt: float) -> void:

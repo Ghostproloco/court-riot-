@@ -42,7 +42,8 @@ func _ready() -> void:
 	sun.rotation_degrees = Vector3(-28, -55, 0)
 	sun.shadow_enabled = q != "low"
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
-	sun.directional_shadow_max_distance = 40.0
+	# la sombra solo hace falta en la cancha: menos distancia = más resolución y menos objetos en el mapa
+	sun.directional_shadow_max_distance = 26.0
 	sun.shadow_blur = 1.5
 	add_child(sun)
 	var fill := DirectionalLight3D.new()
@@ -50,6 +51,20 @@ func _ready() -> void:
 	fill.light_energy = 0.5
 	fill.rotation_degrees = Vector3(-40, 140, 0)
 	add_child(fill)
+	# luz de los jugadores (solo capa 2): llega desde el lado de la cámara y algo a la derecha, sin sombra.
+	# Con el sol a la izquierda y detrás, la cara que vemos de los jugadores quedaba solo con luz ambiente
+	# y las pieles oscuras (ROCCO) se veían negras. Así conservan volumen (luz lateral + sombra del sol).
+	var key := DirectionalLight3D.new()
+	key.light_color = Color(1.0, 0.93, 0.86)
+	key.light_energy = 0.6
+	key.light_cull_mask = PlayerVisual.CHAR_LAYER
+	key.rotation_degrees = Vector3(-32, 24, 0)
+	key.shadow_enabled = false
+	add_child(key)
+	# detalle de malla por distancia (LOD generado al importar): umbral de error en píxeles de pantalla.
+	# Medido en tools/bench.gd: con 2 px los triángulos dibujados bajan ~35 % sin cambio visible a la
+	# distancia del partido (ver docs/PERFORMANCE.md).
+	get_viewport().mesh_lod_threshold = {"low": 3.0, "medium": 2.0, "high": 1.0}.get(q, 2.0)
 	var court: Node3D = load("res://assets/court/court_block7.glb").instantiate()
 	add_child(court)
 	crowd_mat = ShaderMaterial.new()
@@ -61,6 +76,10 @@ func _ready() -> void:
 			m.visible = Save.setting("crowd") and q != "low"
 			m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			continue
+		# los edificios y el depósito son decorado lejano: con el sol bajo, su sombra cubría toda la
+		# cancha y dejaba a los jugadores a oscuras (solo con luz ambiente). No proyectan sombra.
+		if m.name.begins_with("bld_") or m.name.begins_with("tank") or m.name.begins_with("billboard") or m.name.begins_with("light_"):
+			m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		for s in m.mesh.get_surface_count():
 			var mat = m.mesh.surface_get_material(s)
 			if mat is StandardMaterial3D:

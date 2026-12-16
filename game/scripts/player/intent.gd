@@ -18,6 +18,8 @@ var switch_down := false      # CAMBIAR de jugador (solo en el modo de control d
 var pass_dir := Vector2.ZERO  # dirección preferida para el pase
 var face := Vector2.ZERO      # hacia dónde mirar si no se mueve (defensa)
 var release_bias := 0.0       # solo IA: segundos de error al soltar el tiro
+var press_id := -1            # pulsación humana que provocó la acción de este paso (registro)
+var tap_dur := -1.0           # duración real del toque de TIRAR al soltarlo (s); -1 = desconocida
 
 func clear() -> void:
 	move = Vector2.ZERO
@@ -34,3 +36,5 @@ func clear() -> void:
 	switch_down = false
 	pass_dir = Vector2.ZERO
 	face = Vector2.ZERO
+	press_id = -1
+	tap_dur = -1.0

@@ -69,7 +69,7 @@ func _input(event: InputEvent) -> void:
 		if e.pressed:
 			_touch_down(e.index, e.position)
 		else:
-			_touch_up(e.index)
+			_touch_up(e.index, e.position)
 		pad.queue_redraw()
 	elif event is InputEventScreenDrag:
 		var e2: InputEventScreenDrag = event
@@ -89,7 +89,8 @@ func _touch_down(idx: int, pos: Vector2) -> void:
 		var c: Vector2 = L[b][0]
 		if pos.distance_to(c) < L[b][1] * 1.25:
 			touches[idx] = b
-			VInput.press(b)
+			# la pulsación queda ligada a lo que el botón significa AHORA (lo que ves al tocar)
+			VInput.press(b, HumanInput.context(game, game.controlled))
 			return
 	if pos.x < vs.x * 0.48:
 		touches[idx] = "stick"
@@ -101,14 +102,17 @@ func _touch_down(idx: int, pos: Vector2) -> void:
 		stick_pos = pos
 		_update_stick()
 
-func _touch_up(idx: int) -> void:
+func _touch_up(idx: int, pos := Vector2(-1, -1)) -> void:
 	var what: String = touches.get(idx, "")
 	touches.erase(idx)
+	# en la web, la duración real del toque la da el navegador (ver VInput.web_touch_ms)
+	var vs := get_viewport().get_visible_rect().size
+	var real_ms := VInput.web_touch_ms(idx, pos / Vector2(maxf(vs.x, 1.0), maxf(vs.y, 1.0)))
 	if what == "stick":
 		stick_on = false
 		VInput.stick = Vector2.ZERO
 	elif what != "":
-		VInput.release(what)
+		VInput.release(what, real_ms)
 
 func _update_stick() -> void:
 	var R: float = layout()["stick"][1]

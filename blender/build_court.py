@@ -99,6 +99,27 @@ def building(name, x0, y0, x1, y1, h, mat_wall, mat_win, roof):
     add(L.box(name + "_base", ((x0 + x1) / 2, (y0 + y1) / 2, 0.6), (abs(x1 - x0) + 0.1, abs(y1 - y0) + 0.1, 1.2), mat_wall))
 
 
+DECO = ("bld_", "tank", "billboard", "light_")
+
+
+def merge_static():
+    groups = {}
+    for o in list(bpy.context.scene.objects):
+        if o.type != 'MESH' or o.name.startswith("crowd"):
+            continue
+        mats = tuple(sorted(m.name for m in o.data.materials if m))
+        deco = o.name.startswith(DECO)
+        groups.setdefault((mats, deco), []).append(o)
+    before = sum(1 for o in bpy.context.scene.objects if o.type == 'MESH')
+    for (mats, deco), obs in groups.items():
+        if len(obs) < 2:
+            continue
+        name = ("deco_" if deco else "static_") + "_".join(mats)[:40]
+        L.link(L.join(name, obs))
+    after = sum(1 for o in bpy.context.scene.objects if o.type == 'MESH')
+    print(f"[cancha] piezas: {before} -> {after}")
+
+
 def cyl(name, p0, p1, r, seg, material):
     return add(L.loft(name, [Vector(p0), Vector(p1)], [(0, (r, r, r, 2)), (1, (r, r, r, 2))], rings=2, seg=seg, material=material))
 
@@ -285,6 +306,12 @@ def main():
     for p in me.polygons:
         p.material_index = 0
     add(crowd)
+
+    # unir piezas estáticas por material ----------------------------------------------
+    # Cada objeto suelto es una llamada de dibujo (y otra en el mapa de sombras). La cancha tenía ~130
+    # piezas (postes, patas de banco, focos...). Se unen las que comparten material; el decorado lejano
+    # (edificios, depósito, carteles, focos) va aparte con el prefijo deco_ para no proyectar sombra.
+    merge_static()
 
     # exportar -------------------------------------------------------------------------
     out_blend = os.path.join(ROOT, "blender", "out", "court_block7.blend")

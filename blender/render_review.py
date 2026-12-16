@@ -1,6 +1,6 @@
 """COURT RIOT · imágenes de revisión de un personaje (Cycles CPU, sin pantalla).
 
-Uso: bpyenv/bin/python blender/render_review.py kai [--poses] [--face]
+Uso: bpyenv/bin/python blender/render_review.py kai [--poses] [--views] [--new]
 Genera blender/review/<id>_views.png (frente, 3/4, perfil, espalda), <id>_face.png y <id>_poses.png
 (fotogramas clave de las animaciones con un balón colocado donde lo pondrá el juego).
 """
@@ -22,7 +22,9 @@ TMP = os.path.join(REV, "_tmp")
 POSES = [("idle", 0), ("idle_ball", 0), ("idle_ball", 10), ("run", 4), ("run_ball", 12), ("walk", 8),
          ("defense", 5), ("shoot", 7), ("shoot", 15), ("shoot", 17), ("layup", 13), ("dunk", 8),
          ("dunk", 17), ("dunk", 22), ("dunk", 27), ("pass", 5), ("catch", 2), ("block", 12),
-         ("rebound", 14), ("steal", 6), ("crossover", 4), ("celebrate", 14), ("brake", 4), ("shoot", 30)]
+         ("rebound", 14), ("steal", 6), ("crossover", 4), ("celebrate", 14), ("brake", 4), ("shoot", 30),
+         ("spin", 3), ("spin", 7), ("spin", 11), ("screen", 0), ("screen_hit", 3), ("post", 0),
+         ("post", 12), ("hook", 5), ("hook", 8), ("hook", 14), ("hook", 19), ("hook", 24)]
 
 BALL_R = 0.12
 
@@ -97,7 +99,7 @@ def ball_pos(arm, anim, frame, ev):
     e = ev.get(anim, {})
     two = e.get("two_hand_until")
     t = frame / 30
-    if anim in ("idle", "run", "walk", "defense", "block", "steal", "brake", "celebrate"):
+    if anim in ("idle", "run", "walk", "defense", "block", "steal", "brake", "celebrate", "screen", "screen_hit"):
         return None
     if two and t <= e["events"].get(two, 99):
         a, na = palm(arm, "L")
@@ -115,7 +117,7 @@ def ball_pos(arm, anim, frame, ev):
     if anim.startswith("crossover"):
         hand = e.get("hand_from", "R") if t < e["events"]["switch"] else ("L" if e.get("hand_from", "R") == "R" else "R")
     c, nv = palm(arm, hand)
-    if anim.startswith(("idle_ball", "run_ball")) or anim.startswith("crossover"):
+    if anim.startswith(("idle_ball", "run_ball", "post")) or anim.startswith("crossover"):
         ph = (t % e["length"]) / e["length"]
         hh = c.z - BALL_R
         z = BALL_R + hh * ((ph - 0.5) / 0.5) ** 2
@@ -153,10 +155,12 @@ def main():
         grid(tiles, os.path.join(REV, f"{cid}_views.png"), 4, f"{cid.upper()} · vistas")
         look(cam, (0.35, -1.05, H - 0.1), (0, 0, H - 0.12), 70)
         render(sc, os.path.join(REV, f"{cid}_face.png"), 520, 520)
-    if "--poses" in sys.argv or len(sys.argv) == 2:
+    new_only = "--new" in sys.argv   # solo los movimientos propios de v0.3 (giro, pantalla, espaldas, gancho)
+    if "--poses" in sys.argv or new_only or len(sys.argv) == 2:
         tiles = []
         labels = []
-        for anim, fr in POSES:
+        sel = [x for x in POSES if x[0].split("_")[0] in ("spin", "screen", "post", "hook")] if new_only else POSES
+        for anim, fr in sel:
             arm.animation_data.action = bpy.data.actions[anim]
             sc.frame_set(fr)
             bpy.context.view_layer.update()
@@ -168,7 +172,8 @@ def main():
             render(sc, p, 300, 400)
             tiles.append(p)
             labels.append(f"{anim} {fr}")
-        grid(tiles, os.path.join(REV, f"{cid}_poses.png"), 6, f"{cid.upper()} · poses clave", labels)
+        out = f"{cid}_moves.png" if new_only else f"{cid}_poses.png"
+        grid(tiles, os.path.join(REV, out), 6, f"{cid.upper()} · poses clave", labels)
 
 
 def grid(paths, out, cols, title, labels=None):

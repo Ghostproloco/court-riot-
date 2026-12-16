@@ -11,15 +11,16 @@ No usa jugadores reales, marcas deportivas ni material de otros juegos.
 - Sonido: sintetizado con Python (`tools/gen_sfx.py`).
 - Fuentes: Anton y Barlow Condensed (licencia OFL, ver `ASSET_MANIFEST.md`).
 
-## Estado (v0.2: mi personaje, posiciones y habilidades)
+## Estado (v0.3: controles verificados, animaciones propias, cámara, luz y rendimiento)
 
 | | Estado |
 |---|---|
 | Menú (Jugar, Entrenamiento, Personajes, Habilidades, Perfil, Ajustes) | implementado; probado con capturas en Linux |
 | Partido 1v1, 2v2 y 3v3 contra la IA con reglas completas | implementado; probado con simulaciones automáticas |
-| Control de un solo personaje, pedir balón, pantalla, corte, finta | implementado; pruebas automáticas (sin probar a mano en móvil) |
+| Control de un solo personaje, pedir balón, pantalla, corte, finta | implementado; pruebas automáticas y prueba web de extremo a extremo con toques emulados (sin probar con un dedo real en un móvil) |
 | Cinco posiciones y 10 habilidades equipables | implementado; pruebas automáticas de efectos |
-| Controles táctiles | implementados; **no probados en un móvil real** |
+| Controles táctiles | verificados en Chromium con pantalla táctil emulada a ~6 FPS (`tools/web_controls_test.js`); **no probados en un móvil real** |
+| Rendimiento | medido con render por software (`docs/PERFORMANCE.md`); **sin datos de un móvil** |
 | Teclado y mando | implementados; teclado sin probar a mano (solo hay pruebas automáticas) |
 | Exportación Android (APK) | **bloqueada**: no hay SDK de Android en este entorno (ver `KNOWN_ISSUES.md`) |
 | Exportación web | hecha; probada en Chromium de escritorio y con pantalla de móvil simulada (táctil). **Sin probar en Safari de iPhone** |
@@ -30,6 +31,8 @@ No usa jugadores reales, marcas deportivas ni material de otros juegos.
 1. Instala Godot 4.8 estable (gratis, https://godotengine.org).
 2. Abre `game/project.godot` en el editor y pulsa ▶ (o `godot --path game`).
 3. Opciones de línea de comandos: `godot --path game -- --quickmatch` (partido directo) o `-- --training`.
+4. Herramientas de revisión (no forman parte del juego): `res://tools/look.tscn` (capturas de cámara y luz y medida
+   del encuadre), `res://tools/bench.tscn` (rendimiento) y `node tools/web_controls_test.js` (controles en la web).
 
 ### Controles
 

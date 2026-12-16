@@ -290,6 +290,78 @@ def definitions(rig):
     A["crossover"] = dict(len=12, loop=False, f=keys_anim([(0, cr0), (4, cr_push), (8, cr_catch), (12, cr_catch)], 12),
                           ev={"switch": 7 / FPS}, hand_from="R")
     A["crossover_L"] = dict(len=12, loop=False, f=lambda fr: mirror(A["crossover"]["f"](fr)), ev={"switch": 7 / FPS}, hand_from="L")
+    # ---------------------------------------------------------- movimientos propios de v0.3
+    # GIRO (spin): pivote sobre el pie izquierdo, la pierna derecha barre por detrás y el balón va
+    # protegido con las dos manos pegado a la cadera. El juego gira el modelo 360° (hacia la derecha
+    # en "spin", hacia la izquierda en "spin_L"); aquí solo se anima el cuerpo.
+    SPB = over(STANCE, drop=0.16, lean=20, head_x=-10, fxL=0.06, fxR=0.06)
+    sp0 = S(over(SPB, fyL=0.16, fyR=-0.10, twist=-10, toeR=10), **two((-0.12, -0.24, 1.00)))
+    sp_plant = S(over(SPB, drop=0.19, fyL=0.22, fyR=-0.02, fzR=0.04, lean=24, twist=-24, hroll=-4, toeL=0),
+                 **two((-0.16, -0.16, 0.96)))
+    sp_mid = S(over(SPB, drop=0.15, fyL=0.04, fxL=0.02, fyR=0.10, fxR=0.30, fzR=0.12, toeR=20, lean=14,
+                    twist=-34, hroll=-6, head_z=-30), **two((-0.14, -0.10, 1.02)))
+    sp_swing = S(over(SPB, drop=0.13, fyL=-0.02, fyR=0.34, fxR=0.14, fzR=0.08, toeR=10, toeL=20, lean=18,
+                      twist=-12, hroll=4, head_z=-10), **two((-0.12, -0.20, 0.98)))
+    sp_out = S(over(SPB, drop=0.11, fyL=-0.12, fyR=0.18, toeL=25, lean=22, twist=-6), **two((-0.10, -0.26, 1.00)))
+    A["spin"] = dict(len=15, loop=False, f=keys_anim([(0, sp0), (3, sp_plant), (7, sp_mid), (11, sp_swing), (15, sp_out)], 15),
+                     ev={"plant": 3 / FPS, "secure": 15 / FPS}, two_hand_until="secure", hand="R")
+    A["spin_L"] = dict(len=15, loop=False, f=lambda fr: mirror(A["spin"]["f"](fr)),
+                       ev={"plant": 3 / FPS, "secure": 15 / FPS}, two_hand_until="secure", hand="L")
+
+    # PANTALLA: base ancha, rodillas flexionadas, brazos cruzados sobre el pecho (puños cerrados)
+    # y peso adelantado para encajar el choque. Bucle de 1,33 s con una leve tensión.
+    SCB = over(STANCE, drop=0.13, hfwd=0.02, lean=8, head_x=-4, fxL=0.21, fxR=0.21, fyL=0.04, fyR=0.0,
+               toe_=0, fing_=85, wf_=10, at_=20, shrug_=6)
+    # manos cruzadas delante de la cadera (protección habitual al poner un bloqueo)
+    sc_arms = S(SCB, hL=(-0.05, -0.24, 0.98), hR=(0.06, -0.21, 0.94))
+
+    def screen(fr):
+        t = fr / 40 * 2 * math.pi
+        return over(sc_arms, drop=0.13 + 0.008 * math.sin(t), lean=8 + 1.5 * math.sin(t + 0.8),
+                    hroll=1.2 * math.sin(t * 0.5), head_z=5 * math.sin(t * 0.5))
+    A["screen"] = dict(len=40, loop=True, f=screen, ev={})
+    # choque: el pantallista encaja el golpe (se usa al contactar con un defensor)
+    sc_hit = over(sc_arms, drop=0.16, lean=-4, head_x=4, fyL=0.0, fyR=-0.08, toe_=0)
+    A["screen_hit"] = dict(len=14, loop=False, f=keys_anim([(0, sc_arms), (3, sc_hit), (14, sc_arms)], 14), ev={})
+
+    # JUEGO DE ESPALDAS: cadera baja y atrás, bote bajo con la mano exterior, antebrazo libre en
+    # barra para sentir al defensor y cabeza girada mirando el aro por encima del hombro.
+    POB = over(STANCE, drop=0.19, hfwd=-0.03, lean=24, head_x=-6, head_z=-38, fxL=0.22, fxR=0.22, fyL=0.04, fyR=-0.02,
+               afL=10, aoL=20, elL=70, atL=10, wfL=-10, fingL=20, twist=-8)
+    POB = S(POB, hL=(0.46, 0.10, 1.12))   # antebrazo en barra a la altura del pecho, hacia el defensor
+    po_top = S(POB, hR=(-0.40, -0.16, 0.74))
+    po_bot = S(POB, hR=(-0.42, -0.20, 0.56))
+
+    def post(fr):
+        ph = fr / 24
+        p = over(POB, drop=0.19 + 0.012 * math.cos(2 * math.pi * ph), hroll=3 * math.sin(2 * math.pi * ph))
+        # paso corto hacia atrás alternando pies (ganar terreno de espaldas)
+        p["fyL"] = 0.04 - 0.05 * max(0.0, math.sin(2 * math.pi * ph))
+        p["fzL"] = 0.04 * max(0.0, math.sin(2 * math.pi * ph))
+        p["fyR"] = -0.02 - 0.05 * max(0.0, math.sin(2 * math.pi * (ph + 0.5)))
+        p["fzR"] = 0.04 * max(0.0, math.sin(2 * math.pi * (ph + 0.5)))
+        p["afL"] = POB["afL"] + 6 * math.sin(2 * math.pi * ph + 1.0)
+        return dribble_arm(p, ph, "R", po_top, po_bot)
+    A["post"] = dict(len=24, loop=True, f=post, ev={"bounce": 12 / FPS, "hand": 0.0}, hand="R", speed=1.0)
+    A["post_L"] = dict(len=24, loop=True, f=lambda fr: mirror(post(fr)), ev={"bounce": 12 / FPS, "hand": 0.0}, hand="L", speed=1.0)
+
+    # GANCHO: hombro izquierdo hacia el aro, despega con el pie izquierdo y sube la rodilla derecha;
+    # el brazo derecho barre de lado por encima de la cabeza con el codo casi recto y el izquierdo
+    # protege. El juego coloca el cuerpo de lado (90°) respecto al aro durante el movimiento.
+    h0 = S(over(HOLDB, drop=0.12, lean=14), **two((0, -0.28, 1.10)))
+    h_g = S(over(HOLDB, drop=0.17, lean=10, hroll=-6, fxL=0.10, fxR=0.14, head_z=25, fyL=0.02),
+            **two((-0.24, -0.16, 1.22)))
+    HTO = over(HOLDB, drop=0.02, lean=2, hroll=-4, head_z=40, head_x=-14, fyL=0.0, fxL=0.08, toeL=35,
+               fyR=0.26, fzR=0.34, fxR=0.10, toeR=8, fingR=0, fingL=10)
+    h_to = S(HTO, hR=(-0.46, -0.06, 1.55), hL=(0.30, -0.28, 1.45))
+    h_rel = over(h_to, afR=8, aoR=150, elR=12, atR=0, wfR=60, fingR=0, afL=62, aoL=22, elL=95, atL=-10,
+                 hroll=6, head_z=45, head_x=-24, lean=0)
+    h_air = over(h_rel, wfR=78, aoR=158, elR=8, fyR=0.18, fzR=0.24, fzL=0.06)
+    h_land = over(STANCE, drop=0.13, lean=8, head_z=20, fxL=0.14, fxR=0.12, afR=30, aoR=-6, elR=40,
+                  afL=35, aoL=-10, elL=45)
+    A["hook"] = dict(len=30, loop=False, f=keys_anim(
+        [(0, h0), (5, h_g), (8, h_to), (14, h_rel), (19, h_air), (24, h_land), (30, STANCE)], 30),
+        ev={"takeoff": 8 / FPS, "release": 14 / FPS, "land": 24 / FPS}, two_hand_until="takeoff", hand="R")
     return A
 
 
