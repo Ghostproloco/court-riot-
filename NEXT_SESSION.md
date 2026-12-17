@@ -13,7 +13,8 @@
     - estrellas: `save_game.gd` → `star`, `ascend`, `attr_bonus` con `progress_cap` (12 %); esquema 6;
     - objetos: `use_drink(item, cid, n)`, `use_skill_item(item, skill, n)`, `useful_count`; `_page_inventory`;
     - premios del partido: `Save.match_rewards` (usado en `hud.show_results`);
-    - pruebas `-- --solo-v17` (106); capturas `tools/shots_v17.tscn -- --out=DIR`.
+    - pruebas `-- --solo-v17` (106); capturas `tools/shots_v17.tscn -- --out=DIR`;
+    - web: rama `claude/web` 21b3310, artefacto versión 1797529811-6d03 (próxima `base_version`).
   - **Siguiente:**
     - personajes ICON y SECRET (y desafíos que desbloqueen SECRET);
     - o la fase 4 del encargo según `DESARROLLO.md`;

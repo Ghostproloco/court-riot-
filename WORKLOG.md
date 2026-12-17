@@ -654,3 +654,5 @@ Petición: «Sigue» (siguiente fase del encargo integral, puntos 20-24).
   - Lo que destapó: estrellas como cuadros (la fuente de símbolos no las tenía), botones de FICHAR fuera del
     panel y el balón flotando en INVENTARIO. Arreglados y comprobados en la web de nuevo.
   - Paquete de datos: 24,7 → 29,1 MB por los dos modelos; `index.wasm` e `index.js` sin cambios.
+- Rama `claude/web` 21b3310; artefacto actualizado a la versión 1797529811-6d03 (solo `index.html` e
+  `index.data.js`; `index.wasm` e `index.js` iguales).
