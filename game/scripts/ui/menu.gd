@@ -243,14 +243,16 @@ func _app():
 # ------------------------------------------------------------------ páginas
 
 const NEWS_V08 := [
-	"v0.13 · FICHAR: empiezas con KAI y fichas al resto por posición con monedas o gemas. Las gemas solo se ganan jugando (sin compras con dinero real).",
-	"v0.13 · TIENDA y PREMIO DIARIO: bebidas de XP, balones de entrenamiento, cambio de gemas por monedas y un premio al día en un ciclo de 7.",
-	"v0.13 · GRADO C→B→A→S: entrena a tus jugadores con balones y monedas para subir todos sus atributos. El nivel de personaje no pasa del nivel de cuenta.",
-	"v0.13 · MÁS ANIME: ROCCO tiene peinado nuevo, GHOST enseña los ojos, contorno de ojos oscuro y la piel ya no sale quemada en blanco.",
-	"v0.12 · BOTE DE VERDAD y ENFRIAMIENTO DE REGATES (cuenta atrás en el botón REGATE); cinco dedos por mano y cuerpos más fuertes.",
-	"Antes: v0.11 misiones, logros y carrera capítulo 2 · v0.10 alley-oop por tipos, gancho y sonidos · v0.9 mates nuevos y 31 habilidades · v0.8 personajes anime y portada nueva.",
+	"v0.14 · SOLTAR A TIEMPO IMPORTA: mantener TIRAR ya no da un buen tiro (sale solo, pero TARDE). Tras soltar ves PERFECTO/BUEN TIRO/TEMPRANO/TARDE, por qué era difícil (BIEN DEFENDIDO, TIRO FORZADO, FUERA DE RANGO) y su probabilidad. Medidor con barra de PRESIÓN.",
+	"v0.14 · ARREGLOS DE JUEGO: el tapón ya no es casi automático, los tiros buenos ya no rebotan en el aro delantero, nadie atrapa un tiro que va al aro y la defensa gana el rebote si se coloca.",
+	"v0.14 · FIN DE PARTIDO: pérdidas, valoración por posición, MVP (con un pequeño premio) y mejor anotador, asistente, reboteador y defensor.",
+	"v0.14 · CONTROLES: modo ZURDO, sensibilidad del joystick, vibración y botón RESTAURAR CONTROLES en AJUSTES.",
+	"v0.13 · FICHAR, gemas que solo se ganan jugando, TIENDA, PREMIO DIARIO, GRADO C→B→A→S y personajes más anime.",
+	"Antes: v0.12 bote de verdad y enfriamiento de regates · v0.11 misiones, logros y carrera capítulo 2 · v0.10 alley-oop por tipos, gancho y sonidos · v0.9 mates nuevos y 31 habilidades · v0.8 personajes anime y portada nueva.",
 ]
 const TIPS := [
+	"Suelta TIRAR en la franja verde del medidor: si lo mantienes, el tiro sale solo pero TARDE.",
+	"La barra roja junto al medidor es la PRESIÓN del defensor: con ella alta, busca otro tiro o pasa.",
 	"Las gemas salen de logros, misiones, la carrera, el premio diario y subir de nivel: úsalas para FICHAR.",
 	"Entrena el GRADO de tu jugador en PROGRESIÓN: necesita nivel, balones de entrenamiento y monedas.",
 	"Defiende con el arco VERDE: entre tu rival y el aro, a un paso.",
@@ -527,7 +529,7 @@ func _page_main() -> void:
 	pl.size = Vector2(500, 30)
 	pl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	p.add_child(pl)
-	var ver := _label("v0.13 · prototipo", 15, Color(WHITE, 0.5), f_semi)
+	var ver := _label("v0.14 · prototipo", 15, Color(WHITE, 0.5), f_semi)
 	ver.position = Vector2(W - 150, H - 26)
 	p.add_child(ver)
 	if not login_shown and Save.login_state()["can"]:
@@ -1642,6 +1644,9 @@ func _page_settings() -> void:
 	vb.add_child(_choice("CONTROL", "control", [["single", "MI PERSONAJE"], ["team", "EQUIPO"]]))
 	vb.add_child(_label("Mi personaje: controlas al mismo jugador todo el partido. Equipo: el control pasa al que tiene el balón.", 17, Color(WHITE, 0.65), f_semi))
 	vb.add_child(_choice("JOYSTICK", "joystick", [["floating", "FLOTANTE"], ["fixed", "FIJO"]]))
+	vb.add_child(_choice("MANO", "lefty", [[false, "DIESTRO"], [true, "ZURDO"]]))
+	vb.add_child(_label("Zurdo: el joystick pasa a la derecha y los botones a la izquierda.", 17, Color(WHITE, 0.65), f_semi))
+	vb.add_child(_slider("SENSIBILIDAD JOYSTICK", "stick_sens", 0.6, 1.6, 0.05))
 	vb.add_child(_slider("ZONA MUERTA", "deadzone", 0.0, 0.5, 0.01))
 	vb.add_child(_slider("TAMAÑO INTERFAZ", "ui_scale", 0.7, 1.4, 0.05))
 	vb.add_child(_slider("TAMAÑO BOTONES", "button_size", 0.7, 1.5, 0.05))
@@ -1651,6 +1656,12 @@ func _page_settings() -> void:
 	vb.add_child(_label("Con balón, los iconos alrededor del joystick dicen qué regate sale en cada dirección; bajo REGATE se ve el que saldría ahora.", 17, Color(WHITE, 0.65), f_semi))
 	vb.add_child(_choice("ARCO DE DEFENSA", "guard_arc", [[true, "SÍ"], [false, "NO"]]))
 	vb.add_child(_label("En defensa, un arco delante del rival que marcas: verde si estás bien colocado (entre él y el aro, a 0,8–1,7 m), rojo si no. Solo se oculta el dibujo: el efecto sigue.", 17, Color(WHITE, 0.65), f_semi))
+	vb.add_child(_choice("VIBRACIÓN", "vibration", [[true, "SÍ"], [false, "NO"]]))
+	vb.add_child(_label("En mates, tapones y robos. Solo vibra donde el sistema lo permite (Safari en iPhone no lo permite).", 17, Color(WHITE, 0.65), f_semi))
+	var rb := _button("RESTAURAR CONTROLES", func():
+		Save.reset_controls()
+		go("settings"), PANEL, 22, 320)
+	vb.add_child(rb)
 	vb.add_child(_choice("SACUDIDA CÁMARA", "shake", [[true, "SÍ"], [false, "NO"]]))
 	vb.add_child(_choice("CALIDAD", "quality", [["low", "BAJA"], ["medium", "MEDIA"], ["high", "ALTA"]]))
 	vb.add_child(_slider("VOLUMEN", "sfx", 0.0, 1.0, 0.05))

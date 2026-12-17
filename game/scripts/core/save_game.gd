@@ -2,7 +2,7 @@
 ## empieza con valores por defecto. NO es a prueba de manipulación: es un archivo JSON en user://.
 extends Node
 
-const SCHEMA := 4
+const SCHEMA := 5
 const PATH := "user://save.json"
 const TMP := "user://save.tmp"
 
@@ -16,7 +16,8 @@ func defaults() -> Dictionary:
 	return {
 		"schema": SCHEMA,
 		"profile": {"name": "JUGADOR", "xp": 0, "level": 1, "games": 0, "wins": 0,
-			"points": 0, "assists": 0, "rebounds": 0, "steals": 0, "blocks": 0, "fgm": 0, "fga": 0},
+			"points": 0, "assists": 0, "rebounds": 0, "steals": 0, "blocks": 0, "fgm": 0, "fga": 0,
+			"mvp": 0, "turnovers": 0, "tpm": 0, "dunks": 0},     # (v0.14)
 		"selected": "kai",
 		# (v0.13) se empieza solo con KAI; el resto se ficha (FICHAR) con monedas o gemas
 		"unlocked": (Db.economy.get("start", {}).get("unlocked", ["kai"]) as Array).duplicate(),
@@ -32,10 +33,13 @@ func defaults() -> Dictionary:
 		"settings": {
 			"joystick": "floating", "deadzone": 0.15, "ui_scale": 1.0, "opacity": 0.85, "button_size": 1.0,
 			"shake": true, "quality": "medium", "difficulty": "normal", "minutes": 3, "target": 21,
-			"sfx": 0.8, "crowd": true, "meter": false,
+			"sfx": 0.8, "crowd": true, "meter": true,      # (v0.14) medidor visible: soltar a tiempo importa
 			"control": "single", "format": 3,
 			"drib_wheel": "training",    # (v0.5) rueda de regates junto al joystick: always | training | never
-			"guard_arc": true            # (v0.7) arco de defensa delante del rival que marcas
+			"guard_arc": true,           # (v0.7) arco de defensa delante del rival que marcas
+			"lefty": false,              # (v0.14) zurdo: joystick a la derecha y botones a la izquierda
+			"stick_sens": 1.0,           # (v0.14) sensibilidad del joystick (más = menos recorrido para correr)
+			"vibration": true            # (v0.14) vibración en mates, tapones y robos (solo donde el sistema la permite)
 		},
 		"training": {"makes": 0, "attempts": 0, "perfects": 0},
 		# v0.4 (esquema 3)
@@ -78,6 +82,17 @@ func save_game() -> bool:
 func setting(key: String):
 	return data["settings"].get(key, defaults()["settings"].get(key))
 
+## (v0.14) Claves de los controles (las que «RESTAURAR CONTROLES» devuelve a su valor de fábrica).
+const CONTROL_KEYS := ["joystick", "deadzone", "ui_scale", "button_size", "opacity", "meter", "drib_wheel", "guard_arc",
+	"lefty", "stick_sens", "vibration", "control"]
+
+func reset_controls() -> void:
+	var d: Dictionary = defaults()["settings"]
+	for k in CONTROL_KEYS:
+		data["settings"][k] = d[k]
+	data = _sanitize(data)
+	save_game()
+
 func set_setting(key: String, value) -> void:
 	data["settings"][key] = value
 	data = _sanitize(data)
@@ -103,6 +118,12 @@ func _migrate(d: Dictionary) -> Dictionary:
 		if not d.has("unlocked"):
 			d["unlocked"] = ["kai", "nova", "ghost", "brick", "rocco"]
 		d["schema"] = 4
+	# schema 4 -> 5 (v0.14): mantener pulsado ya no da un tiro «bien», así que el medidor se enciende una vez
+	# (se puede volver a apagar en AJUSTES). Las estadísticas nuevas del perfil se rellenan a 0 solas.
+	if int(d.get("schema", 4)) < 5:
+		if d.has("settings") and d["settings"] is Dictionary:
+			d["settings"]["meter"] = true
+		d["schema"] = 5
 	return d
 
 ## Mezcla recursiva: conserva lo guardado y rellena lo que falte con los valores por defecto.
@@ -125,6 +146,9 @@ func _sanitize(d: Dictionary) -> Dictionary:
 	s["deadzone"] = clampf(float(s["deadzone"]), 0.0, 0.5)
 	s["ui_scale"] = clampf(float(s["ui_scale"]), 0.7, 1.4)
 	s["opacity"] = clampf(float(s["opacity"]), 0.2, 1.0)
+	s["stick_sens"] = clampf(float(s.get("stick_sens", 1.0)), 0.6, 1.6)     # (v0.14)
+	s["lefty"] = bool(s.get("lefty", false))
+	s["vibration"] = bool(s.get("vibration", true))
 	s["button_size"] = clampf(float(s["button_size"]), 0.7, 1.5)
 	s["sfx"] = clampf(float(s["sfx"]), 0.0, 1.0)
 	s["minutes"] = clampi(int(s["minutes"]), 1, 10)

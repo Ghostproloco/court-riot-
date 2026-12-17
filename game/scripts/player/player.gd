@@ -52,7 +52,9 @@ var steal_cd := 0.0
 var has_ball := false
 var defending := false
 var mark = null                # jugador al que defiende
-var stats := {"pts": 0, "ast": 0, "reb": 0, "stl": 0, "blk": 0, "fga": 0, "fgm": 0, "tpa": 0, "tpm": 0}
+var stats := {"pts": 0, "ast": 0, "reb": 0, "stl": 0, "blk": 0, "fga": 0, "fgm": 0, "tpa": 0, "tpm": 0,
+	# (v0.14) pases intentados/completados, pérdidas, rebotes de ataque/defensa, pantallas que frenan, mates
+	"pa": 0, "pc": 0, "tov": 0, "oreb": 0, "dreb": 0, "scr": 0, "dnk": 0}
 var position_id := "SF"        # PG, SG, SF, PF, C
 var prof: Dictionary = {}      # perfil de la posición (data/positions.json)
 var skills := {}               # habilidades equipadas: id -> nivel
@@ -537,7 +539,8 @@ func _shoot(dt: float) -> void:
 		var back: Vector3 = st.get("back", Vector3.ZERO)
 		if back.length() > 0.0 and t < ev_to:
 			position += back * (dt * float(st.get("tempo", 1.0)) / ev_to)
-		var max_hold := ev_rel + 0.06   # mantener pulsado suelta solo en el punto alto (tiro «bien»)
+		# (v0.14) mantener pulsado suelta solo, pero TARDE: el buen tiro hay que soltarlo a tiempo
+		var max_hold := ev_rel + float(Db.rules["shot_timing"]["auto_release"])
 		var min_rel := ev_to + 0.05
 		if (st["press_up"] >= 0.0 and t >= min_rel) or t >= max_hold:
 			var timing: float = (st["press_up"] if st["press_up"] >= 0.0 else t) - ev_rel + intent.release_bias

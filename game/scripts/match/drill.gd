@@ -448,6 +448,15 @@ func tick(dt: float) -> void:
 	if not active:
 		return
 	rep_t += dt
+	# (v0.14) balón suelto que nadie recoge (los ejercicios congelan a algunos jugadores): la repetición se reinicia
+	if game.ball.is_free() and game.ball.position.y < 0.4:
+		s["loose_t"] = float(s.get("loose_t", 0.0)) + dt
+		if float(s["loose_t"]) > 5.0:
+			s["loose_t"] = 0.0
+			_fail("El balón se quedó suelto: si se te escapa, ve a por él. Repetimos.")
+			return
+	else:
+		s["loose_t"] = 0.0
 	match id:
 		"finta":
 			if s.has("fake_t"):

@@ -91,6 +91,13 @@ Leyenda: ✅ hecho y probado · 🟡 hecho sin probar del todo · ⬜ pendiente 
 - ✅ ROCCO con pelo propio, GHOST con ojos visibles, ojos con contorno oscuro, piel sin quemar
 - ⬜ Más personajes para fichar · ⬜ ajustar precios jugando · ⬜ probar en un móvil
 
+## v0.14 · Fase 1 del encargo integral (gameplay)
+- ✅ Herramienta de equilibrio IA contra IA · ✅ tapón con una tirada por salto · ✅ soltar a tiempo importa
+- ✅ tiros buenos que entran e interferencia · ✅ bloqueo de rebote · ✅ estadísticas, valoración y MVP
+- ✅ veredicto del tiro y barra de presión · ✅ zurdo, sensibilidad, vibración y restaurar controles
+- ⬜ IA que gestione la energía · ⬜ órdenes a compañeros · ⬜ más regates (7 → 24) · ⬜ partir `match.gd`
+- Fases siguientes (ver `DESARROLLO.md`): v0.15 visual · v0.16 fichajes y progresión · v0.17 modos · v0.18 extras · v0.20 beta móvil
+
 ## Hito 5 · Multijugador
 - ⬜ Servidor autoritativo (la lógica ya está separada del dibujo y es determinista por semilla)
 - ⬜ Antes de usar cualquier servicio externo se explicarán los requisitos de alojamiento y su coste

@@ -1,0 +1,144 @@
+# COURT RIOT · archivo de desarrollo (encargo integral «AAA mobile street basketball»)
+
+Este archivo sigue el encargo largo de 54 puntos. Se actualiza al final de cada bloque de trabajo y distingue
+lo que está hecho de lo que solo está planeado. **Nada de lo marcado aquí se ha probado en un iPhone ni en un
+Android real.**
+
+Estados (los del encargo, punto 52):
+**IMPLEMENTADO** · **VERIFICADO AUTOMÁTICAMENTE** (pruebas o simulaciones) · **VERIFICADO EN NAVEGADOR DE
+ESCRITORIO** · **VERIFICADO CON TOQUES EMULADOS** · **PENDIENTE DE IPHONE REAL** · **PENDIENTE DE ANDROID REAL** ·
+**BLOQUEADO** · **PENDIENTE**.
+
+Versionado: el encargo llama «v0.13» a la fase 1, pero la v0.13 ya existía (economía y caras). **La fase 1 es la
+v0.14.** El resto de fases se desplazan uno: fase 2 → v0.15, fase 3 → v0.16…
+
+---
+
+## 1. Estado inicial (auditoría del 2026-12-17, sobre la v0.13, commit 0cefb3d)
+
+- **Motor:** Godot 4.8, renderizador Compatibility, GDScript. Unas 10 300 líneas de script.
+  - Lo más grande: `menu.gd` (1690), `match.gd` (1650), `player.gd` (1250), `drill.gd` (890), `team_ai.gd` (750),
+    `hud.gd` (670).
+- **Datos en JSON (`game/data/`):** personajes, posiciones, reglas, regates (7), habilidades (33),
+  talentos, vestuario (40 prendas), carrera (10 desafíos), ejercicios (11), misiones (15) y logros (15), economía.
+- **Personajes:**
+  - 5 jugables: KAI, NOVA, GHOST, BRICK y ROCCO. Son modelos de VRoid (CC0) retocados por script en Blender,
+    con 62 huesos y 54 animaciones compartidas.
+  - VEX está en los datos como «próximamente», pero no tiene modelo.
+- **Formatos:** partidos 1v1, 2v2 y 3v3 contra IA, con tres dificultades. Además hay carrera, entrenamiento,
+  laboratorio de pantallas, misiones, logros, tienda, fichajes, grado, premio diario y vestuario.
+- **Herramientas de prueba:**
+  - batería (`tests/`, 561 pruebas);
+  - caza de errores (`tools/soak.tscn`, partidos de IA y «mono» que pulsa al azar);
+  - medida de rendimiento con render por software (`tools/bench.tscn`);
+  - capturas.
+- **Web:** exportación con `tools/export_web.sh`. Probada en Chromium de escritorio con toques emulados.
+
+## 2. Problemas encontrados (con datos)
+
+Se escribió `tools/balance.tscn`, que simula partidos de IA contra IA y da estadísticas. Con 30 partidos sobre
+la v0.13 salió esto:
+
+| # | Problema | Dato | Causa |
+|---|---|---|---|
+| 1 | **El tapón era casi automático** | 5,8 tapones por partido con unos 28 tiros (~20 %). 30 tiros que iban a entrar acabaron taponados | `try_block` tiraba los dados **en cada fotograma** de la ventana, unas 30 veces por salto |
+| 2 | **Soltar a tiempo no importaba** | Perfecto 39 % y bien 38 %. La IA nunca soltaba pronto ni tarde | Mantener pulsado soltaba solo a +0,06 s, que contaba como «bien» |
+| 3 | **Tiros buenos que salían del aro** | De 77 triples que debían entrar, 19 rozaron el aro delantero y salieron | El error aleatorio del tiro bueno podía ir hacia delante y el arco era plano en tiros largos |
+| 4 | **Interferencia tomada como rebote** | 23 de 77 triples buenos los atrapó alguien en el aire antes de llegar al aro (medido antes de arreglar el 3) | `try_grab` dejaba coger un tiro que bajaba aunque aún no hubiera tocado el aro |
+| 5 | **El ataque cogía más rebotes que la defensa** | 6,6 de ataque frente a 7,2 de defensa | El tirador de tres iba a por su propio rebote (35 de 117) y la IA no hacía bloqueo de rebote |
+| 6 | **El gancho era demasiado seguro** | 73 %, y 66 % tras los demás arreglos | Penalización base pequeña |
+| 7 | **Faltaban estadísticas** | No se contaban pases, pérdidas, rebotes de ataque/defensa ni valoración | — |
+| 8 | **La energía casi no se usa** | Energía media 0,98 en partidos de IA | La IA esprinta poco; sin arreglar (ver punto 5) |
+| 9 | **Ejercicio «corte» con el balón suelto** | Con pulsaciones al azar, el balón se quedó 8 s en el suelo | El compañero y el rival del ejercicio no van a por él |
+
+Otros hallazgos, sin cifra:
+
+- `menu.gd` y `match.gd` son muy grandes. Hay que partirlos (pendiente; no se tocó para no romper nada).
+- La lógica de tiro, pase, robo y tapón vive en `match.gd`. Si un día hay multijugador, habrá que separar la
+  simulación de la presentación (ver el punto 43 del encargo).
+- El HUD a veces deja textos de fondo por detrás de la pantalla de resultados, como «RIVAL · MATE POTENTE».
+
+## 3. Prioridades (orden de trabajo)
+
+1. Fase 1 (v0.14), **gameplay**: lo que cambia el resultado de los partidos (tiro, tapón, rebote, IA), medido
+   con datos.
+2. Estadísticas fiables, porque son la base de la valoración, el MVP, las misiones y el equilibrio.
+3. Controles que faltaban (zurdo, sensibilidad, restaurar).
+4. Las fases visuales y de contenido (personajes nuevos, canchas, modos) van después, y solo si el juego base
+   aguanta.
+
+## 4. Tareas pendientes (por fase)
+
+**Fase 1 (resto):**
+- IA que gestione la energía.
+- Órdenes a compañeros.
+- Pick and roll explícito.
+- Más regates (de 7 a 24).
+- Más tiros, mates y bandejas.
+- Animaciones de desequilibrio por grados.
+- Partir `match.gd`.
+- Medir en móvil.
+
+**Fase 2 (v0.15, visual):**
+- Rediseño de caras y pelo de los 5.
+- Canchas nuevas con una arquitectura de canchas reutilizable.
+- Cámaras configurables.
+- Efectos con ajuste de intensidad.
+
+**Fase 3 (v0.16):**
+- STREET RECRUITMENT con modelo 3D y prueba gratis.
+- Estrellas 1–5 hasta nivel 30.
+- Inventario.
+- Probador de ropa.
+- Primeros personajes nuevos.
+
+**Fase 4 (v0.17):** modos Street League, Riot Cup, King of the Court, Triple Contest, Dunk Battle, Last Shot,
+eventos semanales y más misiones y logros.
+
+**Fase 5 (v0.18):**
+- Resto de personajes.
+- Repeticiones.
+- Celebraciones.
+- Música.
+- RIOT PASS.
+- Perfil completo e historial.
+
+**Fase 6 (v0.20):** beta móvil.
+
+## 5. En progreso
+
+Nada a medias. La v0.14 está cerrada; lo siguiente está en `NEXT_SESSION.md`.
+
+## 6. Terminado y verificado (v0.14)
+
+| Qué | Estado |
+|---|---|
+| `tools/balance.tscn`: estadísticas de IA contra IA, con informe de texto y JSON | VERIFICADO AUTOMÁTICAMENTE (60 partidos, `docs/balance/`) |
+| Tapón con una sola tirada por salto, en el punto más cercano | VERIFICADO AUTOMÁTICAMENTE: prueba con 40 saltos y equilibrio de 5,8 → 1,1 tapones por partido |
+| Mantener TIRAR sale TARDE; ventanas en `rules.json → shot_timing`; la IA también falla el momento | VERIFICADO AUTOMÁTICAMENTE. En IA: perfecto 39 %, bien 30 %, tarde 30 %, pronto 24 %. PENDIENTE DE IPHONE REAL (cómo se siente) |
+| Veredicto tras soltar: PERFECTO/BUEN TIRO/TEMPRANO/TARDE/MUY… + FUERA DE RANGO/TIRO FORZADO/BIEN DEFENDIDO/DESEQUILIBRADO + probabilidad | VERIFICADO AUTOMÁTICAMENTE y en capturas (`docs/media/v0.14/`) |
+| Medidor con franja buena, franja perfecta y barra de PRESIÓN. Se enciende una vez al migrar | VERIFICADO en captura. PENDIENTE DE IPHONE REAL |
+| Tiros buenos que entran: error hacia el fondo y arco mínimo de 50° | VERIFICADO AUTOMÁTICAMENTE: triples buenos que cuentan, 52/77 → 74/77; en la prueba, 35/35 |
+| Interferencia: no se coge un tiro que va al aro | VERIFICADO AUTOMÁTICAMENTE |
+| Rebote: bloqueo por IA y regla de alcance; el tirador exterior vuelve | VERIFICADO AUTOMÁTICAMENTE: rebote de ataque 48 % → 26 % del total |
+| Gancho menos seguro | VERIFICADO AUTOMÁTICAMENTE: 73 % → 60 % |
+| Estadísticas: pases, pérdidas, rebotes de ataque/defensa, pantallas y mates | VERIFICADO AUTOMÁTICAMENTE (cuadres: ataque + defensa = rebotes, robos ≤ pérdidas) |
+| Valoración por posición, MVP (+40 monedas, +30 XP, +1 gema) y premios | VERIFICADO AUTOMÁTICAMENTE y en captura. Reparto de MVP en 60 partidos: C 17, SG 15, PG 14, SF 8, PF 6 |
+| Controles: zurdo, sensibilidad del joystick, vibración y RESTAURAR CONTROLES | VERIFICADO AUTOMÁTICAMENTE (posiciones en espejo, límites, restaurar). PENDIENTE DE IPHONE REAL. La vibración no existe en Safari de iPhone |
+| Ejercicios: un balón suelto más de 5 s reinicia la repetición | VERIFICADO AUTOMÁTICAMENTE (mono: 3 tandas, 0 problemas) |
+| Peticiones de pase: los compañeros pasan el 46 % de las veces y, si no, dicen por qué | VERIFICADO AUTOMÁTICAMENTE (medido; no se cambió) |
+| Guardado esquema 5 (medidor encendido una vez, perfil con MVP y pérdidas) | VERIFICADO AUTOMÁTICAMENTE |
+
+Ya estaba antes y se comprobó en la auditoría: **la pulsación queda ligada a lo que el botón significaba al
+tocarlo** (`HumanInput.semantic` y `valid_now`). Pedir el balón nunca se convierte en un tiro. VERIFICADO
+AUTOMÁTICAMENTE desde la v0.4.
+
+## 7. Problemas pendientes
+
+- La IA casi no gestiona la energía (media 0,98).
+- 3 de cada ~80 triples buenos aún los coge alguien por debajo del aro sin que hayan tocado el hierro. Es raro,
+  pero falta entender por qué.
+- MVP: el PF sale poco (6 de 60). Hay que revisar sus pesos cuando haya más datos.
+- El tiro de dos entra un 65 %, por los mates (278 en 60 partidos) y los ganchos.
+- `match.gd`, `menu.gd` y `player.gd` son demasiado grandes.
+- Nada probado en un móvil real: controles, rendimiento, vibración, zonas seguras.

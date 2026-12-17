@@ -26,6 +26,7 @@ var results_panel: Control
 var fb_text := ""
 var fb_col := WHITE
 var fb_t := 0.0
+var fb_why := ""      # (v0.14) segunda línea: por qué era difícil y la probabilidad
 var toast_tw: Tween
 var skill_l: Label
 var lab_l: Label
@@ -286,12 +287,15 @@ func banner(text: String, dur := 1.0) -> void:
 	banner_tw.tween_interval(dur)
 	banner_tw.tween_property(banner_l, "modulate:a", 0.0, 0.3)
 
-func shot_feedback(timing: String, make: bool) -> void:
-	var m := {"perfect": ["¡PERFECTO!", Color("#4be37a")], "good": ["BIEN", WHITE], "early": ["PRONTO", ORANGE], "late": ["TARDE", ORANGE]}
-	var e: Array = m.get(timing, ["", WHITE])
-	fb_text = e[0]
-	fb_col = e[1]
-	fb_t = 0.9
+## (v0.14) Tras soltar: el momento (PERFECTO, BUEN TIRO, TEMPRANO, TARDE, MUY...) y debajo por qué era difícil
+## (FUERA DE RANGO, TIRO FORZADO, BIEN DEFENDIDO, DESEQUILIBRADO) con la probabilidad que tenía.
+func shot_feedback(info: Dictionary, make: bool) -> void:
+	var v: Dictionary = Match.shot_verdict(info)
+	var timing := str(info.get("timing", ""))
+	fb_text = v["label"]
+	fb_col = v["color"]
+	fb_why = ("%s · %d %%" % [v["why"], int(round(100.0 * float(v["p"])))]) if v["why"] != "" else "%d %%" % int(round(100.0 * float(v["p"])))
+	fb_t = 1.3
 	if game.training and timing == "perfect":
 		Save.data["training"]["perfects"] += 1
 
@@ -310,13 +314,18 @@ func _draw_overlay() -> void:
 		# barra vertical: abajo = inicio del tiro, arriba = último momento posible; franja verde = perfecto
 		var rel := Db.ev("shoot", "release")
 		var t0 := 0.1
-		var t1 := rel + 0.06
+		var t1 := rel + float(Db.rules["shot_timing"]["auto_release"])
 		var hgt := 110.0
-		var pw := 0.035 + (0.015 if p.cid == "nova" else 0.0)
+		var pw := Match.perfect_window(p)
 		var fy := func(tt: float) -> float: return y + hgt * (1.0 - clampf((tt - t0) / (t1 - t0), 0.0, 1.0))
 		draw_layer.draw_rect(Rect2(x - 3, y - 3, 20, hgt + 6), Color(ASPHALT, 0.85))
 		var gy0: float = fy.call(rel + pw)
 		var gy1: float = fy.call(rel - pw)
+		# (v0.14) franja blanca = buen tiro; verde = perfecto; por encima, tarde (y si no sueltas, sale solo TARDE)
+		var gd := float(Db.rules["shot_timing"]["good"])
+		var by0: float = fy.call(rel + gd)
+		var by1: float = fy.call(rel - gd)
+		draw_layer.draw_rect(Rect2(x, by0, 14, by1 - by0), Color(WHITE, 0.18))
 		draw_layer.draw_rect(Rect2(x, gy0, 14, gy1 - gy0), Color("#4be37a", 0.45))
 		var cy: float = fy.call(p.t)
 		var col := ORANGE
@@ -326,9 +335,16 @@ func _draw_overlay() -> void:
 			col = Color("#ff3b3b")
 		draw_layer.draw_rect(Rect2(x, cy, 14, y + hgt - cy), Color(col, 0.95))
 		draw_layer.draw_rect(Rect2(x - 5, cy - 2, 24, 4), WHITE)
+		# (v0.14) presión del defensor junto al medidor: barra roja = cuánto te tapa ahora mismo
+		var pr: float = game.contest(p)
+		draw_layer.draw_rect(Rect2(x + 20, y - 3, 8, hgt + 6), Color(ASPHALT, 0.85))
+		draw_layer.draw_rect(Rect2(x + 21, y + hgt * (1.0 - pr), 6, hgt * pr), Color("#ff3b3b", 0.9))
+		draw_layer.draw_string(f_txt, Vector2(x + 32, y + 12), "PRESIÓN", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(WHITE, 0.7))
 	if fb_t > 0.0:
 		var fs := 30
 		draw_layer.draw_string(f_big, Vector2(x - 40, y - 12), fb_text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(fb_col, minf(1.0, fb_t * 2.5)))
+		if fb_why != "":
+			draw_layer.draw_string(f_txt, Vector2(x - 40, y + 12), fb_why, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(WHITE, minf(0.9, fb_t * 2.5)))
 	# energía
 	var vs := draw_layer.get_viewport_rect().size
 	var ex := 40.0
@@ -419,23 +435,53 @@ static func xp_for(result: Dictionary) -> int:
 				xp += 150
 	return xp
 
+## (v0.14) Línea de premios: MVP, mejor anotador, asistente, reboteador y defensor (solo con lo registrado).
+static func awards_text(result: Dictionary) -> String:
+	var aw: Dictionary = result.get("awards", {})
+	var ps: Array = result.get("players", [])
+	var parts := []
+	for e in [["mvp", "MVP", ""], ["scorer", "ANOTADOR", "pts"], ["assister", "ASISTENTE", "ast"], ["rebounder", "REBOTES", "reb"], ["defender", "DEFENSOR", ""]]:
+		var i := int(aw.get(e[0], -1))
+		if i < 0 or i >= ps.size():
+			continue
+		var nm: String = Db.chars[ps[i]["cid"]]["name"]
+		var extra := ""
+		if e[2] != "":
+			extra = " (%d)" % int(ps[i]["stats"].get(e[2], 0))
+		elif e[0] == "mvp":
+			extra = " (%.1f)" % float(ps[i].get("rating", 0.0))
+		elif e[0] == "defender":
+			extra = " (%d rob · %d tap)" % [int(ps[i]["stats"].get("stl", 0)), int(ps[i]["stats"].get("blk", 0))]
+		parts.append("%s: %s%s" % [e[1], nm, extra])
+	return "   ·   ".join(parts)
+
 func show_results(result: Dictionary) -> void:
 	VInput.clear()
 	var won: bool = result["winner"] == 0
 	var xp := xp_for(result)
 	var coins := int(round(coins_for(result) * (1.0 + Save.coin_bonus())))
 	var my_cid: String = game.controlled.cid if game.controlled != null else Save.data["selected"]
+	# (v0.14) MVP: si el MVP es tu jugador, un pequeño extra (data/economy.json → mvp_bonus)
+	var aw: Dictionary = result.get("awards", {})
+	var mvp_i := int(aw.get("mvp", -1))
+	var my_mvp: bool = mvp_i >= 0 and result["players"][mvp_i]["human"]
+	var mb: Dictionary = Db.economy.get("mvp_bonus", {}) if my_mvp else {}
+	coins += int(mb.get("coins", 0))
+	xp += int(mb.get("xp", 0))
 	# una sola entrega por partido (clave única del partido): volver a mostrar esta pantalla no paga dos veces
-	var g := Save.grant(game.match_id, {"coins": coins, "xp": xp, "char": my_cid, "char_xp": xp / 2})
+	var g := Save.grant(game.match_id, {"coins": coins, "xp": xp, "char": my_cid, "char_xp": xp / 2, "gems": int(mb.get("gems", 0))})
 	if g["granted"]:
 		var prof: Dictionary = Save.data["profile"]
 		prof["games"] += 1
 		if won:
 			prof["wins"] += 1
+		if my_mvp:
+			prof["mvp"] += 1
 		for p in result["players"]:
 			if p["human"]:
-				for k in ["pts", "ast", "reb", "stl", "blk", "fgm", "fga"]:
-					var key: String = {"pts": "points", "ast": "assists", "reb": "rebounds", "stl": "steals", "blk": "blocks", "fgm": "fgm", "fga": "fga"}[k]
+				for k in ["pts", "ast", "reb", "stl", "blk", "fgm", "fga", "tov", "tpm", "dnk"]:
+					var key: String = {"pts": "points", "ast": "assists", "reb": "rebounds", "stl": "steals", "blk": "blocks", "fgm": "fgm", "fga": "fga",
+						"tov": "turnovers", "tpm": "tpm", "dnk": "dunks"}[k]
 					prof[key] += p["stats"][k]
 		Save.save_game()
 	var lv: Dictionary = g.get("account", {"level_before": Save.data["profile"]["level"], "level": Save.data["profile"]["level"], "xp": Save.data["profile"]["xp"], "next": Save.xp_for_next(Save.data["profile"]["level"])})
@@ -461,21 +507,34 @@ func show_results(result: Dictionary) -> void:
 	sc.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vb.add_child(sc)
 	var grid := GridContainer.new()
-	grid.columns = 8
-	grid.add_theme_constant_override("h_separation", 26)
+	grid.columns = 10
+	grid.add_theme_constant_override("h_separation", 20)
 	vb.add_child(grid)
-	for h in ["JUGADOR", "PTS", "AST", "REB", "ROB", "TAP", "TC", "%"]:
+	for h in ["JUGADOR", "PTS", "AST", "REB", "ROB", "TAP", "PÉR", "TC", "%", "VAL"]:
 		grid.add_child(_label(h, 20, Color(WHITE, 0.6), f_txt))
+	var pi := -1
 	for p in result["players"]:
+		pi += 1
 		var s: Dictionary = p["stats"]
 		var nm: String = ("» " if p["human"] else "") + Db.chars[p["cid"]]["name"] + (" (R)" if p["team"] == 0 else " (B7)")
+		if pi == mvp_i:
+			nm += " MVP"
 		var col := ORANGE if p["team"] == 0 else CYAN
 		var pct := "—" if s["fga"] == 0 else "%d%%" % int(round(100.0 * s["fgm"] / s["fga"]))
-		var cells := [nm, s["pts"], s["ast"], s["reb"], s["stl"], s["blk"], "%d/%d" % [s["fgm"], s["fga"]], pct]
+		var cells := [nm, s["pts"], s["ast"], s["reb"], s["stl"], s["blk"], s.get("tov", 0), "%d/%d" % [s["fgm"], s["fga"]], pct,
+			"%.1f" % float(p.get("rating", 0.0))]
 		for ci in cells.size():
 			# (v0.12) antes comparaba cada valor (números) con el nombre (texto): error de script que cortaba
 			# la pantalla de resultados a medias
 			grid.add_child(_label(str(cells[ci]), 22, col if ci == 0 else WHITE, f_txt))
+	var al := _label(awards_text(result), 20, Color(WHITE, 0.8), f_txt)
+	al.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	al.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	vb.add_child(al)
+	if my_mvp and g["granted"]:
+		var ml := _label("¡ERES EL MVP!  +%d monedas · +%d XP · +%d gema" % [int(mb.get("coins", 0)), int(mb.get("xp", 0)), int(mb.get("gems", 0))], 22, Color("#ffd23a"), f_txt)
+		ml.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		vb.add_child(ml)
 	var xl := _label("+%d XP   ·   NIVEL %d   (%d / %d)" % [xp, lv["level"], lv["xp"], lv["next"]], 28, WHITE, f_big)
 	if lv["level"] > lv["level_before"]:
 		xl.text += "   ¡SUBES DE NIVEL!"

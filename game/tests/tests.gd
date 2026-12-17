@@ -21,6 +21,11 @@ func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--sims="):
 			sims = int(a.split("=")[1])
+	if "--solo-v14" in OS.get_cmdline_user_args():
+		await _v14()
+		print("RESULTADO: %d bien, %d fallos" % [passes, fails])
+		get_tree().quit(1 if fails > 0 else 0)
+		return
 	if "--solo-v13" in OS.get_cmdline_user_args():
 		await _v13()
 		print("RESULTADO: %d bien, %d fallos" % [passes, fails])
@@ -101,8 +106,15 @@ func _ready() -> void:
 	await _v11()
 	await _v12()
 	await _v13()
+	await _v14()
 	print("RESULTADO: %d bien, %d fallos" % [passes, fails])
 	get_tree().quit(1 if fails > 0 else 0)
+
+func _v14() -> void:
+	var t14 = load("res://tests/tests_v14.gd").new()
+	add_child(t14)
+	await t14.run(self)
+	t14.queue_free()
 
 func _v13() -> void:
 	var t13 = load("res://tests/tests_v13.gd").new()
@@ -557,7 +569,8 @@ func test_fake() -> void:
 			break
 	ok(released, "mantener TIRAR lanza el tiro en el punto alto")
 	print("  tiro mantenido: calidad %s, prob %.2f" % [m.last_shot.get("info", {}).get("timing", "?"), float(m.last_shot.get("info", {}).get("p", 0.0))])
-	ok(released and m.last_shot.get("info", {}).get("timing", "") in ["good", "perfect"], "mantener cuenta como tiro «bien» (%s)" % m.last_shot.get("info", {}).get("timing", "?"))
+	# (v0.14) antes mantener contaba como «bien»: el momento de soltar no importaba. Ahora sale solo pero TARDE.
+	ok(released and m.last_shot.get("info", {}).get("timing", "") == "late", "mantener sin soltar sale solo, pero TARDE (%s)" % m.last_shot.get("info", {}).get("timing", "?"))
 	m.queue_free()
 
 func test_positions() -> void:

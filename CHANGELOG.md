@@ -1,5 +1,36 @@
 # Cambios
 
+## v0.14 · 2026-12-17 · Fase 1 del encargo integral: el partido, medido y arreglado
+Se midió el juego con una herramienta nueva que simula partidos de IA contra IA (`tools/balance.tscn`) y se
+arreglaron los fallos que salieron. Las cifras de antes y después están en `DESARROLLO.md` y
+`docs/balance/v0.14_60partidos.json`.
+- **Soltar a tiempo importa:** mantener TIRAR ya no da un buen tiro. Sale solo, pero TARDE (×0,85). La IA también
+  suelta pronto o tarde según la dificultad.
+- **Veredicto tras soltar:**
+  - el momento: PERFECTO, BUEN TIRO, TEMPRANO, TARDE, MUY TEMPRANO o MUY TARDE;
+  - debajo, por qué era difícil: FUERA DE RANGO, TIRO FORZADO, BIEN DEFENDIDO o DESEQUILIBRADO, con la
+    probabilidad que tenía;
+  - el medidor tiene franja buena, franja perfecta y una barra roja de PRESIÓN.
+- **El tapón ya no es casi automático:** antes se sorteaba en cada fotograma; ahora hay una tirada por salto.
+  Bajan de 5,8 a 1,1 por partido.
+- **Los tiros buenos entran:** ya no rozan el aro delantero (antes 1 de cada 4 triples buenos salía). Además,
+  nadie puede atrapar un tiro que aún va al aro (interferencia).
+- **Rebote:** los defensores se ponen entre su rival y el aro, y el tirador de tres vuelve a defender. El rebote
+  de ataque baja del 48 % al 26 % del total.
+- **Gancho:** entra un 60 % (antes 73 %).
+- **Fin de partido:**
+  - columnas de pérdidas (PÉR) y valoración (VAL);
+  - MVP del equipo ganador, con valoración por posición (un pívot puede ser MVP sin ser el máximo anotador);
+  - mejor anotador, asistente, reboteador y defensor;
+  - si el MVP eres tú: +40 monedas, +30 XP y +1 gema.
+- **Estadísticas nuevas:** pases intentados y completados, pérdidas, rebotes de ataque y de defensa, pantallas
+  que frenan y mates. El perfil suma MVP, pérdidas, triples y mates.
+- **Controles (AJUSTES):** modo ZURDO (espejo), sensibilidad del joystick, vibración (solo donde el sistema la
+  permite; Safari de iPhone no) y RESTAURAR CONTROLES.
+- **Ejercicios:** si el balón se queda suelto más de 5 s, la repetición se reinicia.
+- **Guardado esquema 5:** el medidor de tiro se enciende una vez, porque ahora importa.
+- Pruebas: 595 bien (34 nuevas en `tests_v14.gd`).
+
 ## v0.13 · 2026-12-17 · Fichajes, gemas, grado, tienda y personajes más anime
 - **FICHAR** (botón azul nuevo abajo): una partida nueva empieza solo con KAI. El resto se ficha con monedas o
   gemas: NOVA 2.000 monedas u 80 gemas; GHOST, BRICK y ROCCO 3.500 monedas o 120 gemas. Al fichar regalan 1 bebida

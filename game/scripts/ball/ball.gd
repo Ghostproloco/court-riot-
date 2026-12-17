@@ -24,6 +24,7 @@ var state: int = S.DEAD
 var holder = null                 # Player o null
 var vel := Vector3.ZERO
 var last_touch_team := -1
+var last_toucher = null       # (v0.14) último jugador que tocó el balón (para apuntar pérdidas)
 var shot: Dictionary = {}         # datos del tiro en curso (live mientras puede entrar)
 var pass_info: Dictionary = {}
 var air_time := 0.0
@@ -104,6 +105,7 @@ func give(p) -> void:
 	state = S.HELD
 	vel = Vector3.ZERO
 	last_touch_team = p.team
+	last_toucher = p
 	shot = {}
 	pass_info = {}
 	p.on_got_ball()
@@ -126,6 +128,7 @@ func launch_shot(from: Vector3, target: Vector3, peak_extra: float, info: Dictio
 	shot["scored"] = false
 	shot["touched_rim"] = false
 	last_touch_team = int(info.get("team", -1))
+	last_toucher = null          # un tiro fallado que sale fuera no es pérdida de nadie
 	air_time = 0.0
 
 func launch_pass(from: Vector3, to_point: Vector3, target, duration: float, arc: float, passer) -> void:
@@ -135,6 +138,7 @@ func launch_pass(from: Vector3, to_point: Vector3, target, duration: float, arc:
 	state = S.PASS
 	pass_info = {"from": from, "to": to_point, "target": target, "T": maxf(duration, 0.12), "t": 0.0, "arc": arc, "passer": passer}
 	last_touch_team = passer.team
+	last_toucher = passer
 	shot = {}
 
 func make_loose(at: Vector3, velocity: Vector3, team_touch: int) -> void:

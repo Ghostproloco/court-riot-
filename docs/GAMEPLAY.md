@@ -212,23 +212,32 @@ Al pulsar TIRAR empieza el salto. El momento ideal de soltar es el evento `relea
 
 `timing = momento de soltar − release` (negativo = pronto, positivo = tarde).
 
-El acierto depende **sobre todo** de atributos, distancia y defensa; el momento de soltar suma o resta poco:
+El acierto depende **sobre todo** de atributos, distancia y defensa; el momento de soltar lo ajusta
+(v0.14, valores en `data/rules.json` → `shot_timing`):
 
 | Timing | Calificación | Multiplicador |
 |---|---|---|
-| \|t\| ≤ 0,035 s (NOVA: 0,050 s) | **PERFECTO** | × 1,12 |
-| \|t\| ≤ 0,09 s | BIEN | × 1,0 |
-| \|t\| ≤ 0,18 s | PRONTO / TARDE | × 0,85 |
-| \|t\| > 0,18 s | PRONTO / TARDE | × 0,6 |
+| \|t\| ≤ 0,035 s (NOVA: 0,050 s) | **PERFECTO** | × 1,15 |
+| \|t\| ≤ 0,08 s | BUEN TIRO | × 1,0 |
+| \|t\| ≤ 0,16 s | TEMPRANO / TARDE | × 0,85 |
+| \|t\| > 0,16 s | MUY TEMPRANO / MUY TARDE | × 0,6 |
 
-Si mantienes el botón, el tiro sale solo 0,06 s después de `release` (cuenta como BIEN). Soltar antes de
-0,17 s (duración real del toque) es una finta. Una pulsación hecha como PEDIR nunca se convierte en tiro.
+**v0.14:** si mantienes el botón, el tiro sale solo 0,14 s después de `release` y cuenta como **TARDE** (antes
+salía a 0,06 s y contaba como BIEN, así que soltar a tiempo no importaba). Soltar antes de 0,17 s (duración
+real del toque) es una finta. Una pulsación hecha como PEDIR nunca se convierte en tiro.
+
+Tras soltar se ve el **veredicto** (`Match.shot_verdict`): el momento y, si lo hay, por qué era difícil, con la
+probabilidad que tenía: FUERA DE RANGO (triple a más de 8,6 m), TIRO FORZADO (presión ≥ 0,85), BIEN DEFENDIDO
+(presión ≥ 0,5) o DESEQUILIBRADO (tiro en carrera). Junto al medidor, una barra roja de PRESIÓN.
+
+La IA también suelta pronto o tarde: su error es `±timing_sd × 1,6` (fácil 0,1 · normal 0,07 · difícil 0,045 s).
 
 **Probabilidad base** según la distancia `d` al aro y los atributos (0..1):
 
 - Cerca (d < 2,2 m): `0,52 + 0,36·bandeja`
 - Media distancia: `0,27 + 0,43·media − 0,018·(d − 2,2)`
-- Triple: `0,16 + 0,42·triple − 0,06·max(0, d − 7,4)`
+- Triple: `0,16 + 0,42·triple − 0,06·max(0, d − 7,4) − 0,08·max(0, d − 8,6)` (fuera de rango, v0.14)
+- Gancho (v0.14): `0,58 + 0,34·bandeja − 0,1 − 0,07·max(0, d − 1,6)` (antes −0,05 − 0,06; entraba el 66 %)
 - Bandeja y mate no tienen timing: `0,58 + 0,34·bandeja`.
 
 **Probabilidad final** = base × timing × (1 − 0,55·presión) × cansancio × equilibrio × especialidad.
@@ -258,7 +267,8 @@ de 2,6 m). El mate se cuelga del aro y puede taponarse si un defensor ya está e
   −0,05 si no; +0,1 si el rival está tirando o pasando; −0,1 durante un cambio de mano), entre 3 % y 60 %.
   Si fallas, te quedas un momento sin poder hacer nada.
 - **Tapón** (TIRAR en defensa): saltas; la ventana va de los fotogramas 8 a 16. Solo tapona si tu mano llega
-  a menos de 0,6 m del balón en los 0,35 s después de soltar. Probabilidad
+  a menos de 0,6 m del balón en los 0,35 s después de soltar. **Una sola tirada por salto** (v0.14), en el punto
+  en que la mano pasa más cerca del balón (antes se tiraba en cada fotograma y el tapón era casi seguro). Probabilidad
   `(0,12 + 0,38·tapón + 0,4·(tu altura − la suya)) × (0,4 + 0,6·cercanía)`, entre 3 % y 65 %.
   A una bandeja o un mate se le puede taponar antes de que suelte el balón (entre 3 % y 60 %).
 - **Intercepción de pase:** se decide al lanzar el pase según la línea del pase y la posición de los
@@ -474,3 +484,17 @@ ejercicios la IA no roba.
 | 2-3 LADRONES DEL PUENTE | 2c2, normal, 120 s, empieza el rival | aguantar con 2 robos/tapones tuyos | rival a 9 | — |
 | 2-4 MODO BESTIA | 2c2, normal, 150 s | activar EN RACHA y 4 canastas | 4 pérdidas | prestadas: EN RACHA, europeo, fade |
 | 2-5 LA FINAL DEL PUENTE | 3c3, difícil, 240 s | ganar (a 15) | perder | — |
+
+
+## v0.14 · Arreglos de juego medidos con `tools/balance.tscn`
+
+- **Interferencia:** un tiro que aún no ha tocado el aro y sigue por encima de él no se puede coger como rebote.
+- **Tiros buenos que entran:** si el tiro va a entrar, el error va hacia el fondo o a los lados (nunca hacia el
+  aro delantero) y el arco garantiza una caída de ≥ 50° (`Match._min_arc`). Antes 1 de cada 4 triples «buenos»
+  rozaba el aro delantero y salía.
+- **Rebote:** los defensores se colocan entre su par y el aro tras un tiro (`box_rate`: fácil 0,45, normal 0,8,
+  difícil 0,95); un rival pegado y más cerca del aro te quita 0,18 de alcance de rebote (`rules.json → rebound`);
+  quien tira de media o larga distancia vuelve a defender salvo que el balón le caiga cerca; en ataque solo
+  pelea el rebote el más cercano o el grande.
+- **Estadísticas nuevas** (`Player.stats`): pases intentados/completados, pérdidas, rebotes de ataque/defensa,
+  pantallas que frenan, mates. **Valoración** por posición y **MVP** (`scripts/match/rating.gd`, `data/rating.json`).

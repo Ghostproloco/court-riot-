@@ -14,6 +14,7 @@ var talents_doc: Dictionary = {}
 var missions_doc: Dictionary = {}     # (v0.11) misiones diarias y logros
 var career_doc: Dictionary = {}
 var drills_doc: Dictionary = {}
+var rating: Dictionary = {}          # (v0.14) valoración y MVP
 var economy: Dictionary = {}         # (v0.13) gemas, fichajes, grados, objetos, premio diario
 
 func _ready() -> void:
@@ -22,6 +23,7 @@ func _ready() -> void:
 	chars.erase("_nota")
 	court = _json("res://data/court.json")
 	rules = _json("res://data/rules.json")
+	rating = _json("res://data/rating.json")
 	anims = _json("res://assets/characters/anim_events.json")
 	positions = _json("res://data/positions.json")
 	positions.erase("_nota")

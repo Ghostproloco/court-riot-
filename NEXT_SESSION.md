@@ -1,7 +1,18 @@
 # Para la próxima sesión (continuar exactamente desde aquí)
 
 ## Estado
-- Rama `claude/court-riot-v0-1` del repositorio `Ghostproloco/court-riot-`. Última versión: **v0.13**:
+- Rama `claude/court-riot-v0-1` del repositorio `Ghostproloco/court-riot-`. Última versión: **v0.14**, la fase 1 del
+  encargo integral de 54 puntos. **Lee primero `DESARROLLO.md`**: tiene la auditoría, los estados y las fases
+  pendientes.
+  - Herramienta de equilibrio: `godot --headless --path game res://tools/balance.tscn -- --n=30 [--json=…]`.
+  - Lo hecho: tapón con una tirada por salto, soltar a tiempo importa, tiros buenos que entran, interferencia,
+    bloqueo de rebote, gancho, estadísticas, valoración y MVP, veredicto y presión, zurdo, sensibilidad,
+    vibración y restaurar controles. Guardado de esquema 5.
+  - Pruebas: `-- --solo-v14` (34). Capturas: `tools/shots_v14.tscn -- --out=DIR` a 1280x592.
+  - **Siguiente (fase 1, resto):** IA que gestione la energía, órdenes a compañeros, más regates, partir
+    `match.gd`. Después, la fase 2 visual (v0.15).
+
+  Antes, **v0.13**:
   - **economía al estilo de la referencia, con números propios** (`data/economy.json`, `docs/ECONOMY.md`):
     FICHAR (se empieza con KAI), gemas solo jugando, TIENDA, premio diario, grado C→B→A→S con balones, bebidas de
     XP y el nivel de personaje limitado por el de cuenta. Guardado de esquema 4;

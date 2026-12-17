@@ -548,6 +548,8 @@ func _screen_contact(s, d) -> void:
 	var k: float = s.pv("screen_power") * (0.6 + 0.4 * s.a("strength")) / (0.6 + 0.4 * d.a("strength"))
 	var dur := 0.0 if moving else clampf(0.06 + 0.04 * closing * k, 0.06, 0.35)
 	d.screened_t = maxf(d.screened_t, dur)
+	if dur > 0.0:
+		s.stats["scr"] += 1
 	_log("screen", {"s": s.name, "d": d.name, "dur": snappedf(dur, 0.01), "closing": snappedf(closing, 0.01), "moving": moving})
 	if s.team == 0 or d.team == 0:
 		_toast("¡PANTALLA!" if not moving else "PANTALLA EN MOVIMIENTO", Color("#f2ede4"), 0.6)
@@ -668,21 +670,24 @@ func shot_chance(p, timing: float, speed0: float, kind := "jump") -> Dictionary:
 		base = 0.52 + 0.36 * p.a("finish")
 	elif three:
 		base = 0.16 + 0.42 * p.a("three") - 0.06 * maxf(0.0, d - 7.4)
+		# (v0.14) fuera de rango: lejos de la línea cae mucho más rápido
+		base -= float(Db.rules["shot_timing"]["range_penalty"]) * maxf(0.0, d - float(Db.rules["shot_timing"]["range_three"]))
 	else:
 		base = 0.27 + 0.43 * p.a("mid") - 0.018 * (d - 2.2)
 	var c := contest(p)
 	# El acierto depende sobre todo de atributos, distancia y defensa. El momento de soltar
 	# suma o resta un poco (perfecto x1,12; bien x1; fallo leve x0,85; fallo grande x0,6).
-	var perfect_w := 0.035 + (0.015 if p.cid == "nova" else 0.0)
+	var stt: Dictionary = Db.rules["shot_timing"]
+	var perfect_w := perfect_window(p)
 	var tq := "late" if timing > 0 else "early"
-	var tm := 0.85
+	var tm := float(stt["mult"]["off"])
 	var at := absf(timing)
 	var mods: Dictionary = p.st.get("mods", {}) if p.state == Player.SHOOT else {}
 	if kind != "jump":
 		tq = "auto"
 		tm = 1.0
 		if kind == "hook":
-			base -= 0.05 + 0.06 * maxf(0.0, d - 1.6)
+			base -= 0.1 + 0.07 * maxf(0.0, d - 1.6)     # (v0.14) antes 0,05 + 0,06: el gancho entraba el 66 %
 			if p.st.get("run_hook", false):
 				base += p.skv("lay_gancho", "bonus")
 		elif kind == "floater":
@@ -690,12 +695,13 @@ func shot_chance(p, timing: float, speed0: float, kind := "jump") -> Dictionary:
 			base = 0.42 + 0.3 * p.a("finish") - 0.05 * maxf(0.0, d - 2.4) + p.skv("lay_bombita", "bonus")
 	elif at <= perfect_w:
 		tq = "perfect"
-		tm = 1.12
-	elif at <= 0.09:
+		tm = float(stt["mult"]["perfect"])
+	elif at <= float(stt["good"]):
 		tq = "good"
-		tm = 1.0
-	elif at > 0.18:
-		tm = 0.6
+		tm = float(stt["mult"]["good"])
+	elif at > float(stt["off"]):
+		tq = "very_" + tq
+		tm = float(stt["mult"]["very"])
 	var fatigue : float = 0.85 + 0.15 * p.energy
 	var balance := 0.85 if speed0 > 3.0 and kind == "jump" and not mods.get("no_balance", false) else 1.0
 	if balance < 1.0 and mods.get("half_balance", false):
@@ -718,7 +724,34 @@ func shot_chance(p, timing: float, speed0: float, kind := "jump") -> Dictionary:
 	if c >= 0.85:
 		prob = minf(prob, 0.35)
 	prob = clampf(prob, 0.02, 0.95)
-	return {"p": prob, "base": base, "timing": tq, "contest": c, "fatigue": fatigue, "balance": balance, "three": three, "dist": d}
+	return {"p": prob, "base": base, "timing": tq, "contest": c, "fatigue": fatigue, "balance": balance, "three": three, "dist": d,
+		"kind": kind}
+
+## (v0.14) Ventana de tiro perfecto de un jugador (NOVA la tiene más ancha). La usan el tiro y el medidor.
+static func perfect_window(p) -> float:
+	var stt: Dictionary = Db.rules["shot_timing"]
+	return float(stt["perfect"]) + (float(stt["nova_bonus"]) if p.cid == "nova" else 0.0)
+
+## (v0.14) Qué decirle al jugador tras soltar: el momento (PERFECTO, BUEN TIRO, TEMPRANO...) y, si lo hay, por qué
+## era difícil (FUERA DE RANGO, TIRO FORZADO, BIEN DEFENDIDO, DESEQUILIBRADO). Así se entiende por qué entra o no.
+static func shot_verdict(info: Dictionary) -> Dictionary:
+	var names := {"perfect": "PERFECTO", "good": "BUEN TIRO", "early": "TEMPRANO", "late": "TARDE",
+		"very_early": "MUY TEMPRANO", "very_late": "MUY TARDE", "auto": "", "tip": "PALMEO"}
+	var cols := {"perfect": Color("#4be37a"), "good": Color("#f2ede4"), "early": Color("#ffb21a"), "late": Color("#ffb21a"),
+		"very_early": Color("#ff3b3b"), "very_late": Color("#ff3b3b")}
+	var tq := str(info.get("timing", ""))
+	var stt: Dictionary = Db.rules["shot_timing"]
+	var c := float(info.get("contest", 0.0))
+	var why := ""
+	if bool(info.get("three", false)) and float(info.get("dist", 0.0)) > float(stt["range_three"]):
+		why = "FUERA DE RANGO"
+	elif c >= float(stt["verdict"]["forced"]):
+		why = "TIRO FORZADO"
+	elif c >= float(stt["verdict"]["defended"]):
+		why = "BIEN DEFENDIDO"
+	elif float(info.get("balance", 1.0)) < 1.0:
+		why = "DESEQUILIBRADO"
+	return {"label": names.get(tq, ""), "color": cols.get(tq, Color("#f2ede4")), "why": why, "p": float(info.get("p", 0.0))}
 
 func release_shot(p, timing: float, speed0: float) -> void:
 	if ball.holder != p:
@@ -728,7 +761,7 @@ func release_shot(p, timing: float, speed0: float) -> void:
 	var from: Vector3 = p.flat_pos() + p.forward() * 0.28 + Vector3.UP * (p.H * 1.2 + p.air)
 	_launch(p, from, make, info, 1.1 + 0.09 * float(info["dist"]))
 	if hud != null and p.team == 0:
-		hud.shot_feedback(info["timing"], make)
+		hud.shot_feedback(info, make)
 	if not headless and info["timing"] == "perfect":
 		Sfx.play("perfect", -6.0)
 
@@ -747,8 +780,13 @@ func _launch(p, from: Vector3, make: bool, info: Dictionary, arc: float) -> void
 	var rim := Court.rim()
 	var target := rim + Vector3(0, 0.0, 0.0)
 	if make:
-		var jitter := Vector3(rng.range_f(-0.04, 0.04), 0, rng.range_f(-0.04, 0.06))
-		target = rim + jitter
+		# (v0.14) el error de un tiro bueno va hacia el fondo o a los lados, nunca hacia el aro delantero, y el
+		# arco mínimo da una caída real: antes 1 de cada 4 triples «buenos» rozaba el aro de delante y salía.
+		var dir := Vector3(rim.x - from.x, 0, rim.z - from.z)
+		dir = dir.normalized() if dir.length() > 0.01 else Vector3(0, 0, -1)
+		var side := Vector3(-dir.z, 0, dir.x)
+		target = rim + dir * rng.range_f(0.0, 0.05) + side * rng.range_f(-0.04, 0.04)
+		arc = maxf(arc, _min_arc(from, rim))
 	else:
 		# falla: apunta al hierro (delante, detrás o a un lado) para que rebote de verdad
 		var ang := rng.range_f(0, TAU)
@@ -766,16 +804,35 @@ func _launch(p, from: Vector3, make: bool, info: Dictionary, arc: float) -> void
 	rules.shot_released()
 	last_shot = shot
 	_log("shot", {"p": p.name, "make": make, "prob": info["p"], "timing": info["timing"], "contest": info["contest"],
+		"three": three, "dist": snappedf(float(info.get("dist", 0.0)), 0.01),
 		"kind": info.get("kind", "jump"), "move": info.get("move", p.st.get("an", "")), "tap": float(p.st.get("press_up", -1.0)) if p.state == Player.SHOOT else -1.0})
 	if not headless:
 		Sfx.play("whoosh", -14.0)
+
+## (v0.14) Arco mínimo (m por encima del aro) para que el balón caiga con unos 50° y pase limpio por dentro.
+func _min_arc(from: Vector3, rim: Vector3) -> float:
+	var d := Vector2(rim.x - from.x, rim.z - from.z).length()
+	var lo := 0.3
+	var hi := 6.0
+	for i in 20:
+		var mid := (lo + hi) * 0.5
+		var v := Ball.ballistic(from, rim, mid)
+		var vh := Vector2(v.x, v.z).length()
+		var peak := maxf(from.y, rim.y) + mid
+		var vy_in := sqrt(2.0 * Ball.G * (peak - rim.y))
+		if d < 0.01 or atan2(vy_in, maxf(vh, 0.001)) >= deg_to_rad(50.0):
+			hi = mid
+		else:
+			lo = mid
+	return hi
 
 func dunk_slam(p) -> void:
 	if ball.holder != p:
 		return
 	# un defensor en el aire junto al aro puede taponar el mate
 	for d in teams[1 - p.team]:
-		if d.state == Player.BLOCK and d.airborne() and d.dist_to(p) < 1.3:
+		if d.state == Player.BLOCK and d.airborne() and d.dist_to(p) < 1.3 and d.st.get("blk_on", null) != p:
+			d.st["blk_on"] = p
 			var chance : float = 0.15 + 0.4 * d.a("block") - 0.25 * p.a("strength") - 0.15 * p.a("dunk")
 			if p.sk("pf_potente") > 0:
 				chance *= p.skv("pf_potente", "block_mult")
@@ -790,6 +847,7 @@ func dunk_slam(p) -> void:
 	var shot := {"shooter": p, "team": p.team, "points": 2, "cleared": not rules.need_clear, "make_planned": true,
 		"info": {"timing": "alley" if alley else "dunk"}, "t": sim_time, "dunk": true, "alley": alley}
 	p.stats["fga"] += 1
+	p.stats["dnk"] += 1
 	if training:
 		Save.data["training"]["attempts"] += 1
 	ball.launch_shot(rim + Vector3(0, 0.3, 0.02), rim + Vector3(0, -0.5, 0.02), 0.05, shot)
@@ -812,6 +870,7 @@ func dunk_slam(p) -> void:
 			Sfx.play("crowd_ooh", -8.0)
 		cam.shake(0.35)
 		p.visual.flash_t = 0.25
+		buzz(p, 60)
 	var dk := str(p.st.get("an", "dunk"))
 	if dk == "dunk_windmill" or dk == "alley_windmill":
 		for m in teams[p.team]:
@@ -933,6 +992,7 @@ func _launch_alley(p, target) -> void:
 		var side := Vector3(-(at - from).z, 0, (at - from).x).normalized()
 		to += side * (0.55 if rng.f() < 0.5 else -0.55) + Vector3.UP * 0.35
 	last_pass = {"passer": p, "t": sim_time, "to": target}
+	p.stats["pa"] += 1
 	ball.launch_pass(from, to, target, T, 1.1 + dist * 0.06, p)
 	ball.pass_info["alley"] = true
 	ball.pass_info["fumble"] = fumble
@@ -952,8 +1012,11 @@ func _alley_arrived(target) -> void:
 		_log("alley_fail", {"p": target.name, "fumble": fumble, "state": target.state})
 		_toast("SE LE ESCAPA", Color("#f2ede4"), 0.8)
 		return
+	var passer0 = ball.pass_info.get("passer", null)
 	ball.give(target)
 	target.caught_t = sim_time
+	if passer0 != null and passer0 != target:
+		passer0.stats["pc"] += 1
 	_gain(target, "pass")
 	_log("alley_catch", {"p": target.name})
 
@@ -1009,6 +1072,7 @@ func release_pass(p, target) -> void:
 				T *= u
 				break
 	last_pass = {"passer": p, "t": sim_time, "to": target}
+	p.stats["pa"] += 1
 	if pan == "pass_bounce" and interceptor == null:
 		T *= 1.15
 	ball.launch_pass(from, to, interceptor if interceptor != null else target, T, 0.15 + dist * 0.02, p)
@@ -1026,14 +1090,20 @@ func _on_pass_arrived(target) -> void:
 		return
 	if target != null and ball.state == Ball.S.PASS and target.dist_to_point(ball.position) < 1.4 and not target.state in [Player.DUNK, Player.STUN]:
 		var intercepted: bool = target.team != ball.last_touch_team
+		var passer0 = ball.pass_info.get("passer", null)
 		ball.give(target)
 		target.begin_catch()
 		target.caught_t = sim_time
 		if not headless:
 			Sfx.play("catch", -6.0)
+		var passer = passer0 if passer0 != null and passer0 != target else null
 		_gain(target, "steal" if intercepted else "pass")
 		if intercepted:
 			target.stats["stl"] += 1
+			if passer != null:
+				passer.stats["tov"] += 1
+		elif passer != null:
+			passer.stats["pc"] += 1
 			_toast("¡INTERCEPTADO!", Color("#16c6d8"))
 	else:
 		ball.make_loose(ball.position, ball.vel * 0.5, ball.last_touch_team)
@@ -1182,8 +1252,11 @@ func try_steal(d) -> int:
 		var dir := Vector3(-to.x, 0, -to.y).normalized()
 		ball.make_loose(h.ball_anchor(), dir * 2.2 + Vector3.UP * 1.6, d.team)
 		d.stats["stl"] += 1
+		h.stats["tov"] += 1
 		h.stun(0.25)
 		_toast("¡ROBO!", Color("#16c6d8"))
+		buzz(d, 30)
+		buzz(h, 30)
 		_log("steal", {"d": d.name, "h": h.name})
 		if not headless:
 			Sfx.play("catch", -4.0, 1.3)
@@ -1206,9 +1279,17 @@ func try_block(b) -> bool:
 				return true
 			# Tapón limpio: solo justo después de soltar (0,35 s) y con la mano cerca del balón.
 			# La probabilidad baja con la distancia mano-balón; el salto mal medido casi nunca tapona.
-			if ball.air_time < 0.35 and ball.position.distance_to(reach) < 0.6:
+			# (v0.14) UNA sola tirada por salto, en el punto más cercano de la mano al balón. Antes se tiraba
+			# en cada fotograma de la ventana y el tapón era casi automático (~6 por partido entre IA).
+			var dd: float = ball.position.distance_to(reach)
+			if ball.air_time < 0.35 and dd < 0.6 and not b.st.get("blk_rolled", false):
+				var prev: float = b.st.get("blk_d", 9.0)
+				if dd < prev - 0.005:
+					b.st["blk_d"] = dd       # la mano aún se acerca: espera al punto más cercano
+					return false
+				b.st["blk_rolled"] = true
 				var shooter = ball.shot["shooter"]
-				var closeness: float = 1.0 - ball.position.distance_to(reach) / 0.6
+				var closeness: float = 1.0 - minf(prev, dd) / 0.6
 				var chance : float = (0.12 + 0.38 * b.a("block") + (b.H - shooter.H) * 0.4) * (0.4 + 0.6 * closeness)
 				if b.sk("c_tapon") > 0:
 					chance *= b.skv("c_tapon", "chance_mult")
@@ -1217,8 +1298,9 @@ func try_block(b) -> bool:
 					return true
 	# bandeja o mate antes de soltar
 	var h = ball.holder
-	if h != null and h.team != b.team and h.state in [Player.LAYUP, Player.DUNK] and b.airborne():
+	if h != null and h.team != b.team and h.state in [Player.LAYUP, Player.DUNK] and b.airborne() and b.st.get("blk_on", null) != h:
 		if b.dist_to(h) < 1.35 and reach.y > ball.position.y - 0.35:
+			b.st["blk_on"] = h          # (v0.14) una sola tirada por salto contra esa bandeja o ese mate
 			var chance2 : float = 0.1 + 0.35 * b.a("block") - 0.25 * h.a("strength") + (b.H - h.H) * 0.4
 			if h.state == Player.LAYUP and h.st.get("reverse", false):
 				chance2 *= h.skv("sf_reversa", "block_mult")
@@ -1261,6 +1343,8 @@ func _blocked(b, shooter) -> void:
 	else:
 		ball.make_loose(ball.position, dir * 4.0 + Vector3(rng.range_f(-1.5, 1.5), 1.0, 0), b.team)
 	b.stats["blk"] += 1
+	buzz(b, 45)
+	buzz(shooter, 45)
 	_toast("¡TAPÓN!", Color("#16c6d8"))
 	_log("block", {"b": b.name, "s": shooter.name})
 	if not headless:
@@ -1276,6 +1360,10 @@ func try_grab(p, high: bool) -> bool:
 		var horiz := Vector2(ball.position.x - rim.x, ball.position.z - rim.z).length()
 		if not ball.shot.get("touched_rim", false) and ball.vel.y > -0.5:
 			return false
+		# (v0.14) un tiro que aún no ha tocado el aro y sigue por encima de él va camino de la canasta: cogerlo
+		# sería interferencia. Antes un pívot que saltaba al rebote atrapaba 1 de cada 3 triples que entraban.
+		if not ball.shot.get("touched_rim", false) and ball.position.y > rim.y - 0.15:
+			return false
 		if horiz < Court.rim_radius() + 0.2 and ball.position.y > rim.y - 0.3:
 			return false
 	var reach: Vector3 = p.reach_point()
@@ -1290,6 +1378,7 @@ func try_grab(p, high: bool) -> bool:
 			var make: bool = rng.f() < p.skv("pf_palmeo", "chance") * (1.0 - 0.4 * _raw_contest(p))
 			ball.give(p)
 			p.stats["reb"] += 1
+			p.stats["oreb"] += 1
 			_gain(p, "rebound", shooter_team)
 			var info := {"p": p.skv("pf_palmeo", "chance"), "timing": "tip", "contest": 0.0, "three": false, "dist": p.dist_rim()}
 			_launch(p, ball.position if ball.holder == null else p.reach_point(), make, info, 0.25)
@@ -1299,6 +1388,7 @@ func try_grab(p, high: bool) -> bool:
 		ball.give(p)
 		if was_shot:
 			p.stats["reb"] += 1
+			p.stats["oreb" if shooter_team == p.team else "dreb"] += 1
 			if not headless and high:
 				Sfx.play("catch", -4.0)
 		_gain(p, "rebound" if was_shot else "loose", shooter_team)
@@ -1312,9 +1402,15 @@ func rebound_factor(p) -> float:
 		f += p.skv("c_bloqueo", "self_bonus")
 	if p.sk("rb_muelles") > 0:
 		f += p.skv("rb_muelles", "bonus")
+	var boxed := false
 	for d in teams[1 - p.team]:
 		if d.sk("c_bloqueo") > 0 and d.dist_to(p) < 1.4 and d.dist_rim() < p.dist_rim():
 			f -= d.skv("c_bloqueo", "rival_malus")
+		# (v0.14) bloqueo de rebote de cualquiera: un rival pegado y más cerca del aro te quita sitio para saltar
+		if d.dist_to(p) < 1.1 and d.dist_rim() < p.dist_rim() - 0.2:
+			boxed = true
+	if boxed:
+		f -= float(Db.rules.get("rebound", {}).get("boxed_malus", 0.18))
 	return clampf(f, 0.5, 1.5)
 
 func _low_reach(p) -> bool:
@@ -1466,6 +1562,8 @@ func _on_out(last_team: int) -> void:
 		ball.state = Ball.S.LOOSE
 		return
 	var next := 1 - last_team if last_team >= 0 else 1 - rules.possession
+	if ball.last_toucher != null and ball.last_toucher.team == last_team and last_team == rules.possession:
+		ball.last_toucher.stats["tov"] += 1
 	_toast("FUERA", Color("#f2ede4"), 0.9)
 	if not headless:
 		Sfx.play("whistle", -6.0)
@@ -1475,6 +1573,10 @@ func _on_out(last_team: int) -> void:
 func _on_rule(kind: String, info: Dictionary) -> void:
 	match kind:
 		"shot_clock":
+			if ball.holder != null:
+				ball.holder.stats["tov"] += 1
+			elif ball.last_toucher != null and ball.last_toucher.team == int(info["team"]):
+				ball.last_toucher.stats["tov"] += 1
 			_toast("¡POSESIÓN AGOTADA!", Color("#ff6a1a"), 1.2)
 			if not headless:
 				Sfx.play("buzzer", -4.0)
@@ -1499,7 +1601,8 @@ func _on_rule(kind: String, info: Dictionary) -> void:
 func _finish() -> void:
 	var result := {"score": rules.score.duplicate(), "winner": rules.winner, "players": []}
 	for p in players:
-		result["players"].append({"cid": p.cid, "team": p.team, "stats": p.stats.duplicate(), "human": p == controlled})
+		result["players"].append({"cid": p.cid, "team": p.team, "stats": p.stats.duplicate(), "human": p == controlled, "pos": p.position_id})
+	result["awards"] = Rating.awards(result)      # (v0.14) valoración por posición, MVP y premios
 	_log("finish", result)
 	_quests_done()
 	finished.emit(result)
@@ -1509,6 +1612,13 @@ func _finish() -> void:
 		return
 	if hud != null:
 		hud.show_results(result)
+
+## (v0.14) Vibración breve si el jugador la quiere y el sistema la ofrece (en iPhone/Safari no hace nada).
+func buzz(p, ms: int) -> void:
+	if headless or p == null or p != controlled or not bool(Save.setting("vibration")):
+		return
+	if OS.has_feature("mobile") or OS.has_feature("web"):
+		Input.vibrate_handheld(ms)
 
 func _toast(text: String, color := Color.WHITE, dur := 1.0) -> void:
 	if hud != null:

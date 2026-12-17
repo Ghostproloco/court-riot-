@@ -283,5 +283,8 @@ func test_chapter2() -> void:
 		print("    %s (IA): %s · %s" % [id, str(peak), mm.scenario.why])
 		mm.queue_free()
 		await get_tree().process_frame
-	h.ok(int(seen["c2_1"].get("alleys", 0)) + int(seen["c2_2"].get("skill_makes", 0)) + int(seen["c2_3"].get("my_stops", 0)) > 0,
+	# (v0.14) también «forced» y «actives»: desde que el tapón es una tirada por salto (antes casi automático), que
+	# la IA consiga paradas en c2_3 depende del azar; lo que se comprueba es que los contadores se mueven jugando
+	h.ok(int(seen["c2_1"].get("alleys", 0)) + int(seen["c2_2"].get("skill_makes", 0)) + int(seen["c2_3"].get("my_stops", 0))
+		+ int(seen["c2_2"].get("forced", 0)) + int(seen["c2_4"].get("actives", 0)) > 0,
 		"con la IA jugando, los contadores nuevos suben en partido real")

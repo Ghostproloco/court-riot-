@@ -472,3 +472,67 @@ No hay pagos con dinero real.
   diario (`docs/media/v0.13/v13_web_premio_diario.png`), se cierra, se juega un partido y se regatea sin errores en
   la consola. Rama `claude/web` en el commit 38ac3e6; artefacto privado actualizado a la versión 1797489487-b96c.
 - No hay vídeo de esta versión: los cambios son de menú y de aspecto, y van en capturas.
+
+
+## 2026-12-17 · v0.14 · Fase 1 del encargo integral (gameplay), medida con datos
+
+**Petición:** un encargo de 54 puntos para convertir COURT RIOT en un juego «AAA». Pide primero la auditoría y la
+fase 1 (gameplay). La fase 1 pasa a llamarse v0.14 porque la v0.13 ya existía. Las demás fases (visual,
+fichajes, modos, extras, beta) quedan anotadas en `DESARROLLO.md`, sin empezar.
+
+### Método
+- Herramienta nueva `tools/balance.tscn`. Juega N partidos de IA contra IA en todos los formatos y dificultades
+  y saca:
+  - acierto por tipo de tiro, por zona y presión, y por momento de soltar;
+  - pases, pérdidas, robos, tapones, rebotes de ataque y defensa, asistencias, regates y desequilibrios;
+  - victorias por personaje y MVP por posición.
+- Además, sondas de un solo uso para seguir cada tiro que debía entrar y ver qué le pasaba.
+
+### Fallos encontrados y arreglados (antes → después)
+1. **Tapón casi automático:** se sorteaba en cada fotograma de la ventana. Ahora hay una tirada por salto, en
+   el punto más cercano. 5,8 → 1,1 tapones por partido.
+2. **Soltar a tiempo no importaba:** mantener soltaba a +0,06 s («bien»). Ahora suelta a +0,14 s («tarde») y la
+   IA comete errores de momento. Perfecto/bien 39 %/38 % → perfecto 39 %, bien 30 %, tarde 30 %, pronto 24 %.
+3. **Tiros buenos que salían del aro:** el error iba hacia delante y el arco era plano. Ahora el error va hacia
+   el fondo o a los lados y el arco mínimo da 50° de caída. Triples buenos que cuentan: 52/77 → 74/77.
+4. **Interferencia tomada como rebote:** ya no se puede coger un tiro que no ha tocado el aro y sigue por encima.
+5. **Rebote:**
+   - el tirador de tres iba a por su rebote (35 de 117 rebotes de ataque);
+   - ahora los defensores se colocan para el rebote (según dificultad), un rival delante quita alcance, el
+     tirador exterior vuelve y en ataque solo pelea el más cercano o el grande;
+   - rebote de ataque: 48 % → 26 %.
+6. **Gancho:** 73 % → 60 %.
+7. **Ejercicio «corte» con el balón suelto 8 s** (lo encontró el «mono»): regla común de 5 s y repetición.
+
+### Añadido
+- Estadísticas de pases, pérdidas, rebotes de ataque y defensa, pantallas y mates.
+- Valoración y MVP (`rating.gd`, `rating.json`), pantalla final con VAL, PÉR y premios.
+- Veredicto del tiro y barra de PRESIÓN.
+- Zurdo, sensibilidad, vibración y restaurar controles.
+- Esquema de guardado 5.
+
+### Probado y descartado
+- **Energía:** la IA casi no esprinta (energía media 0,98).
+  - Se probó que la barra se recuperase más despacio corriendo, pero no cambió la medida.
+  - No se podía comprobar el efecto en una persona, así que se deshizo.
+  - Queda pendiente que la IA gestione la energía.
+- **Peticiones de pase:** con 200 peticiones medidas, los compañeros pasan el 46 % de las veces. Cuando no,
+  responden «LÍNEA CERRADA», «TE CUBREN» o «ESPERA…». No se cambió.
+
+### Cómo se comprobó
+- `check`: 0 errores.
+- Batería completa: **595 bien, 0 fallos**, con 34 pruebas nuevas en `tests_v14.gd`. Se ajustaron tres pruebas
+  antiguas:
+  - «mantener = bien» pasa a «mantener = tarde»;
+  - el esquema se compara con `Save.SCHEMA`;
+  - el contador de c2 acepta todos los contadores nuevos, porque el tapón ya no es casi seguro.
+- `soak`: 30 partidos de IA, 0 problemas.
+- Mono: 3 tandas de 10 partidos más los desafíos y ejercicios (bases 300, 400 y 500), 0 problemas.
+- Equilibrio: 60 partidos (`docs/balance/v0.14_60partidos.json`).
+- Capturas reales con render por software en `docs/media/v0.14/`: medidor con presión, veredicto solo contra
+  defendido, resultados con MVP.
+
+### No comprobado
+- Nada en un iPhone ni en un Android: cómo se siente soltar a tiempo, el modo zurdo, la vibración y el
+  rendimiento.
+- Las simulaciones son IA contra IA: no sustituyen a jugar con personas.

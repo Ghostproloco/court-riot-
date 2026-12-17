@@ -1,0 +1,223 @@
+{
+  "avg_seconds": 216.389166666731,
+  "chars": {
+    "brick": {
+      "ast": 23,
+      "blk": 13,
+      "fga": 163,
+      "fgm": 110,
+      "games": 42,
+      "pts": 228,
+      "reb": 139,
+      "stl": 25,
+      "tov": 63,
+      "tpa": 36,
+      "tpm": 8,
+      "wins": 19
+    },
+    "ghost": {
+      "ast": 31,
+      "blk": 7,
+      "fga": 258,
+      "fgm": 136,
+      "games": 40,
+      "pts": 317,
+      "reb": 88,
+      "stl": 45,
+      "tov": 63,
+      "tpa": 135,
+      "tpm": 45,
+      "wins": 18
+    },
+    "kai": {
+      "ast": 142,
+      "blk": 9,
+      "fga": 590,
+      "fgm": 211,
+      "games": 63,
+      "pts": 523,
+      "reb": 185,
+      "stl": 73,
+      "tov": 86,
+      "tpa": 397,
+      "tpm": 101,
+      "wins": 29
+    },
+    "nova": {
+      "ast": 62,
+      "blk": 2,
+      "fga": 438,
+      "fgm": 183,
+      "games": 43,
+      "pts": 469,
+      "reb": 142,
+      "stl": 61,
+      "tov": 73,
+      "tpa": 285,
+      "tpm": 103,
+      "wins": 23
+    },
+    "rocco": {
+      "ast": 15,
+      "blk": 35,
+      "fga": 317,
+      "fgm": 185,
+      "games": 58,
+      "pts": 379,
+      "reb": 184,
+      "stl": 37,
+      "tov": 61,
+      "tpa": 50,
+      "tpm": 9,
+      "wins": 34
+    }
+  },
+  "contest": {
+    "abierto (<0,3)": {
+      "att": 270,
+      "made": 128
+    },
+    "forzado (≥0,85)": {
+      "att": 49,
+      "made": 11
+    },
+    "presión alta": {
+      "att": 173,
+      "made": 54
+    },
+    "presión media": {
+      "att": 996,
+      "made": 363
+    }
+  },
+  "events": {
+    "alley_catch": 20,
+    "alley_fail": 12,
+    "alley_pass": 32,
+    "ankle": 172,
+    "block": 66,
+    "cross": 568,
+    "drib": 2063,
+    "drib_read": 2074,
+    "dunk": 278,
+    "fake": 160,
+    "finish": 60,
+    "gain": 2266,
+    "jump": 3828,
+    "out": 300,
+    "pass": 1362,
+    "post": 181,
+    "power_dunk": 60,
+    "rule": 3864,
+    "rule_cleared": 937,
+    "rule_game_over": 60,
+    "rule_overtime": 4,
+    "rule_possession": 2038,
+    "rule_score": 825,
+    "score": 825,
+    "screen": 227,
+    "screen_set": 283,
+    "shot": 1488,
+    "shot_start": 1965,
+    "skill": 1263,
+    "steal": 219,
+    "steal_read": 224
+  },
+  "fg": [
+    825,
+    1766
+  ],
+  "games": 60,
+  "mvp_pos": {
+    "C": 17,
+    "PF": 6,
+    "PG": 14,
+    "SF": 8,
+    "SG": 15
+  },
+  "per_game_ast": 4.55,
+  "per_game_blk": 1.1,
+  "per_game_dreb": 9.13333333333333,
+  "per_game_oreb": 3.16666666666667,
+  "per_game_pa": 23.2333333333333,
+  "per_game_pc": 16.95,
+  "per_game_pts": 31.9333333333333,
+  "per_game_reb": 12.3,
+  "per_game_scr": 3.61666666666667,
+  "per_game_stl": 4.01666666666667,
+  "per_game_tov": 5.76666666666667,
+  "shots": {
+    "hook": {
+      "att": 163,
+      "made": 98
+    },
+    "jump": {
+      "att": 1247,
+      "made": 424
+    },
+    "layup": {
+      "att": 78,
+      "made": 34
+    }
+  },
+  "three": [
+    266,
+    903
+  ],
+  "timing": {
+    "early": {
+      "att": 84,
+      "made": 20
+    },
+    "good": {
+      "att": 298,
+      "made": 90
+    },
+    "late": {
+      "att": 275,
+      "made": 83
+    },
+    "perfect": {
+      "att": 590,
+      "made": 231
+    }
+  },
+  "unfinished": 0,
+  "zone": {
+    "cerca · fuerte": {
+      "att": 2,
+      "made": 1,
+      "prob_x100": 90
+    },
+    "media · abierto": {
+      "att": 75,
+      "made": 48,
+      "prob_x100": 3809
+    },
+    "media · fuerte": {
+      "att": 26,
+      "made": 8,
+      "prob_x100": 918
+    },
+    "media · medio": {
+      "att": 241,
+      "made": 94,
+      "prob_x100": 10128
+    },
+    "triple · abierto": {
+      "att": 177,
+      "made": 65,
+      "prob_x100": 8020
+    },
+    "triple · fuerte": {
+      "att": 135,
+      "made": 34,
+      "prob_x100": 3950
+    },
+    "triple · medio": {
+      "att": 591,
+      "made": 174,
+      "prob_x100": 19499
+    }
+  }
+}

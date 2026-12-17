@@ -45,7 +45,7 @@ func layout() -> Dictionary:
 	var r := _safe()
 	var s := _scale()
 	var br := r.end
-	return {
+	var L := {
 		"shoot": [br + Vector2(-140, -135) * s, 84.0 * s],
 		"pass": [br + Vector2(-300, -92) * s, 58.0 * s],
 		"action": [br + Vector2(-268, -248) * s, 58.0 * s],
@@ -53,6 +53,15 @@ func layout() -> Dictionary:
 		"skill": [br + Vector2(-432, -176) * s, 42.0 * s],     # (v0.9) habilidad activa (solo si llevas una)
 		"stick": [Vector2(r.position.x, r.end.y) + Vector2(175, -170) * s, 100.0 * s],
 	}
+	if lefty():
+		# (v0.14) zurdo: todo en espejo dentro de la zona segura (joystick a la derecha, botones a la izquierda)
+		for k in L.keys():
+			var c: Vector2 = L[k][0]
+			L[k][0] = Vector2(r.position.x + r.end.x - c.x, c.y)
+	return L
+
+static func lefty() -> bool:
+	return bool(Save.setting("lefty"))
 
 func _wheel_on() -> bool:
 	var m := str(Save.setting("drib_wheel"))
@@ -105,7 +114,7 @@ func _touch_down(idx: int, pos: Vector2) -> void:
 			# la pulsación queda ligada a lo que el botón significa AHORA (lo que ves al tocar)
 			VInput.press(b, HumanInput.context(game, game.controlled))
 			return
-	if pos.x < vs.x * 0.48:
+	if (pos.x > vs.x * 0.52) if lefty() else (pos.x < vs.x * 0.48):
 		touches[idx] = "stick"
 		stick_on = true
 		if Save.setting("joystick") == "floating":
@@ -142,7 +151,7 @@ func _fire_skill() -> void:
 		_flash["skill"] = 0.35
 
 func _update_stick() -> void:
-	var R: float = layout()["stick"][1]
+	var R: float = layout()["stick"][1] / clampf(float(Save.setting("stick_sens")), 0.5, 2.0)
 	var d := (stick_pos - stick_base) / R
 	if d.length() > 1.0:
 		d = d.normalized()

@@ -54,6 +54,15 @@
 - Las animaciones están generadas por código, no capturadas: correctas pero rígidas en algunos momentos.
 
 ## Juego
+- **v0.14:**
+  - la IA casi no esprinta ni gestiona la energía (energía media 0,98 en partidos de IA);
+  - unos 3 de cada 80 triples buenos los coge alguien por debajo del aro sin que hayan tocado el hierro (sin
+    explicar todavía);
+  - el tiro de dos entra un 65 % entre IA, sobre todo por los mates (unos 4,6 por partido);
+  - el PF sale poco como MVP (6 de 60);
+  - soltar a tiempo ahora importa (mantener = TARDE): falta ver en un móvil si la franja es justa con el
+    retraso táctil real;
+  - la vibración no funciona en Safari de iPhone (el navegador no la ofrece).
 - **v0.13, economía:**
   - es local: gemas, fichajes y grados se pueden manipular editando el guardado o cambiando la fecha (premio diario);
   - los precios no se han probado con personas;

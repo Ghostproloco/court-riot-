@@ -17,6 +17,8 @@ var react := 0.28
 var timing_sd := 0.07
 var steal_rate := 0.35
 var help := true
+var box_rate := 0.8
+var box_plan := {}           # jugador -> [tiro, ¿bloquea?]          # (v0.14) con qué frecuencia un defensor se coloca entre su par y el aro tras un tiro
 var block_rate := 0.55     # probabilidad de saltar a taponar un tiro cercano
 var marks := {}           # defensor -> atacante
 var plan := {}            # jugador -> {kind, t, ...}
@@ -39,10 +41,10 @@ func _init(g, t: int, difficulty: String) -> void:
 	match difficulty:
 		"easy":
 			react = 0.45; timing_sd = 0.1; steal_rate = 0.15; help = false; block_rate = 0.35; fake_bite = 0.45; look_ahead = 0.9
-			read_delay = 0.24; drib_rate = 0.6
+			read_delay = 0.24; drib_rate = 0.6; box_rate = 0.45
 		"hard":
 			react = 0.17; timing_sd = 0.045; steal_rate = 0.5; help = true; block_rate = 0.7; fake_bite = 0.18; look_ahead = 1.7
-			read_delay = 0.11; drib_rate = 1.2
+			read_delay = 0.11; drib_rate = 1.2; box_rate = 0.95
 
 func mine() -> Array:
 	return game.teams[team]
@@ -336,7 +338,8 @@ func _handler(p) -> void:
 		"shoot":
 			p.intent.shoot_down = true
 			p.intent.shoot_held = true
-			plan[p] = {"kind": "hold", "bias": game.rng.range_f(-1.0, 1.0) * timing_sd}
+			# (v0.14) la IA también puede soltar pronto o tarde (más en fácil, menos en difícil)
+			plan[p] = {"kind": "hold", "bias": game.rng.range_f(-1.0, 1.0) * timing_sd * float(Db.rules["shot_timing"]["ai_spread"])}
 		"pass":
 			game.request_pass(p, pl["to"])
 			plan[p] = {"kind": "hold"}
@@ -734,7 +737,18 @@ func _loose(p, b: Ball) -> void:
 	if shot_live and b.vel.y > 0.0:
 		# tiro subiendo: bloquear el rebote o colocarse
 		var man = marks.get(p)
-		if man != null and (big or rank == 0):
+		# (v0.14) los defensores se ponen entre su par y el aro (bloqueo de rebote) casi siempre, no solo el
+		# grande: antes el ataque cogía más rebotes que la defensa. Se decide una vez por tiro.
+		var defending_shot: bool = int(b.shot.get("team", -1)) != team
+		if defending_shot and man != null:
+			var key := "%d" % int(b.shot.get("t", 0.0) * 100.0)
+			if box_plan.get(p, ["", false])[0] != key:
+				box_plan[p] = [key, game.rng.f() < box_rate]
+		if defending_shot and man != null and box_plan.get(p, ["", false])[1]:
+			var rim0 := Court.rim()
+			rim0.y = 0
+			_go(p, man.position + (rim0 - man.position).normalized() * 0.8, 0.5, 3.0)
+		elif man != null and (big or rank == 0):
 			var rim := Court.rim()
 			rim.y = 0
 			var box : Vector3 = man.position + (rim - man.position).normalized() * 0.8
@@ -744,7 +758,15 @@ func _loose(p, b: Ball) -> void:
 		else:
 			_go(p, Vector3(p.position.x * 0.8, 0, 7.0), 1.0, 5.0)
 		return
-	if rank <= 1 or big:
+	# (v0.14) quien tiró de media o larga distancia vuelve a defender salvo que el balón le caiga cerca (antes el
+	# tirador de tres cogía su propio rebote 1 de cada 3 veces), y en ataque solo pelea el más cercano o el grande
+	var ls: Dictionary = game.last_shot
+	var attacking: bool = int(b.last_touch_team) == team or (not ls.is_empty() and int(ls.get("team", -1)) == team)
+	if not ls.is_empty() and ls.get("shooter") == p and game.sim_time - float(ls.get("t", -9.0)) < 3.5 \
+			and float(ls.get("info", {}).get("dist", 0.0)) > 4.0 and p.dist_to_point(fut) > 1.6:
+		_go(p, Vector3(p.position.x * 0.7, 0, 6.5), 1.0, 5.0)
+		return
+	if (rank == 0 if attacking else rank <= 1) or big:
 		_go(p, fut, 0.3, 2.0)
 		p.intent.sprint = true
 		var horiz : float = p.dist_to_point(bp)

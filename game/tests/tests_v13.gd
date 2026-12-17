@@ -46,7 +46,7 @@ func test_defaults_and_migration() -> void:
 	var old := {"schema": 3, "coins": 1234, "unlocked": ["kai", "nova", "ghost", "brick", "rocco"], "selected": "rocco"}
 	var d := Save._sanitize(Save._merge(Save.defaults(), Save._migrate(old)))
 	h.ok(d["unlocked"].size() == 5 and d["selected"] == "rocco" and int(d["coins"]) == 1234, "guardado v3: conserva a los 5, el elegido y las monedas")
-	h.ok(int(d["schema"]) == 4 and int(d["gems"]) == 100, "guardado v3 → 4: esquema 4 y gemas de inicio")
+	h.ok(int(d["schema"]) == Save.SCHEMA and int(d["gems"]) == 100, "guardado v3 → actual: esquema al día y gemas de inicio")
 	var bad := Save._sanitize(Save._merge(Save.defaults(), {"schema": 4, "gems": -50, "bag": {"drink_s": -3, "trampa": 9}, "grades": {"kai": 9}}))
 	h.ok(int(bad["gems"]) == 0 and int(bad["bag"].get("drink_s", 0)) == 0 and not bad["bag"].has("trampa") and int(bad["grades"]["kai"]) == 3,
 		"guardado manipulado: gemas ≥ 0, objetos válidos y grado 0..3")
