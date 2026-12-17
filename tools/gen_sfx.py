@@ -215,6 +215,20 @@ def spin_whoosh():
     save("spin_whoosh", y * np.sin(np.pi * tt / 0.6), 0.55)
 
 
+# ---- v0.11: recompensa de misión / logro
+def reward():
+    """Arpegio que sube (do-mi-sol-do) con brillo metálico corto, como monedas."""
+    tt = t(0.7)
+    x = np.zeros_like(tt)
+    for i, f in enumerate((784, 988, 1175, 1568)):
+        s0 = i * 0.07
+        m = tt >= s0
+        u = tt[m] - s0
+        x[m] += np.sin(2 * np.pi * f * u) * np.exp(-u / 0.18) * (0.8 + 0.2 * i)
+        x[m] += 0.3 * np.sin(2 * np.pi * f * 2.76 * u) * np.exp(-u / 0.05)
+    save("reward", x * np.minimum(1, tt / 0.003), 0.5)
+
+
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
     bounce("bounce", 95)
@@ -238,4 +252,5 @@ if __name__ == "__main__":
     skill_on()
     pass_snap()
     spin_whoosh()
+    reward()
     print("sfx ->", os.path.abspath(OUT))

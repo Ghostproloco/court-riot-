@@ -1,5 +1,5 @@
 {
- "_nota": "Carrera, capítulo 1 (v0.4). Historia y personajes propios. Cada desafío: introducción, objetivos medibles (contadores del partido), condición de derrota, reintento y recompensa entregada una sola vez (clave career:<id>). item_slot: prenda alternativa de esa ranura del personaje con el que lo superas.",
+ "_nota": "Carrera, capítulo 1 (v0.4). Historia y personajes propios. Cada desafío: introducción, objetivos medibles (contadores del partido), condición de derrota, reintento y recompensa entregada una sola vez (clave career:<id>). item_slot: prenda alternativa de esa ranura del personaje con el que lo superas. v0.11: varios capítulos («chapters»); cada desafío lleva «chapter». Se desbloquean en orden (el capítulo 2 tras el 1). setup.skills: habilidades prestadas para ese desafío (no cambia tu equipación guardada).",
  "chapter": {
   "id": "c1",
   "title": "CAPÍTULO 1 · LA CANCHA DEL BLOCK 7",
@@ -50,7 +50,8 @@
     "xp": 200,
     "char_xp": 120,
     "item_slot": "acc"
-   }
+   },
+   "chapter": "c1"
   },
   {
    "id": "c1_2",
@@ -93,7 +94,8 @@
     "xp": 220,
     "char_xp": 140,
     "item_slot": "shoes"
-   }
+   },
+   "chapter": "c1"
   },
   {
    "id": "c1_3",
@@ -135,7 +137,8 @@
     "xp": 220,
     "char_xp": 140,
     "item_slot": "bottom"
-   }
+   },
+   "chapter": "c1"
   },
   {
    "id": "c1_4",
@@ -175,7 +178,8 @@
     "xp": 220,
     "char_xp": 140,
     "item_slot": "top"
-   }
+   },
+   "chapter": "c1"
   },
   {
    "id": "c1_5",
@@ -211,7 +215,233 @@
     "char_xp": 200,
     "item_slot": "top",
     "items_all_alt": false
+   },
+   "chapter": "c1"
+  },
+  {
+   "id": "c2_1",
+   "chapter": "c2",
+   "title": "POR EL AIRE",
+   "who": "LUZ «ALAS»",
+   "intro": "«En el Puente la gente viene a ver volar. Juegas con un compañero que machaca: lánzale un alley-oop cuando corte al aro, o córtalo tú si eres de los que vuelan.»",
+   "tip": "Cuando tu compañero corre hacia el aro y se ilumina, PASA: sale alley-oop. Si machacas tú: CORTE hacia el aro y espera el pase.",
+   "setup": {
+    "format": 2,
+    "human": "selected",
+    "mates": [
+     "PF"
+    ],
+    "rivals": [
+     "SG",
+     "SF"
+    ],
+    "difficulty": "easy",
+    "time": 180,
+    "alley_hint": true
+   },
+   "end": "objectives",
+   "objectives": [
+    {
+     "stat": "alleys",
+     "goal": 2,
+     "text": "Haz 2 alley-oops (pasando o rematando)"
+    }
+   ],
+   "fails": [
+    {
+     "stat": "lost",
+     "limit": 4,
+     "text": "Pierdes 4 balones (intercepción o robo)"
+    }
+   ],
+   "reward": {
+    "coins": 180,
+    "xp": 260,
+    "char_xp": 160
    }
+  },
+  {
+   "id": "c2_2",
+   "chapter": "c2",
+   "title": "SHOW EN LA PINTURA",
+   "who": "DJ MORSA",
+   "intro": "«Te presto tres movimientos para esta prueba: paso europeo, bombita y fade. Anota con ellos y el público te apunta en su lista.»",
+   "tip": "Entra en carrera con el defensor delante: el europeo y la bombita salen solos. Tira parado con el defensor encima: fade.",
+   "setup": {
+    "format": 1,
+    "human": "selected",
+    "mates": [],
+    "rivals": [
+     "SF"
+    ],
+    "difficulty": "normal",
+    "time": 150,
+    "skills": [
+     "lay_euro",
+     "lay_bombita",
+     "sh_fade"
+    ]
+   },
+   "end": "objectives",
+   "objectives": [
+    {
+     "stat": "skill_makes",
+     "goal": 3,
+     "text": "Anota 3 canastas con un movimiento de habilidad"
+    }
+   ],
+   "fails": [
+    {
+     "stat": "forced",
+     "limit": 6,
+     "text": "Haces 6 tiros forzados (presión de 0,7 o más)"
+    }
+   ],
+   "reward": {
+    "coins": 180,
+    "xp": 260,
+    "char_xp": 160
+   }
+  },
+  {
+   "id": "c2_3",
+   "chapter": "c2",
+   "title": "LADRONES DEL PUENTE",
+   "who": "LAS HERMANAS VEGA",
+   "intro": "«Aquí se roba más que en el mercado. Defiende dos minutos: roba o tapona tú mismo y no dejes que lleguemos a 9.»",
+   "tip": "ROBAR cuando el rival bota hacia ti o pasa cerca. TAPÓN cuando tira a tu lado. Mantén DEFENSA para no quedarte atrás.",
+   "setup": {
+    "format": 2,
+    "human": "selected",
+    "mates": [
+     "C"
+    ],
+    "rivals": [
+     "PG",
+     "SG"
+    ],
+    "difficulty": "normal",
+    "time": 120,
+    "first": 1
+   },
+   "end": "survive",
+   "objectives": [
+    {
+     "stat": "my_stops",
+     "goal": 2,
+     "text": "Roba o tapona 2 veces tú mismo"
+    }
+   ],
+   "fails": [
+    {
+     "stat": "opp_pts",
+     "limit": 9,
+     "text": "El rival llega a 9 puntos"
+    }
+   ],
+   "reward": {
+    "coins": 200,
+    "xp": 280,
+    "char_xp": 170
+   }
+  },
+  {
+   "id": "c2_4",
+   "chapter": "c2",
+   "title": "MODO BESTIA",
+   "who": "EL ALCALDE",
+   "intro": "«Te dejo mi habilidad activa, EN RACHA. Actívala en el momento justo y castígalos mientras dura.»",
+   "tip": "El botón morado (tecla Q) activa EN RACHA: unos segundos tiras mejor y corres más. Úsala con el balón en las manos.",
+   "setup": {
+    "format": 2,
+    "human": "selected",
+    "mates": [
+     "SF"
+    ],
+    "rivals": [
+     "PG",
+     "PF"
+    ],
+    "difficulty": "normal",
+    "time": 150,
+    "skills": [
+     "act_racha",
+     "lay_euro",
+     "sh_fade"
+    ]
+   },
+   "end": "objectives",
+   "objectives": [
+    {
+     "stat": "actives",
+     "goal": 1,
+     "text": "Activa EN RACHA (botón morado)"
+    },
+    {
+     "stat": "makes",
+     "goal": 4,
+     "text": "Anota 4 canastas"
+    }
+   ],
+   "fails": [
+    {
+     "stat": "lost",
+     "limit": 4,
+     "text": "Pierdes 4 balones (intercepción o robo)"
+    }
+   ],
+   "reward": {
+    "coins": 200,
+    "xp": 280,
+    "char_xp": 170
+   }
+  },
+  {
+   "id": "c2_5",
+   "chapter": "c2",
+   "title": "LA FINAL DEL PUENTE",
+   "who": "LOS DEL VIADUCTO",
+   "intro": "«Última noche de la liga. 3 contra 3 contra el mejor equipo del Puente, en difícil. A 15 puntos o 4 minutos.»",
+   "tip": "Mezcla todo: alley-oops, movimientos de habilidad, robos y tu activa en el momento justo.",
+   "setup": {
+    "format": 3,
+    "human": "selected",
+    "mates": "auto",
+    "rivals": [
+     "PG",
+     "SF",
+     "PF"
+    ],
+    "difficulty": "hard",
+    "time": 240,
+    "target": 15
+   },
+   "end": "match",
+   "objectives": [
+    {
+     "stat": "win",
+     "goal": 1,
+     "text": "Gana la final"
+    }
+   ],
+   "fails": [],
+   "reward": {
+    "coins": 400,
+    "xp": 600,
+    "char_xp": 260
+   }
+  }
+ ],
+ "chapters": [
+  {
+   "id": "c1",
+   "title": "CAPÍTULO 1 · LA CANCHA DEL BLOCK 7",
+   "intro": "Llegas al Block 7, la cancha de asfalto bajo las vías. Aquí nadie te conoce. MAMÁ RUTH, que lleva veinte años organizando los partidos de los sábados, te pone cinco pruebas antes de dejarte jugar el torneo del barrio."
+  },
+  {
+   "id": "c2",
+   "title": "CAPÍTULO 2 · LA LIGA DEL PUENTE",
+   "intro": "Ganaste el torneo del Block 7 y ahora te llaman de la Liga del Puente, la cancha bajo el viaducto donde se juega de noche y con público. Allí no basta con anotar: hay que hacerlo con estilo. LUZ «ALAS», que organiza la liga, te pone cinco pruebas."
   }
  ]
 }

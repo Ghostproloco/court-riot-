@@ -114,7 +114,7 @@ func _career(id: String, extra := {}) -> Match:
 func test_career() -> void:
 	_fresh()
 	var cs: Array = Career.challenges()
-	h.ok(cs.size() == 5, "capítulo 1 con 5 desafíos")
+	h.ok(Career.in_chapter("c1").size() == 5, "capítulo 1 con 5 desafíos")
 	h.ok(Career.unlocked(0) and not Career.unlocked(1), "solo el primero está abierto al empezar")
 	# c1_1: pase y desmarque
 	var m := _career("c1_1")

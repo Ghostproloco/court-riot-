@@ -63,7 +63,9 @@ Leyenda: ✅ hecho y probado · 🟡 hecho sin probar del todo · ⬜ pendiente 
   y sin mirar (animación + lógica + IA + pruebas); 31 habilidades en 4 tipos con 3 ranuras y botón de habilidad
   activa. Falta: más tiros (gancho en carrera, tiro a una pierna), mates en el alley-oop por tipo, pase por
   detrás de la espalda, ejercicios de entrenamiento para cada movimiento nuevo y sonidos propios. 🟡 Sin probar en un móvil.
-- ⬜ Entrega 4: vestuario (más ranuras), talentos, progresión (misiones, retos, logros) y capítulo de carrera.
+- 🟡 Entrega 4 (v0.11): ✅ misiones del día (3 de 15), ✅ 15 logros de 3 niveles, ✅ capítulo 2 de la carrera (5 desafíos
+  con alley-oop, habilidades prestadas, robos, activa y final en difícil). ⬜ Vestuario con más ranuras. Talentos ya
+  existían (v0.4). 🟡 Sin probar en un móvil.
 - ⬜ Entrega 5: diez personajes, desafíos y canchas (azotea, pabellón).
 - ⬜ Entrega 6: multijugador local (servidor local, varios clientes, validación en servidor).
 - ✅ v0.7: arco de defensa (sistema confirmado en la referencia) y alley-oop, con ejercicios. 🟡 Sin probar

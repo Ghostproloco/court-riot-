@@ -39,7 +39,11 @@ func defaults() -> Dictionary:
 		"talents": {},         # personaje -> {id de talento: rango}
 		"career": {},          # id de desafío -> {"done": bool, "best": n, "tries": n}
 		"drills": {},          # id de ejercicio -> {"done": bool, "tries": n}
-		"granted": []          # recompensas ya entregadas (clave única): no se repiten
+		"granted": [],         # recompensas ya entregadas (clave única): no se repiten
+		# v0.11 (esquema 3, campos nuevos con valor por defecto)
+		"stats": {},           # contadores de toda tu historia (logros): pts, dunks, alleys, moves...
+		"missions": {"day": "", "list": [], "progress": {}, "claimed": []},   # misiones del día
+		"achievements": {}     # id de logro -> niveles ya recogidos (0-3)
 	}
 
 func load_game() -> void:
@@ -129,12 +133,19 @@ func _sanitize(d: Dictionary) -> Dictionary:
 	d["coins"] = maxi(0, int(d["coins"]))
 	if not d.has("cosmetic"):
 		d["cosmetic"] = {}
-	for k in ["skills", "loadout", "cosmetic", "char_xp", "outfits", "talents", "career", "drills"]:
+	for k in ["skills", "loadout", "cosmetic", "char_xp", "outfits", "talents", "career", "drills", "stats", "achievements"]:
 		if not (d[k] is Dictionary):
 			d[k] = {}
 	for k in ["owned", "granted"]:
 		if not (d[k] is Array):
 			d[k] = []
+	var ms = d.get("missions")
+	if not (ms is Dictionary) or not (ms.get("list") is Array) or not (ms.get("progress") is Dictionary) or not (ms.get("claimed") is Array):
+		d["missions"] = {"day": "", "list": [], "progress": {}, "claimed": []}
+	for k in d["stats"].keys():
+		d["stats"][k] = maxi(0, int(d["stats"][k])) if _is_num(d["stats"][k]) else 0
+	for k in d["achievements"].keys():
+		d["achievements"][k] = clampi(int(d["achievements"][k]) if _is_num(d["achievements"][k]) else 0, 0, 3)
 	var p: Dictionary = d["profile"]
 	for k in p.keys():
 		if k != "name":

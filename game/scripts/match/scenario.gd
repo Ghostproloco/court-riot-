@@ -17,6 +17,8 @@ var won := false
 var why := ""                 # explicación del resultado
 var reward_out := {}          # lo que se entregó (o {"granted": false})
 var last_call_t := -99.0
+var last_move := ""           # (v0.11) movimiento del último tiro o mate de tu jugador
+var alley_from := ""          # (v0.11) quién lanzó el último alley-oop
 var t := 0.0
 
 func setup(g, d: Dictionary) -> void:
@@ -49,6 +51,8 @@ func on_event(kind_: String, info: Dictionary) -> void:
 					_inc("recv_call")
 				if info.get("how", "") == "rebound":
 					_inc("reb")
+				if info.get("how", "") == "steal":
+					_inc("my_stops")   # (v0.11) pase interceptado por ti
 			var gp = game.get_node_or_null(NodePath(str(info.get("p", ""))))
 			# recuperación: intercepción de un pase o rebote defensivo de mi equipo
 			if gp != null and gp.team == human().team and (info.get("how", "") == "steal" or (info.get("how", "") == "rebound" and bool(info.get("def", false)))):
@@ -59,16 +63,33 @@ func on_event(kind_: String, info: Dictionary) -> void:
 		"steal":
 			if str(info.get("h", "")) == me:
 				_inc("lost")
+			if str(info.get("d", "")) == me:
+				_inc("my_stops")
 			var sd = game.get_node_or_null(NodePath(str(info.get("d", ""))))
 			if sd != null and sd.team == human().team:
 				_inc("stops")
 		"block":
+			if str(info.get("b", "")) == me:
+				_inc("my_stops")
 			var bp = game.get_node_or_null(NodePath(str(info.get("b", ""))))
 			if bp != null and bp.team == human().team:
 				_inc("stops")
 		"shot":
-			if str(info.get("p", "")) == me and float(info.get("contest", 0.0)) >= 0.7:
-				_inc("forced")
+			if str(info.get("p", "")) == me:
+				last_move = str(info.get("move", ""))
+				if float(info.get("contest", 0.0)) >= 0.7:
+					_inc("forced")
+		# (v0.11) capítulo 2: alley-oops, robos y tapones propios, habilidad activa
+		"alley_pass":
+			alley_from = str(info.get("p", ""))
+		"dunk":
+			if str(info.get("p", "")) == me:
+				last_move = str(info.get("move", ""))
+			if bool(info.get("alley", false)) and (str(info.get("p", "")) == me or alley_from == me):
+				_inc("alleys")
+		"skill":
+			if str(info.get("p", "")) == me and str(info.get("id", "")).begins_with("act_"):
+				_inc("actives")
 	_check()
 
 ## Canasta (válida) de cualquiera.
@@ -86,6 +107,9 @@ func on_score(shot: Dictionary, counted: bool) -> void:
 		var dist := float(info.get("dist", 0.0))
 		if shot.get("dunk", false) or info.get("kind", "jump") in ["hook", "layup"] or info.get("timing", "") == "tip" or dist < 2.0:
 			_inc("inside_makes")
+		if last_move in QuestTracker.SKILL_MOVES:
+			_inc("skill_makes")
+		last_move = ""
 	# asistencia: la cuenta el propio partido en las estadísticas
 	if counters.has("ast"):
 		counters["ast"] = int(human().stats["ast"])
@@ -95,6 +119,11 @@ func tick(dt: float) -> void:
 	if done:
 		return
 	t += dt
+	# (v0.11) ayuda de alley-oop: el compañero se ilumina cuando un pase tuyo sería alley-oop
+	if bool(def.get("setup", {}).get("alley_hint", false)) and human() != null:
+		for q in game.teams[human().team]:
+			if q != human():
+				q.visual_hint(game.ball.holder == human() and game.alley_ok(human(), q))
 	if counters.has("ast"):
 		counters["ast"] = int(human().stats["ast"])
 

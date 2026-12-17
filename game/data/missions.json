@@ -1,0 +1,337 @@
+{
+ "_nota": "Misiones diarias y logros (v0.11), propios y locales: no hay servidor, rankings ni dinero real. Cada día (fecha del dispositivo) salen 3 misiones del catálogo, elegidas con la fecha como semilla; se cumplen jugando partidos, desafíos de la carrera o ejercicios, y la recompensa se recoge en MISIONES. Los logros suman toda tu historia y tienen 3 niveles. 'stat' es un contador que el juego mide de TU jugador (ver docs/GAMEPLAY.md).",
+ "daily_count": 3,
+ "missions": [
+  {
+   "id": "m_pts",
+   "text": "Anota 15 puntos",
+   "stat": "pts",
+   "goal": 15,
+   "reward": {
+    "coins": 80,
+    "xp": 120
+   }
+  },
+  {
+   "id": "m_ast",
+   "text": "Da 4 asistencias",
+   "stat": "ast",
+   "goal": 4,
+   "reward": {
+    "coins": 80,
+    "xp": 120
+   }
+  },
+  {
+   "id": "m_dunk",
+   "text": "Machaca 3 veces",
+   "stat": "dunks",
+   "goal": 3,
+   "reward": {
+    "coins": 90,
+    "xp": 130
+   }
+  },
+  {
+   "id": "m_alley",
+   "text": "Haz 2 alley-oops (pasando o rematando)",
+   "stat": "alleys",
+   "goal": 2,
+   "reward": {
+    "coins": 110,
+    "xp": 150
+   }
+  },
+  {
+   "id": "m_moves",
+   "text": "Haz 5 movimientos de habilidad (europeo, bombita, fade, pases especiales, mates especiales)",
+   "stat": "moves",
+   "goal": 5,
+   "reward": {
+    "coins": 100,
+    "xp": 140
+   }
+  },
+  {
+   "id": "m_three",
+   "text": "Mete 3 triples",
+   "stat": "threes",
+   "goal": 3,
+   "reward": {
+    "coins": 90,
+    "xp": 130
+   }
+  },
+  {
+   "id": "m_stl",
+   "text": "Roba 3 balones",
+   "stat": "stl",
+   "goal": 3,
+   "reward": {
+    "coins": 90,
+    "xp": 130
+   }
+  },
+  {
+   "id": "m_blk",
+   "text": "Pon 2 tapones",
+   "stat": "blk",
+   "goal": 2,
+   "reward": {
+    "coins": 90,
+    "xp": 130
+   }
+  },
+  {
+   "id": "m_reb",
+   "text": "Coge 6 rebotes",
+   "stat": "reb",
+   "goal": 6,
+   "reward": {
+    "coins": 80,
+    "xp": 120
+   }
+  },
+  {
+   "id": "m_win",
+   "text": "Gana 1 partido",
+   "stat": "wins",
+   "goal": 1,
+   "reward": {
+    "coins": 120,
+    "xp": 160
+   }
+  },
+  {
+   "id": "m_games",
+   "text": "Juega 2 partidos",
+   "stat": "games",
+   "goal": 2,
+   "reward": {
+    "coins": 70,
+    "xp": 110
+   }
+  },
+  {
+   "id": "m_ankle",
+   "text": "Desequilibra 2 veces a tu defensor con un regate",
+   "stat": "ankles",
+   "goal": 2,
+   "reward": {
+    "coins": 100,
+    "xp": 140
+   }
+  },
+  {
+   "id": "m_perfect",
+   "text": "Haz 3 tiros perfectos (zona verde)",
+   "stat": "perfects",
+   "goal": 3,
+   "reward": {
+    "coins": 90,
+    "xp": 130
+   }
+  },
+  {
+   "id": "m_active",
+   "text": "Usa 2 veces tu habilidad activa",
+   "stat": "actives",
+   "goal": 2,
+   "reward": {
+    "coins": 80,
+    "xp": 120
+   }
+  },
+  {
+   "id": "m_drill",
+   "text": "Acierta 6 repeticiones en ENTRENAMIENTO",
+   "stat": "drill_ok",
+   "goal": 6,
+   "reward": {
+    "coins": 70,
+    "xp": 110
+   }
+  }
+ ],
+ "tier_rewards": [
+  {
+   "coins": 100,
+   "xp": 150
+  },
+  {
+   "coins": 250,
+   "xp": 300
+  },
+  {
+   "coins": 500,
+   "xp": 600
+  }
+ ],
+ "achievements": [
+  {
+   "id": "a_pts",
+   "name": "ANOTADOR",
+   "text": "Puntos anotados",
+   "stat": "pts",
+   "tiers": [
+    50,
+    300,
+    1200
+   ]
+  },
+  {
+   "id": "a_ast",
+   "name": "DIRECTOR",
+   "text": "Asistencias",
+   "stat": "ast",
+   "tiers": [
+    10,
+    60,
+    250
+   ]
+  },
+  {
+   "id": "a_dunk",
+   "name": "VOLADOR",
+   "text": "Mates",
+   "stat": "dunks",
+   "tiers": [
+    5,
+    30,
+    120
+   ]
+  },
+  {
+   "id": "a_alley",
+   "name": "POR EL AIRE",
+   "text": "Alley-oops (pasando o rematando)",
+   "stat": "alleys",
+   "tiers": [
+    3,
+    15,
+    60
+   ]
+  },
+  {
+   "id": "a_moves",
+   "name": "ARTISTA",
+   "text": "Movimientos de habilidad",
+   "stat": "moves",
+   "tiers": [
+    10,
+    60,
+    250
+   ]
+  },
+  {
+   "id": "a_three",
+   "name": "FRANCOTIRADOR",
+   "text": "Triples",
+   "stat": "threes",
+   "tiers": [
+    5,
+    30,
+    120
+   ]
+  },
+  {
+   "id": "a_stl",
+   "name": "MANOS RÁPIDAS",
+   "text": "Robos",
+   "stat": "stl",
+   "tiers": [
+    5,
+    30,
+    120
+   ]
+  },
+  {
+   "id": "a_blk",
+   "name": "MURALLA",
+   "text": "Tapones",
+   "stat": "blk",
+   "tiers": [
+    3,
+    20,
+    80
+   ]
+  },
+  {
+   "id": "a_reb",
+   "name": "DUEÑO DEL TABLERO",
+   "text": "Rebotes",
+   "stat": "reb",
+   "tiers": [
+    10,
+    60,
+    250
+   ]
+  },
+  {
+   "id": "a_ankle",
+   "name": "ROMPETOBILLOS",
+   "text": "Defensores desequilibrados",
+   "stat": "ankles",
+   "tiers": [
+    3,
+    20,
+    80
+   ]
+  },
+  {
+   "id": "a_perfect",
+   "name": "MUÑECA DE SEDA",
+   "text": "Tiros perfectos",
+   "stat": "perfects",
+   "tiers": [
+    5,
+    30,
+    120
+   ]
+  },
+  {
+   "id": "a_wins",
+   "name": "GANADOR",
+   "text": "Partidos ganados",
+   "stat": "wins",
+   "tiers": [
+    3,
+    15,
+    60
+   ]
+  },
+  {
+   "id": "a_games",
+   "name": "DE LA CANCHA",
+   "text": "Partidos jugados",
+   "stat": "games",
+   "tiers": [
+    5,
+    30,
+    100
+   ]
+  },
+  {
+   "id": "a_drill",
+   "name": "ALUMNO",
+   "text": "Repeticiones acertadas en ENTRENAMIENTO",
+   "stat": "drill_ok",
+   "tiers": [
+    10,
+    60,
+    200
+   ]
+  },
+  {
+   "id": "a_missions",
+   "name": "CONSTANTE",
+   "text": "Misiones diarias completadas",
+   "stat": "missions_done",
+   "tiers": [
+    3,
+    20,
+    75
+   ]
+  }
+ ]
+}

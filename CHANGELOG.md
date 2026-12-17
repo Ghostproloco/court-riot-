@@ -1,5 +1,23 @@
 # Cambios
 
+## v0.11 · 2026-12-17 · Misiones del día, logros y capítulo 2 de la carrera
+- **MISIONES** (botón verde nuevo en la barra de abajo, con aviso de cuántas recompensas hay por recoger):
+  - **3 misiones cada día**, elegidas de un catálogo de 15 con la fecha del móvil como semilla (el mismo día salen
+    siempre las mismas). Ejemplos: anota 15 puntos, da 4 asistencias, haz 2 alley-oops, usa 2 veces tu activa, gana 1
+    partido, acierta 6 repeticiones de entrenamiento. Al cambiar el día se renuevan y el progreso del día anterior se pierde;
+  - **15 logros con 3 niveles** (ANOTADOR, VOLADOR, ROMPETOBILLOS, MUÑECA DE SEDA, CONSTANTE…) que suman toda tu historia;
+  - recompensas en monedas y XP de cuenta; se **recogen a mano** con RECOGER;
+  - cuentan los partidos, la carrera y los ejercicios (en los ejercicios solo las repeticiones acertadas, para que tirar
+    solo no infle los puntos); al acabar el partido aparece «MISIÓN CUMPLIDA» con sonido propio.
+- **CARRERA, capítulo 2 · LA LIGA DEL PUENTE** (se abre al ganar la final del capítulo 1; pestañas CAPÍTULO 1 / 2):
+  1. POR EL AIRE: 2 alley-oops (pasando o rematando); tu compañero **se ilumina** cuando un pase tuyo sería alley-oop.
+  2. SHOW EN LA PINTURA: 1 contra 1 con **habilidades prestadas** (europeo, bombita, fade): 3 canastas con movimiento.
+  3. LADRONES DEL PUENTE: aguanta 2 minutos; roba o tapona tú 2 veces sin que lleguen a 9.
+  4. MODO BESTIA: te prestan **EN RACHA** (activa): actívala y anota 4 canastas.
+  5. LA FINAL DEL PUENTE: 3 contra 3 en **difícil**, a 15 puntos o 4 minutos.
+- Sonido nuevo `reward` (recompensa). Icono nuevo de medalla. PERFIL vuelve a usar el trofeo.
+- Arreglado un texto viejo en PROGRESIÓN («se equipan 2» → 3).
+
 ## v0.10 · 2026-12-16 · Alley-oop por tipo, pase por la espalda, gancho en carrera, ejercicio y sonidos
 - **Alley-oop con tipos** (3 animaciones nuevas, mismo despegue y recepción que el de la v0.7):
   - a una mano: entra desde el ala (más de 35° respecto al eje del aro) sin defensor cerca;

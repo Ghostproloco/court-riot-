@@ -1,7 +1,10 @@
 # Para la próxima sesión (continuar exactamente desde aquí)
 
 ## Estado
-- Rama `claude/court-riot-v0-1` del repositorio `Ghostproloco/court-riot-`. Última versión: **v0.10**: alley-oop por tipo (una mano, molino, hachazo), pase por la espalda,
+- Rama `claude/court-riot-v0-1` del repositorio `Ghostproloco/court-riot-`. Última versión: **v0.11**: misiones del día
+  (3 de 15, `data/missions.json`, `scripts/progress/quests.gd` y `quest_tracker.gd`), 15 logros de 3 niveles, página
+  MISIONES (botón verde con aviso) y **capítulo 2 de la carrera** (LA LIGA DEL PUENTE, 5 desafíos; `career.json` con
+  `chapters`, habilidades prestadas `setup.skills`, ayuda `setup.alley_hint`). Antes, v0.10: alley-oop por tipo (una mano, molino, hachazo), pase por la espalda,
   gancho en carrera, ejercicio MOVIMIENTOS, sonidos propios (33 habilidades, 54 animaciones). Antes, v0.9: mates nuevos (una mano, hachazo, molino), paso europeo,
   bombita, fade, pase picado y sin mirar; 31 habilidades (contextual, pasiva, activa con botón y estética), 3 ranuras;
   pantalla de PERSONAJES nueva. Antes, v0.8: personajes anime a partir de las muestras CC0 de VRoid
@@ -14,9 +17,11 @@
   con codos, mejores regates y animaciones». Se acerca la jugabilidad con aspecto propio (no se copia su
   interfaz ni su arte). La captura del menú llegó y se usó en la v0.8. Última petición: «busca modelos gratis…
   los personajes están feos» → hecho en la v0.8.
-- **Siguiente propuesto:** Entrega 4 (vestuario con más ranuras, misiones/retos/logros y capítulo 2 de la carrera
-  usando los movimientos nuevos), más variedad de caras y peinados (hay 6 bases CC0) y retocar las axilas de la
-  camiseta. Pendiente menor de la Entrega 3: tiro a una pierna.
+- Última petición: «Sigue» (tras la v0.10) → v0.11.
+- **Siguiente propuesto:** lo que queda de la Entrega 4 (vestuario con más ranuras: gorra/cinta, muñequeras, rodilleras,
+  como cosméticos sin pagos), después Entrega 5 (más personajes y canchas). Más variedad de caras y peinados (hay 6
+  bases CC0), retocar las axilas de la camiseta y el tiro a una pierna. Que alguien juegue el capítulo 2 con las manos
+  para ajustar la dificultad.
 - Encargo vigente:
   - entregas 1 a 6 (ver `ROADMAP.md`);
   - criterio de «completo»: control + lógica + animación + balón + defensa + sonido + prueba;
@@ -31,7 +36,10 @@
 | Godot | `/home/user/tools/godot` (4.8); proyecto en `game/` |
 | Comprobar scripts | `godot --headless --path game res://tools/check.tscn` |
 | Pruebas completas | `godot --headless --path game res://tests/tests.tscn -- --sims=12` |
-| Pruebas de una versión | añadir `--solo-v04`, `--solo-v05`, `--solo-v07`, `--solo-v09` o `--solo-v10` (`--verbose` imprime también las que pasan, con sus números) |
+| Pruebas de una versión | añadir `--solo-v04`, `--solo-v05`, `--solo-v07`, `--solo-v09`, `--solo-v10` o `--solo-v11` (`--verbose` imprime también las que pasan, con sus números) |
+| Pruebas v0.11 | `--solo-v11` (misiones, logros y capítulo 2) |
+| Capturas v0.11 (desafío 2-1 en partido) | `xvfb-run … godot --path game --resolution 1280x592 res://tools/shots_v11.tscn -- --out=DIR` |
+| Capturas de MISIONES y carrera 2 | `shots_v08.tscn -- --pages=main,missions,career2,news` (1557×720) |
 | Capturas y vídeo v0.10 (alley-oop por tipo, espalda, gancho, ejercicio) | `xvfb-run … godot --path game --resolution 1280x592 res://tools/shots_v10.tscn -- --out=DIR [--video] [--only=nombre] [--echo]` |
 | Sonidos | `python3 tools/gen_sfx.py` (los anteriores salen idénticos; añadir los nuevos al final) |
 | Capturas y vídeo de los movimientos v0.9 | `xvfb-run … godot --path game --resolution 1280x592 res://tools/shots_v09.tscn -- --out=DIR [--video]` |

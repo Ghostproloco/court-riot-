@@ -454,3 +454,22 @@ ejercicios la IA no roba.
 
 - **Ejercicio MOVIMIENTOS:** quien machaca practica molino y hachazo; quien no, paso europeo y bombita; todos, fade,
   pase picado y pase por la espalda. El ejercicio presta la habilidad del paso.
+
+### Ampliación v0.11: misiones, logros y capítulo 2
+
+- **Misiones del día:** 3 de 15 (`data/missions.json`), elegidas con la fecha (`Quests.refresh`). Cuentan partido,
+  carrera y ejercicios; en ejercicios solo las repeticiones acertadas (`drill_ok`). Se recogen a mano.
+- **Logros:** 15 contadores de toda la historia (`Save.data.stats`) con 3 niveles; cada nivel paga 100/150, 250/300 o
+  500/600 (monedas/XP).
+- **Qué cuenta como tuyo:** tu jugador; con control de equipo, todo tu equipo. Alley-oop: pasándolo o rematándolo.
+  «Movimiento de habilidad»: europeo, bombita, fade, gancho en carrera, mates a una mano, hachazo y molino, alley-oop
+  a una mano / molino / hachazo, pase picado, sin mirar y por la espalda.
+- **Capítulo 2 (LA LIGA DEL PUENTE):** se abre tras la final del capítulo 1.
+
+| Desafío | Formato | Gana | Pierde | Ayudas |
+|---|---|---|---|---|
+| 2-1 POR EL AIRE | 2c2, fácil, 180 s | 2 alley-oops | 4 pérdidas | compañero iluminado cuando el pase sería alley-oop |
+| 2-2 SHOW EN LA PINTURA | 1c1, normal, 150 s | 3 canastas con movimiento | 6 tiros forzados | prestadas: europeo, bombita, fade |
+| 2-3 LADRONES DEL PUENTE | 2c2, normal, 120 s, empieza el rival | aguantar con 2 robos/tapones tuyos | rival a 9 | — |
+| 2-4 MODO BESTIA | 2c2, normal, 150 s | activar EN RACHA y 4 canastas | 4 pérdidas | prestadas: EN RACHA, europeo, fade |
+| 2-5 LA FINAL DEL PUENTE | 3c3, difícil, 240 s | ganar (a 15) | perder | — |

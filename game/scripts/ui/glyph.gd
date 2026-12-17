@@ -32,6 +32,15 @@ static func draw_glyph(ci: CanvasItem, kind: String, c: Vector2, r: float, col: 
 			ci.draw_rect(Rect2(c + Vector2(-r * 0.45, r * 0.45), Vector2(r * 0.9, r * 0.25)), col)
 			ci.draw_arc(c + Vector2(-r * 0.62, -r * 0.42), r * 0.28, PI * 0.5, PI * 1.5, 10, col, w)
 			ci.draw_arc(c + Vector2(r * 0.62, -r * 0.42), r * 0.28, -PI * 0.5, PI * 0.5, 10, col, w)
+		"medal":   # (v0.11) misiones y logros
+			ci.draw_colored_polygon(PackedVector2Array([c + Vector2(-r * 0.55, -r), c + Vector2(-r * 0.2, -r), c + Vector2(r * 0.05, -r * 0.2), c + Vector2(-r * 0.25, -r * 0.1)]), col)
+			ci.draw_colored_polygon(PackedVector2Array([c + Vector2(r * 0.55, -r), c + Vector2(r * 0.2, -r), c + Vector2(-r * 0.05, -r * 0.2), c + Vector2(r * 0.25, -r * 0.1)]), col)
+			ci.draw_circle(c + Vector2(0, r * 0.3), r * 0.62, col)
+			var sp := PackedVector2Array()
+			for i in 10:
+				var a := -PI / 2 + i * PI / 5
+				sp.append(c + Vector2(0, r * 0.3) + Vector2(cos(a), sin(a)) * (r * 0.4 if i % 2 == 0 else r * 0.17))
+			ci.draw_colored_polygon(sp, Color(INK, 0.55))
 		"cone":
 			ci.draw_colored_polygon(PackedVector2Array([c + Vector2(0, -r * 0.95), c + Vector2(r * 0.55, r * 0.6), c + Vector2(-r * 0.55, r * 0.6)]), col)
 			ci.draw_rect(Rect2(c + Vector2(-r * 0.85, r * 0.6), Vector2(r * 1.7, r * 0.25)), col)

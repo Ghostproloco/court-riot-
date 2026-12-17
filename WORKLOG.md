@@ -2,6 +2,44 @@
 
 Qué se hizo, cómo se comprobó y qué no se comprobó. Lo más reciente arriba.
 
+## 2026-12-17 · v0.11 · Misiones del día, logros y capítulo 2 de la carrera
+
+Petición de la persona: «Sigue» (tras la v0.10). Se hizo la Entrega 4 del ROADMAP menos el vestuario con más ranuras.
+
+### Hecho
+- `game/data/missions.json`: 15 misiones (texto, contador, meta, recompensa), 3 por día, recompensas por nivel de
+  logro (100/150, 250/300, 500/600 monedas/XP) y 15 logros de 3 niveles.
+- `scripts/progress/quests.gd` (`Quests`, estático): misiones del día con la fecha como semilla, suma de contadores,
+  recoger misión o nivel de logro (una vez), recompensas pendientes. `day_override` para las pruebas.
+- `scripts/progress/quest_tracker.gd` (`QuestTracker`): escucha los eventos del partido (`Match._log`) y cuenta solo
+  lo de tu jugador (con control de equipo, lo de tu equipo): movimientos de habilidad, perfectos, mates, alley-oops
+  (pasando o rematando), robos de tobillos, activas, partidos y victorias; al acabar suma puntos, asistencias,
+  rebotes, robos, tapones y triples de tus estadísticas. Se suma **una sola vez** (también si sales a medias).
+- Guardado: `stats`, `missions` y `achievements` nuevos, con corrección de valores rotos; los guardados de la v0.10
+  se abren con valores por defecto.
+- Menú: página MISIONES (misiones de hoy con barra y RECOGER; logros en lista con desplazamiento, niveles dibujados
+  y RECOGER), botón verde con aviso numérico en la portada, icono de medalla, sonido `reward`.
+- Carrera: `career.json` con `chapters` y `chapter` en cada desafío; `Career.chapters/in_chapter/chapter_of/
+  chapter_open`; `setup.skills` (habilidades prestadas, no tocan tu equipación) y `setup.alley_hint` (el compañero
+  se ilumina cuando el pase sería alley-oop). Contadores nuevos en `Scenario`: `alleys`, `skill_makes`, `my_stops`,
+  `actives`. Página CARRERA con pestañas por capítulo y la lista de habilidades prestadas.
+- Capítulo 2 (5 desafíos), ver CHANGELOG.
+
+### Cómo se comprobó
+- `tests_v11.gd`: 48 pruebas (misiones del día estables por fecha, conteo con eventos, partido completo, recoger una
+  sola vez, guardado roto, capítulos, desbloqueo, cada contador nuevo, habilidades prestadas sin cambiar la
+  equipación, final jugada hasta el final). Suite completa `--sims=6`: **461 bien, 0 fallos**. `check.tscn`: 0 errores.
+- Dificultad del capítulo 2 medida con la IA jugando con «tu» jugador (5 partidos por personaje, KAI/GHOST/BRICK):
+  - 2-1 sin seguir la ayuda: 0 de 15 ganados (la IA casi no lanza alley-oops por su cuenta); pasando cuando el
+    compañero se ilumina: **12 de 15**. Por eso se añadió la ayuda y el tiempo pasó a 180 s.
+  - 2-2: 6 de 15 (la IA no busca los movimientos a propósito). 2-4: 6 de 15. 2-3: ganado en la prueba.
+- Capturas reales (render por software): `docs/media/v0.11/`.
+
+### No comprobado
+- Nadie ha jugado el capítulo 2 con las manos; la dificultad está medida solo con la IA.
+- No probado en un iPhone ni con toque real. El sonido `reward` no se ha escuchado (no hay audio aquí).
+- Las misiones usan la fecha del dispositivo: cambiarla en el móvil cambia las misiones (todo es local, sin servidor).
+
 ## 2026-12-16 · v0.10 · Alley-oop por tipo, pase por la espalda, gancho en carrera, ejercicio MOVIMIENTOS y sonidos
 
 Petición de la persona: «Sigue» (tras la v0.9). Se siguió con lo que faltaba de la Entrega 3 del ROADMAP: mates

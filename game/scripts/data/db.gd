@@ -11,6 +11,7 @@ var skills: Dictionary = {}  # id -> definición
 var wardrobe: Dictionary = {}  # documento de data/wardrobe.json
 var items: Dictionary = {}     # id de prenda -> definición
 var talents_doc: Dictionary = {}
+var missions_doc: Dictionary = {}     # (v0.11) misiones diarias y logros
 var career_doc: Dictionary = {}
 var drills_doc: Dictionary = {}
 
@@ -31,6 +32,7 @@ func _ready() -> void:
 	for it in wardrobe.get("items", []):
 		items[it["id"]] = it
 	talents_doc = _json("res://data/talents.json")
+	missions_doc = _json("res://data/missions.json")
 	career_doc = _json("res://data/career.json")
 	drills_doc = _json("res://data/drills.json")
 	_setup_input()

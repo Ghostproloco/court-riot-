@@ -17,6 +17,11 @@
 - **v0.9:** las animaciones nuevas se revisaron en imágenes sueltas y en el vídeo; el molino gira el brazo por el
   costado y el balón puede rozar la cadera desde algunos ángulos. Las celebraciones no tienen balón (se suelta antes).
   (Desde la v0.10 el molino y el hachazo tienen su propio sonido de mate.)
+- **v0.11:** las misiones del día dependen de la fecha del dispositivo y todo está en el guardado local: se puede
+  manipular. No vale para nada competitivo (no hay ranking ni servidor).
+- **v0.11:** la dificultad del capítulo 2 se midió con la IA jugando por ti, no con una persona. El 2-1 (alley-oop)
+  depende de que sigas la ayuda del compañero iluminado; sin ella, la IA no lo consigue nunca en 150–180 s.
+- **v0.11:** el sonido `reward` no se ha escuchado.
 - **v0.10:** los sonidos nuevos no se han escuchado (no hay audio en este entorno); solo se comprobaron sus
   números. El ejercicio MOVIMIENTOS presta la habilidad durante el ejercicio (no hace falta tenerla).
   Los alley-oop se ven en las capturas con la cámara de revisión; en el partido la cámara normal está más lejos.

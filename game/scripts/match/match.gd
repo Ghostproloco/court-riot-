@@ -11,6 +11,7 @@ const TEAM_NAMES := ["RIOT", "BLOCK 7"]
 var cfg := {}
 var headless := false
 var training := false
+var quests: QuestTracker = null     # (v0.11) contadores de misiones y logros de este partido
 var lab := false              # laboratorio de controles: compañero que guarda el balón hasta que lo pidas
 var rng := Rng.new(1)
 var rules := MatchRules.new()
@@ -129,11 +130,30 @@ func _ready() -> void:
 		scenario.ended.connect(_on_scenario_ended)
 		if hud != null:
 			hud.scenario_start(scenario)
+	# (v0.11) misiones y logros: partidos, carrera y ejercicios (no el tiro libre ni el laboratorio)
+	if (not headless or cfg.get("quests", false)) and not mode in ["training", "lab"]:
+		quests = QuestTracker.new(self)
+
+## (v0.11) suma lo hecho a misiones y logros al terminar y avisa de las misiones cumplidas
+func _quests_done() -> void:
+	if quests == null or quests.committed:
+		return
+	var newly: Array = quests.commit()
+	if not newly.is_empty():
+		Sfx.play("reward", -4.0)
+	for m in newly:
+		_toast("MISIÓN CUMPLIDA: " + str(m["text"]).to_upper(), Color("#ffb21a"), 2.2)
+
+## (v0.11) al salir del partido (terminado o abandonado) se suma lo hecho a misiones y logros
+func _exit_tree() -> void:
+	if quests != null:
+		quests.commit()
 
 func _on_scenario_ended(_won: bool) -> void:
 	phase = "over"
 	rules.running = false
 	_log("scenario_end", {"won": scenario.won, "why": scenario.why})
+	_quests_done()
 	if hud != null:
 		hud.show_scenario_result(scenario)
 
@@ -183,8 +203,10 @@ func _equip_skills(diff: String) -> void:
 	for p in players:
 		p.skills = {}
 		if p.team == 0 and p.slot == 0 and not cfg.get("ai_only", false) and not cfg.get("no_skills", false):
-			for id in Save.loadout(human_cid):
-				p.skills[id] = maxi(1, Save.skill_level(id))
+			# (v0.11) un desafío puede prestar habilidades; si no, tu equipación guardada
+			for id in (cfg["skills"] if cfg.has("skills") else Save.loadout(human_cid)):
+				if Db.skills.has(id):
+					p.skills[id] = maxi(1, Save.skill_level(id))
 		elif not cfg.get("no_skills", false) and not cfg.get("no_ai_skills", false):
 			for id in Db.skill_ids_for(p.position_id):
 				if p.skills.size() >= slots:
@@ -1479,6 +1501,7 @@ func _finish() -> void:
 	for p in players:
 		result["players"].append({"cid": p.cid, "team": p.team, "stats": p.stats.duplicate(), "human": p == controlled})
 	_log("finish", result)
+	_quests_done()
 	finished.emit(result)
 	if scenario != null:
 		# desafío: el resultado y la recompensa los da el desafío (no se suma un partido normal)
@@ -1497,6 +1520,8 @@ func _log(kind: String, info: Dictionary) -> void:
 		log_listener.call(kind, info)
 	if scenario != null and kind != "scenario_end":
 		scenario.on_event(kind, info)
+	if quests != null:
+		quests.on_event(kind, info)
 	if echo_log:
 		print("CR %s %s ctl=%s" % [kind, str(info), controlled.cid if controlled != null else "-"])
 	if log_events.size() > 4000:

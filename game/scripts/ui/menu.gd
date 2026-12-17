@@ -30,6 +30,7 @@ var ward_cid := ""          # personaje del vestuario / progresión
 var ward_sel := ""          # prenda en vista previa
 var career_sel := -1        # desafío seleccionado en la carrera
 var main_view := false      # (v0.8) portada: personaje en el centro con aura
+var quest_msg := ""         # (v0.11) aviso tras recoger una recompensa
 
 func _ready() -> void:
 	f_big = load("res://assets/fonts/Anton-Regular.ttf")
@@ -227,6 +228,7 @@ func go(name: String) -> void:
 		"train": _page_train()
 		"custom": _page_custom()
 		"profile": _page_profile()
+		"missions": _page_missions()
 		"settings": _page_settings()
 		_: _page_main()
 
@@ -236,14 +238,13 @@ func _app():
 # ------------------------------------------------------------------ páginas
 
 const NEWS_V08 := [
+	"v0.11 · MISIONES: 3 misiones nuevas cada día y 15 logros con 3 niveles. Recoge monedas y XP en el botón verde MISIONES.",
+	"v0.11 · CARRERA capítulo 2, LA LIGA DEL PUENTE: alley-oops, movimientos de habilidad prestados, robos, tu activa y una final a 15 en difícil.",
 	"v0.10 · Alley-oop con tipos: a una mano (desde el ala), con MOLINO o con HACHAZO si llevas la habilidad.",
 	"v0.10 · Pase por la espalda en carrera y gancho en carrera: 33 habilidades.",
 	"v0.10 · Entrenamiento MOVIMIENTOS: practica cada movimiento de habilidad y te dice qué faltó si no sale.",
 	"v0.10 · Sonidos nuevos: mate fuerte, «¡uuuh!» del público, habilidad activa y pase con golpe de muñeca.",
-	"v0.9 · Mates nuevos: a una mano en carrera, HACHAZO y MOLINO. Paso europeo, bombita, fade, pase picado y pase sin mirar.",
-	"v0.9 · 31 habilidades: se activan solas, pasivas, ACTIVAS (botón morado o tecla Q) y estéticas (celebraciones). 3 ranuras.",
-	"v0.9 · Pantalla de PERSONAJES nueva: lista con caras, el personaje en grande y su ficha.",
-	"Antes: v0.8 personajes anime y portada nueva · v0.7 arco de defensa y alley-oop · v0.6 cuerpos con codos y rodillas.",
+	"Antes: v0.9 mates nuevos y 31 habilidades · v0.8 personajes anime y portada nueva · v0.7 arco de defensa y alley-oop.",
 ]
 const TIPS := [
 	"Defiende con el arco VERDE: entre tu rival y el aro, a un paso.",
@@ -454,14 +455,17 @@ func _page_main() -> void:
 			b.portrait_rect = Rect2(bw - 200, -58, 190, bh + 50)
 	# --- barra inferior: accesos redondos
 	var nav := [["PERSONAJES", "person", "chars"], ["HABILIDADES", "bolt", "skills"], ["VESTUARIO", "shirt", "wardrobe"],
-		["PROGRESIÓN", "star", "progress"], ["PERFIL", "trophy", "profile"]]
+		["PROGRESIÓN", "star", "progress"], ["MISIONES", "medal", "missions"], ["PERFIL", "trophy", "profile"]]
+	var pend := Quests.pending()
 	for i in nav.size():
 		var n: Array = nav[i]
 		var b := InkButton.new()
 		b.round_shape = true
 		b.position = Vector2(28 + i * 112, H - 104)
 		b.size = Vector2(96, 100)
-		b.fill = [ORANGE, Color("#7a4cff"), Color("#ff3b6b"), Color("#ffb21a"), CYAN][i]
+		b.fill = [ORANGE, Color("#7a4cff"), Color("#ff3b6b"), Color("#ffb21a"), Color("#2fbf5a"), CYAN][i]
+		if n[2] == "missions" and pend > 0:
+			b.badge = str(pend)
 		b.glyph = n[1]
 		b.glyph_col = Color("#fffaf0")
 		b.outline = 4.0
@@ -501,7 +505,7 @@ func _page_main() -> void:
 	pl.size = Vector2(500, 30)
 	pl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	p.add_child(pl)
-	var ver := _label("v0.10 · prototipo", 15, Color(WHITE, 0.5), f_semi)
+	var ver := _label("v0.11 · prototipo", 15, Color(WHITE, 0.5), f_semi)
 	ver.position = Vector2(W - 150, H - 26)
 	p.add_child(ver)
 
@@ -724,7 +728,6 @@ func _page_train() -> void:
 
 func _page_career() -> void:
 	var p := _new_page()
-	var ch: Dictionary = Db.career_doc.get("chapter", {})
 	_header(p, "CARRERA")
 	var cs: Array = Career.challenges()
 	if career_sel < 0 or career_sel >= cs.size():
@@ -733,35 +736,61 @@ func _page_career() -> void:
 			if Career.unlocked(i) and not Career.is_done(cs[i]["id"]):
 				career_sel = i
 				break
+	# (v0.11) pestañas de capítulo
+	var cur_ch := Career.chapter_of(career_sel)
+	var chs: Array = Career.chapters()
+	var ch: Dictionary = chs[0] if not chs.is_empty() else {}
+	var tabs := HBoxContainer.new()
+	tabs.position = Vector2(330, 34)
+	tabs.add_theme_constant_override("separation", 10)
+	p.add_child(tabs)
+	for k in chs.size():
+		var chd: Dictionary = chs[k]
+		if str(chd["id"]) == cur_ch:
+			ch = chd
+		var first_i := int(Career.in_chapter(str(chd["id"]))[0]) if not Career.in_chapter(str(chd["id"])).is_empty() else 0
+		var open_ch := Career.chapter_open(str(chd["id"]))
+		var tb := _button(("" if open_ch else "🔒 ") + "CAPÍTULO %d" % (k + 1), func(): career_sel = first_i; go("career"),
+			ORANGE if str(chd["id"]) == cur_ch else PANEL, 22, 190)
+		tb.custom_minimum_size = Vector2(190, 48)
+		tabs.add_child(tb)
+	var idxs: Array = Career.in_chapter(cur_ch)
 	var cols := HBoxContainer.new()
 	cols.position = Vector2(48, 112)
 	cols.add_theme_constant_override("separation", 14)
 	p.add_child(cols)
 	var c1 := _col(cols, str(ch.get("title", "")), 470)
 	var done_n := 0
-	for c in cs:
-		if Career.is_done(c["id"]):
+	for i in idxs:
+		if Career.is_done(cs[i]["id"]):
 			done_n += 1
-	c1.add_child(_label("%d de %d superados" % [done_n, cs.size()], 18, CYAN, f_semi))
-	for i in cs.size():
+	c1.add_child(_label("%d de %d superados" % [done_n, idxs.size()], 18, CYAN, f_semi))
+	for n in idxs.size():
+		var i: int = idxs[n]
 		var c: Dictionary = cs[i]
 		var ok := Career.is_done(c["id"])
 		var open := Career.unlocked(i)
 		var tag := "✓ " if ok else ("" if open else "🔒 ")
 		var idx := i
-		var b := _button("%s%d · %s" % [tag, i + 1, c["title"]], func(): career_sel = idx; go("career"),
+		var b := _button("%s%d · %s" % [tag, n + 1, c["title"]], func(): career_sel = idx; go("career"),
 			ORANGE if i == career_sel else (Color("#3a2a20") if ok else PANEL), 22, 420)
 		b.custom_minimum_size = Vector2(420, 50)
 		c1.add_child(b)
 	var c: Dictionary = cs[career_sel]
 	var su: Dictionary = c.get("setup", {})
-	var c2 := _col(cols, "%d · %s" % [career_sel + 1, c["title"]], 640)
+	var num := idxs.find(career_sel) + 1
+	var c2 := _col(cols, "%d · %s" % [num, c["title"]], 640)
 	c2.add_child(_label(str(c.get("who", "")) + "  ·  " + ["", "1 CONTRA 1", "2 CONTRA 2", "3 CONTRA 3"][int(su.get("format", 3))] + "  ·  %d s" % int(su.get("time", 120)), 18, CYAN, f_semi))
-	if career_sel == 0 and done_n == 0:
+	if num == 1 and done_n == 0:
 		c2.add_child(_wrap(str(ch.get("intro", "")), 17, Color(WHITE, 0.7)))
 	var intro := _wrap(str(c.get("intro", "")), 19)
 	intro.custom_minimum_size = Vector2(590, 0)
 	c2.add_child(intro)
+	if su.has("skills"):
+		var sk := []
+		for sid in su["skills"]:
+			sk.append(str(Db.skills.get(sid, {}).get("name", sid)).to_upper())
+		c2.add_child(_wrap("HABILIDADES PRESTADAS: " + ", ".join(sk) + " (solo en este desafío)", 17, Color("#c9a4ff")))
 	c2.add_child(_label("OBJETIVOS", 20, WHITE, f_txt))
 	for o in c.get("objectives", []):
 		c2.add_child(_label("○ " + str(o["text"]), 17, WHITE, f_semi))
@@ -1139,7 +1168,7 @@ func _page_progress() -> void:
 	c2.add_child(rb)
 	# 3) habilidades
 	var c3 := _col(cols, "HABILIDADES", 330)
-	c3.add_child(_wrap("Cada habilidad tiene nivel 1 a 3 y se mejora con monedas (150 y 300). Se equipan 2 por personaje.", 16, Color(WHITE, 0.7)))
+	c3.add_child(_wrap("Cada habilidad tiene nivel 1 a 3 y se mejora con monedas (150 y 300). Se equipan 3 por personaje.", 16, Color(WHITE, 0.7)))
 	for id in Save.loadout(cid):
 		var lv := Save.skill_level(id)
 		c3.add_child(_label("%s · NV %d" % [str(Db.skills[id]["name"]).to_upper(), lv], 20, WHITE, f_txt))
@@ -1201,6 +1230,153 @@ func _page_profile() -> void:
 		g.add_child(_label(str(row[1]), 24, WHITE, f_big))
 	var tr: Dictionary = Save.data["training"]
 	vb.add_child(_label("Entrenamiento: %d de %d · %d perfectos" % [tr["makes"], tr["attempts"], tr["perfects"]], 20, CYAN, f_semi))
+
+# ------------------------------------------------------------------ misiones y logros (v0.11)
+
+func _bar(v: float, mx: float, w: float, col: Color) -> ProgressBar:
+	var bar := ProgressBar.new()
+	bar.max_value = maxf(1.0, mx)
+	bar.value = v
+	bar.show_percentage = false
+	bar.custom_minimum_size = Vector2(w, 10)
+	var fg := StyleBoxFlat.new()
+	fg.bg_color = col
+	fg.set_corner_radius_all(3)
+	bar.add_theme_stylebox_override("fill", fg)
+	var bg := StyleBoxFlat.new()
+	bg.bg_color = Color(WHITE, 0.12)
+	bg.set_corner_radius_all(3)
+	bar.add_theme_stylebox_override("background", bg)
+	return bar
+
+func _reward_text(r: Dictionary) -> String:
+	var parts := []
+	if int(r.get("coins", 0)) > 0:
+		parts.append("+%d monedas" % int(r["coins"]))
+	if int(r.get("xp", 0)) > 0:
+		parts.append("+%d XP" % int(r["xp"]))
+	return " · ".join(parts)
+
+func _claim_msg(res: Dictionary) -> void:
+	if not res.get("granted", false):
+		quest_msg = ""
+		return
+	Sfx.play("reward", -4.0)
+	quest_msg = "RECOGIDO: " + _reward_text(res)
+	var acc: Dictionary = res.get("account", {})
+	if int(acc.get("levels", 0)) > 0:
+		quest_msg += " · ¡NIVEL %d!" % int(Save.data["profile"]["level"])
+
+func _page_missions() -> void:
+	var p := _new_page()
+	_header(p, "MISIONES")
+	if quest_msg != "":
+		var qm := _label(quest_msg, 22, Color("#7dff9a"), f_big)
+		qm.position = Vector2(420, 44)
+		p.add_child(qm)
+		quest_msg = ""
+	var cols := HBoxContainer.new()
+	cols.set_anchors_preset(Control.PRESET_FULL_RECT)
+	cols.offset_left = 48
+	cols.offset_top = 112
+	cols.offset_right = -48
+	cols.offset_bottom = -12
+	cols.add_theme_constant_override("separation", 14)
+	p.add_child(cols)
+	# 1) misiones de hoy
+	var c1 := _col(cols, "MISIONES DE HOY", 470)
+	c1.add_child(_wrap("Cambian cada día (fecha del móvil). Cuentan los partidos, la carrera y los ejercicios. Recoge la recompensa a mano.", 16, Color(WHITE, 0.7)))
+	for m in Quests.daily():
+		var d: Dictionary = m["def"]
+		var row := VBoxContainer.new()
+		row.add_theme_constant_override("separation", 3)
+		c1.add_child(row)
+		var top := HBoxContainer.new()
+		row.add_child(top)
+		var tl := _label(("✓ " if m["claimed"] else "") + str(d["text"]), 20, Color(WHITE, 0.55) if m["claimed"] else WHITE, f_txt)
+		tl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		tl.autowrap_mode = TextServer.AUTOWRAP_WORD
+		top.add_child(tl)
+		top.add_child(_label("%d / %d" % [m["cur"], m["goal"]], 20, CYAN, f_big))
+		row.add_child(_bar(m["cur"], m["goal"], 420, Color("#2fbf5a") if m["done"] else ORANGE))
+		var bot := HBoxContainer.new()
+		row.add_child(bot)
+		var rl := _label(_reward_text(d.get("reward", {})), 17, Color("#ffd35c"), f_semi)
+		rl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		bot.add_child(rl)
+		if m["done"] and not m["claimed"]:
+			var id: String = d["id"]
+			var cb := _button("RECOGER", func(): _claim_msg(Quests.claim_mission(id)); go("missions"), Color("#2fbf5a"), 18, 130)
+			cb.custom_minimum_size = Vector2(130, 40)
+			bot.add_child(cb)
+		var sep := HSeparator.new()
+		sep.add_theme_constant_override("separation", 8)
+		c1.add_child(sep)
+	c1.add_child(_label("Misiones cumplidas en total: %d" % int(Save.data["stats"].get("missions_done", 0)), 17, Color(WHITE, 0.6), f_semi))
+	# 2) logros (con desplazamiento)
+	var box := PanelContainer.new()
+	box.add_theme_stylebox_override("panel", _panel_style(0.88))
+	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	box.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	cols.add_child(box)
+	var outer := VBoxContainer.new()
+	box.add_child(outer)
+	var got := 0
+	var total := 0
+	for a in Db.missions_doc.get("achievements", []):
+		var s := Quests.achievement_state(a["id"])
+		got += int(s["claimed"])
+		total += int(s["max"])
+	outer.add_child(_label("LOGROS · %d / %d niveles" % [got, total], 28, ORANGE, f_big))
+	var sc := ScrollContainer.new()
+	sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	outer.add_child(sc)
+	var list := VBoxContainer.new()
+	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	list.add_theme_constant_override("separation", 8)
+	sc.add_child(list)
+	var rw: Array = Db.missions_doc.get("tier_rewards", [])
+	for a in Db.missions_doc.get("achievements", []):
+		var s := Quests.achievement_state(a["id"])
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 12)
+		list.add_child(row)
+		# niveles: dorado = recogido, verde = alcanzado sin recoger, hueco = falta
+		var nc := int(s["claimed"])
+		var nr := int(s["reached"])
+		var nm := int(s["max"])
+		var tw := _painter(row, Rect2(0, 0, 76, 30), func(cc):
+			for k in nm:
+				var ctr := Vector2(13 + k * 25, 15)
+				if k < nc:
+					Glyph.draw_glyph(cc, "star", ctr, 11, Color("#ffd35c"))
+				elif k < nr:
+					cc.draw_circle(ctr, 9, Color("#2fbf5a"))
+				else:
+					cc.draw_arc(ctr, 8, 0, TAU, 20, Color(WHITE, 0.35), 2.0))
+		tw.custom_minimum_size = Vector2(76, 30)
+		tw.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		var mid := VBoxContainer.new()
+		mid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		mid.add_theme_constant_override("separation", 2)
+		row.add_child(mid)
+		var lvl: String = ["", " I", " II", " III"][clampi(int(s["claimed"]), 0, 3)]
+		mid.add_child(_label(str(a["name"]) + lvl, 21, WHITE, f_big))
+		var full := int(s["reached"]) >= int(s["max"])
+		var goal := int(s["next"])
+		var txt := str(a["text"]).replace("{n}", str(goal))
+		mid.add_child(_label(("COMPLETO · " if full and int(s["claimed"]) >= int(s["max"]) else "") + txt + ("" if full else "  (%d / %d)" % [mini(int(s["cur"]), goal), goal]), 16, Color(WHITE, 0.7), f_semi))
+		if not full:
+			mid.add_child(_bar(int(s["cur"]), goal, 300, ORANGE))
+		if int(s["claimed"]) < int(s["reached"]):
+			var id2: String = a["id"]
+			var r2: Dictionary = rw[mini(int(s["claimed"]), rw.size() - 1)] if not rw.is_empty() else {}
+			var cb2 := _button("RECOGER", func(): _claim_msg(Quests.claim_achievement(id2)); go("missions"), Color("#2fbf5a"), 18, 130)
+			cb2.custom_minimum_size = Vector2(130, 40)
+			cb2.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			cb2.tooltip_text = _reward_text(r2)
+			row.add_child(cb2)
 
 func _page_settings() -> void:
 	var p := _new_page()

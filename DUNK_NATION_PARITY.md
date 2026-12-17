@@ -153,4 +153,7 @@ La persona pidió que el menú, los regates y todo lo demás sean iguales a Dunk
 | Pase por la espalda, gancho en carrera | No verificado | P | ✅ v0.10 | Habilidades propias con efecto medido |
 | Entrenamiento de cada movimiento | No verificado | P | ✅ v0.10 (MOVIMIENTOS) | Ejercicio propio con explicación de fallos |
 | Sonidos de los movimientos | No verificado | P | 🟨 v0.10 | Sintetizados y propios; sin escuchar en este entorno |
+| Misiones diarias | No verificado en detalle | ? / P | ✅ v0.11 (3 al día de 15, locales) | Catálogo y recompensas propios; sin servidor, usa la fecha del móvil |
+| Logros | No verificado en detalle | ? / P | ✅ v0.11 (15, con 3 niveles) | Nombres y metas propios |
+| Carrera por capítulos | Partidos contra la CPU en progresión | V | ✅ capítulos 1 y 2 (10 desafíos) | Historia, personajes y objetivos propios |
 

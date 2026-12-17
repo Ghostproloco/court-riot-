@@ -1,9 +1,38 @@
-## Ayudas de la carrera (capítulo 1): orden, desbloqueo y de dónde sale cada prenda.
+## Ayudas de la carrera: orden, desbloqueo y de dónde sale cada prenda. (v0.11) Varios capítulos: los desafíos
+## son una sola lista en orden y cada uno dice a qué capítulo pertenece; se abren uno tras otro.
 class_name Career
 extends RefCounted
 
 static func challenges() -> Array:
 	return Db.career_doc.get("challenges", [])
+
+## Cabeceras de capítulo [{id, title, intro}] (formato viejo: una sola «chapter»).
+static func chapters() -> Array:
+	var cs: Array = Db.career_doc.get("chapters", [])
+	if cs.is_empty() and Db.career_doc.has("chapter"):
+		return [Db.career_doc["chapter"]]
+	return cs
+
+## Índices (en la lista completa) de los desafíos de un capítulo.
+static func in_chapter(ch_id: String) -> Array:
+	var out := []
+	var all := challenges()
+	var first: String = str(chapters()[0]["id"]) if not chapters().is_empty() else ""
+	for i in all.size():
+		if str(all[i].get("chapter", first)) == ch_id:
+			out.append(i)
+	return out
+
+## Capítulo de un desafío (por índice).
+static func chapter_of(i: int) -> String:
+	var all := challenges()
+	var first: String = str(chapters()[0]["id"]) if not chapters().is_empty() else ""
+	return str(all[i].get("chapter", first)) if i >= 0 and i < all.size() else first
+
+## Un capítulo está abierto si su primer desafío lo está.
+static func chapter_open(ch_id: String) -> bool:
+	var idx := in_chapter(ch_id)
+	return not idx.is_empty() and unlocked(int(idx[0]))
 
 static func state(id: String) -> Dictionary:
 	var e = Save.data["career"].get(id, {})
@@ -44,6 +73,8 @@ static func match_cfg(id: String) -> Dictionary:
 	var cfg := {"mode": "career", "challenge": id, "human": human, "format": int(su.get("format", 3)),
 		"difficulty": str(su.get("difficulty", "normal")), "minutes": float(su.get("time", 120)) / 60.0,
 		"target": int(su.get("target", 99)), "control": "single", "first": int(su.get("first", 0))}
+	if su.has("skills"):
+		cfg["skills"] = su["skills"].duplicate()   # (v0.11) habilidades prestadas en este desafío
 	var r0: Array = [human]
 	var mates = su.get("mates", [])
 	if mates is String:
