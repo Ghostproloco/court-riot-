@@ -17,7 +17,9 @@
     - interfaz: `menu.gd` → `_page_modes`, `_page_kotc`, `_page_cup`, `_page_league`, `_page_lastshot`,
       `_page_events`, `_page_rival`; `hud.gd` → resultados con el modo y `menu_page()`;
     - pruebas `-- --solo-v18` (114); capturas `tools/shots_v18.tscn -- --out=DIR`;
-    - web: rama `claude/web` y artefacto (versión en la sección «Web» de abajo).
+    - web: rama `claude/web` b7c8d5e, artefacto versión 1797543972-2ec1 (próxima `base_version`); prueba web
+      `scratchpad/webv18.js` (844x390, toques emulados: portada → MODOS → KOTC → partido → pausa → salir →
+      aviso de abandono → LAST SHOT → EVENTOS → RIOT CUP), 0 errores de consola.
   - **Siguiente** (resto del punto 28 del encargo):
     - TRIPLE CONTEST (5 posiciones, balones especiales, tiempo, medidor, récord y dificultad): se puede hacer
       sobre el modo `training` o con un `Drill` nuevo;
@@ -187,7 +189,8 @@
   Blender) no se suben.
 
 ## Publicación
-- **Artefacto privado actualizado a v0.13: versión 1797489487-b96c** (rama `claude/web` en 38ac3e6). Desde la v0.8 en cada
+- **Artefacto privado actualizado a v0.18: versión 1797543972-2ec1** (rama `claude/web` en b7c8d5e).
+- Antes, v0.13: versión 1797489487-b96c (rama `claude/web` en 38ac3e6). Desde la v0.8 en cada
   actualización solo cambian `index.html` e `index.data.js` (`index.wasm` e `index.js` tienen el mismo hash).
 - Web v0.7 publicada como artefacto privado: versión **1797431315-2c4f** (https://claude.ai/artifact/6XsiUyESGnd3NmvYjky5GQ). En la próxima publicación solo cambian
   `index.html` e `index.data.js` si no cambia el motor (copiarlos a `scratchpad/pub/` y llamar antes a

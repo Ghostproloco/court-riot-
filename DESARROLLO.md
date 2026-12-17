@@ -155,6 +155,7 @@ AUTOMÁTICAMENTE desde la v0.4.
 | Canasta sobre la bocina | VERIFICADO AUTOMÁTICAMENTE (reglas) |
 | RIVAL NIGHT: 7 equipos temáticos | VERIFICADO AUTOMÁTICAMENTE y en captura |
 | Eventos semanales con tema y modificadores; cambiar la fecha no bloquea | VERIFICADO AUTOMÁTICAMENTE (7 días, 12 temas aplicados al desafío del martes, premio una vez por fecha, sábado y domingo enlazados) y en captura |
+| Menú de modos y partido de KOTC en la web (toques), salir a mitad, LAST SHOT, EVENTOS y RIOT CUP | VERIFICADO CON TOQUES EMULADOS (Chromium 844x390, 0 errores de consola) |
 | TRIPLE CONTEST, DUNK BATTLE, SURVIVAL COURT, DRAFT CHALLENGE, STREET LAB, CUSTOM MATCH ampliado, STORY MODE | PENDIENTE (no aparecen en el menú) |
 | Todo en un iPhone o Android | PENDIENTE DE IPHONE REAL · PENDIENTE DE ANDROID REAL |
 

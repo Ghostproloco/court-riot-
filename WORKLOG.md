@@ -45,6 +45,11 @@ eventos semanales).
 - Equilibrio 3x3 con semilla 9: igual que en la v0.17 (`docs/balance/v0.18_3x3_24_s9.txt`).
 - Capturas con `tools/shots_v18.tscn` (`docs/media/v0.18/`): se corrigió el aviso «offline», que pisaba el
   título, y algunos textos que se perdían sobre el fondo.
+- Web (Chromium 844x390, toques emulados, `scratchpad/webv18.js`): portada → MODOS → KING OF THE COURT → JUGAR
+  (partido 1v1 contra NOVA) → PAUSA → SALIR AL MENÚ (vuelve a KOTC con el aviso de abandono y el rival siguiente,
+  ROCCO) → VOLVER → LAST SHOT → EVENTOS → RIOT CUP; consola sin errores. `index.wasm` e `index.js` sin cambios;
+  `index.data.js` 29,2 MB.
+- Rama `claude/web` b7c8d5e; artefacto actualizado a la versión 1797543972-2ec1.
 
 ### No probado
 - Jugar a mano LAST SHOT, los eventos y los niveles altos de la IA (sensación y dificultad).
