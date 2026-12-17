@@ -618,3 +618,8 @@ para detrás y que no pueda coger rebote» y «que no sea tan rápido todo».
   la prueba bloquea antes de saltar).
 - Resultados: suite completa 684 bien, 0 fallos; `--solo-v16` 25/25; soak 30 partidos 0 problemas; mono (600 y
   700) 0 problemas; capturas en `docs/media/v0.16/`.
+- Web: exportada (paquete 24,7 MB; `index.wasm` e `index.js` sin cambios), rama `claude/web` e77bc02, artefacto
+  versión 1797525722-ffa9. Probada en Chromium 844x390 con toques emulados: portada con «v0.16 · prototipo»,
+  EMPEZAR, partido; manteniendo el botón 2 a intervalos aparecen BLOQUEAR / REBOTE con el balón en el aire y los
+  avisos «¡TRIPLE DE BLOCK 7! +3» y «¡TRIPLE DE RIOT! +3». Consola sin errores. No se pudo comprobar desde la web
+  que el empujón ocurra (solo el botón y la pose); el empujón está comprobado en las pruebas automáticas.
