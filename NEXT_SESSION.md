@@ -14,8 +14,9 @@
       personaje y `energy_used` en los resultados; pantallas `menu.gd` → `_page_contest`, `_page_dunk`,
       `_page_survival`, `_page_draft`;
     - pruebas `-- --solo-v19` (100); capturas `tools/shots_v19.tscn -- --out=DIR`;
-    - web: rama `claude/web` (ver el commit «Web v0.19»), artefacto: ver abajo la versión que será la próxima
-      `base_version`; pruebas web `scratchpad/webv19.js` y `webv19b.js` (844x390, toques emulados).
+    - web: rama `claude/web` a7eee5d, artefacto versión 1797551301-1003 (próxima `base_version`; se suben solo
+      `index.html` e `index.data.js` si el motor no cambia); pruebas web `scratchpad/webv19.js` y `webv19b.js`
+      (844x390, toques emulados).
   - **Siguiente** (lo que queda del punto 28 del encargo):
     - STREET LAB (laboratorio de habilidades y movimientos);
     - CUSTOM MATCH ampliado (los modificadores `pts_three`, `pts_dunk`, `no_skills`, `no_talents`, `court`,
