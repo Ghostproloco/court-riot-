@@ -103,6 +103,8 @@
   Blender) no se suben.
 
 ## Publicación
+- **Artefacto privado actualizado a v0.13: versión 1797489487-b96c** (rama `claude/web` en 38ac3e6). Desde la v0.8 en cada
+  actualización solo cambian `index.html` e `index.data.js` (`index.wasm` e `index.js` tienen el mismo hash).
 - Web v0.7 publicada como artefacto privado: versión **1797431315-2c4f** (https://claude.ai/artifact/6XsiUyESGnd3NmvYjky5GQ). En la próxima publicación solo cambian
   `index.html` e `index.data.js` si no cambia el motor (copiarlos a `scratchpad/pub/` y llamar antes a
   `list_files`).

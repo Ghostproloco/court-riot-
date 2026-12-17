@@ -468,5 +468,7 @@ No hay pagos con dinero real.
 ### No comprobado
 - **En un iPhone**: nada (ni el aspecto de las caras con la pantalla del móvil, ni el rendimiento).
 - El ritmo de la economía con personas (cuántos días cuesta fichar): son cálculos.
-- La ventana del premio diario solo se ha visto en la prueba del menú, no en una captura.
+- Web v0.13 exportada y probada en Chromium (render por software, 844x390, toque emulado): sale la ventana del premio
+  diario (`docs/media/v0.13/v13_web_premio_diario.png`), se cierra, se juega un partido y se regatea sin errores en
+  la consola. Rama `claude/web` en el commit 38ac3e6; artefacto privado actualizado a la versión 1797489487-b96c.
 - No hay vídeo de esta versión: los cambios son de menú y de aspecto, y van en capturas.
