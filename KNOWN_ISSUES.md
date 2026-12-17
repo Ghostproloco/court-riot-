@@ -14,6 +14,11 @@
 - Al cargar la web no hay barra de progreso real mientras baja el motor (solo una barra indeterminada).
 
 ## Arte
+- **v0.12:** el enfriamiento de cada regate (1,2–2,4 s) es una decisión propia sin probar con las manos; puede que
+  convenga acortarlo. «Por la espalda → giro» encadenados (KAI): un fotograma del balón a 0,235 m (límite de
+  `ball_track` 0,21) al empezar el giro. Las animaciones de tiro, mates y celebración tienen dedos pero no se
+  revisaron una a una de cerca. Los retratos de la portada (botones PARTIDO, CARRERA…) siguen hechos con los modelos
+  de la v0.11. El rendimiento con 62 huesos por personaje no se ha medido en un móvil.
 - **v0.9:** las animaciones nuevas se revisaron en imágenes sueltas y en el vídeo; el molino gira el brazo por el
   costado y el balón puede rozar la cadera desde algunos ángulos. Las celebraciones no tienen balón (se suelta antes).
   (Desde la v0.10 el molino y el hachazo tienen su propio sonido de mate.)

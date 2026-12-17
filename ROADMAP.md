@@ -77,6 +77,14 @@ Leyenda: ✅ hecho y probado · 🟡 hecho sin probar del todo · ⬜ pendiente 
 - 🟡 Personalización: conjunto alternativo por personaje (v0.4). ⬜ Celebraciones y más prendas (solo cosméticos, sin pagos)
 - ⬜ Más canchas
 
+## v0.12 · Realismo y errores (petición de la persona)
+- ✅ Bote de verdad (palma abajo, empuje, bote, vuelta a la palma) y regates que botan pegados al cuerpo
+- ✅ Enfriamiento por regate visible en el botón REGATE (y la IA lo respeta)
+- ✅ Cinco dedos por mano (62 huesos), cuerpos más atléticos, camiseta metida
+- ✅ Caza de errores con partidos simulados (`tools/soak.tscn`): 2 errores de juego arreglados
+- ⬜ Revisar de cerca tiro, mates y celebraciones con los dedos · ⬜ regenerar los retratos de la portada
+- ⬜ Ajustar los enfriamientos jugando con las manos (en un móvil)
+
 ## Hito 5 · Multijugador
 - ⬜ Servidor autoritativo (la lógica ya está separada del dibujo y es determinista por semilla)
 - ⬜ Antes de usar cualquier servicio externo se explicarán los requisitos de alojamiento y su coste

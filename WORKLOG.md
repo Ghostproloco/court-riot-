@@ -2,6 +2,55 @@
 
 Qué se hizo, cómo se comprobó y qué no se comprobó. Lo más reciente arriba.
 
+## 2026-12-17 · v0.12 · Bote de verdad, enfriamiento de regates, cinco dedos, cuerpos y caza de errores
+
+Petición de la persona: más realismo (codos, dedos, «de todo»), que el bote se note («no se ve ni bien botar»,
+«cuando toca el botón de drible… parece que no bota nada»), que haya enfriamiento en el regate, arreglar errores
+y acercarse a Dunk Nation. Se trabajó en eso; no se copia arte ni interfaz de ningún juego.
+
+### Hecho
+- `blender/build_vroid.py`: dedos completos (índice, anular, meñique de 3 falanges, corazón y pulgar de 3): 62 huesos.
+  Cuerpo de jugador (`shape_body`: grosor por segmento, «ath» en `vroid_cast.py`; `_shoulders_hands`: hombros +2,2 cm
+  y manos ×1,08, malla y articulaciones a la vez). Camiseta metida (`_hem`, cintura del pantalón por fuera) y algo
+  suelta bajo el pecho (`_hang`). Muñequeras cortadas por planos perpendiculares al antebrazo (`cuts` admite planos).
+  El dorsal baja si alguna letra cae en el escote.
+- `blender/anims.py`: IK con orientación de la palma (`nL`/`nR`), curvatura y apertura de los dedos (`fing`, `spr`),
+  ciclo de bote nuevo (`dribble_keys`, `dribble_arm2`, `drib_body_push`; evento `release`), regates con normales de
+  palma, puntos de bote más cerca del cuerpo y tiempos de bote revisados (retroceso con el ciclo nuevo).
+- `player_visual.gd`: palma con dedos × través de la mano; `_dribble_ball` (balón pegado a la palma hasta soltarlo,
+  cae acelerando, sube frenando); en los regates el punto de bote sigue al cuerpo hasta el suelo.
+- Enfriamiento: `dribbles.json` (`cd` por regate), `Player.drib_used`, `drib_cd_left`, `drib_cd_max`; `begin_dribble`
+  rechaza regates desconocidos y en recarga; `HumanInput.drib_preview` y la rueda dan el enfriamiento; botón REGATE
+  con anillo y cuenta atrás (`touch_controls.gd`); la IA solo elige regates listos; texto propio en los ejercicios.
+- Herramientas nuevas: `tools/closeup.tscn` (primeros planos de bote y regates; escena «recarga» con la interfaz;
+  `--frames` para vídeo), `tools/drib_probe.tscn` (balón y palmas por fotograma en coordenadas del personaje),
+  `tools/soak.tscn` (partidos simulados con vigilancia: `--n`, `--monkey` pulsa botones al azar en partidos, los 10
+  desafíos y los 11 ejercicios, `--visual` con animaciones y HUD). `render_review.py --manos`.
+- Arreglos (ver CHANGELOG): pantalla de resultados, ejercicio de rebote, texto de recarga, regate desconocido, HUD.
+- `tests/tests_v12.gd` (44 pruebas): enfriamiento, combos, vista previa del botón, regate desconocido, IA en recarga,
+  bote parado (palma al balón y mirando al suelo), los 6 regates con bote (toca el suelo, bota a menos de 0,62 m del
+  jugador, acaba en la palma), pantalla de resultados completa y rebote con PEDIR. `tests_v05.gd`: la prueba de robo
+  por exposición repite el regate 160 veces y ahora limpia el enfriamiento entre intentos.
+
+### Comprobado
+- Suite completa: **505 bien, 0 fallos**; `check.tscn`: 0 errores.
+- Las pruebas de resultados y de rebote **fallan con el código de la v0.11** y pasan con el nuevo (comprobado).
+- `ball_track`: 85 de 86 combinaciones dentro de criterio (antes de tocar los tiempos, 15 fuera). Queda fuera
+  «por la espalda → giro» de KAI: un fotograma a 0,235 m (límite 0,21) al empezar el giro.
+- `soak`: 120 partidos solo IA (formatos 1/2/3, 3 dificultades, 5 personajes) sin problemas; 80 partidos + 40
+  desafíos + 44 ejercicios con el «mono» sin problemas; 33 con gráficos (`--visual`) sin errores ni avisos.
+- Capturas de cerca antes (v0.11, desde el commit 22b412d) y después con la misma cámara, y vídeo a media velocidad:
+  `docs/media/v0.12/`. Captura del botón REGATE recargando. Portada y NOVEDADES.
+- Web exportada y abierta en Chromium (portada → PARTIDO → EMPEZAR → partido en juego) sin errores en la consola.
+
+### No comprobado
+- **No probado en un iPhone real** ni con el dedo: ni el tacto del enfriamiento ni el rendimiento con 62 huesos por
+  personaje (×6 en 3x3). El render es por software; no se puede extrapolar al móvil.
+- El botón REGATE en recarga no se pudo ver en la web (en la captura del navegador estábamos defendiendo); sí en
+  Godot (captura `v12_regate_recarga_45.jpg`).
+- Sonido sin escuchar (no hay salida de audio aquí).
+- Los valores de enfriamiento son una decisión propia: falta que alguien juegue y diga si son largos o cortos.
+
 ## 2026-12-17 · v0.11 · Misiones del día, logros y capítulo 2 de la carrera
 
 Petición de la persona: «Sigue» (tras la v0.10). Se hizo la Entrega 4 del ROADMAP menos el vestuario con más ranuras.

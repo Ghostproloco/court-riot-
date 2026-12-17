@@ -1379,8 +1379,8 @@ func on_dribble(p, mv: String) -> void:
 ## regate), está a menos de 1,7 m y no lo ha sufrido en los últimos 5 s. Si se mantiene quieto o
 ## acompaña la salida, no pasa nada: el regate solo gana el espacio que dan su aceleración y su lectura.
 ## Regate pedido sin energía suficiente (para explicarlo en los ejercicios).
-func on_drib_fail(p, mv: String, cost: float) -> void:
-	_log("drib_fail", {"p": p.name, "move": mv, "why": "energy", "cost": snappedf(cost, 0.01), "energy": snappedf(p.energy, 0.01)})
+func on_drib_fail(p, mv: String, cost: float, why := "energy") -> void:
+	_log("drib_fail", {"p": p.name, "move": mv, "why": why, "cost": snappedf(cost, 0.01), "energy": snappedf(p.energy, 0.01)})
 
 func on_drib_cut(p, mv: String, exit_dir: Vector3) -> void:
 	var br: Dictionary = Db.dribbles_doc["break"]

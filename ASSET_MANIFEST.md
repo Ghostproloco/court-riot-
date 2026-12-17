@@ -15,6 +15,8 @@ VRoid Studio publicadas por pixiv (ver la primera fila). El resto sigue siendo p
 | Animaciones v0.9 (10: mate a una mano, hachazo, molino, paso europeo, bombita, fade, pase picado, pase sin mirar, 2 celebraciones); 50 en total por personaje | dentro de `game/assets/characters/*.glb` | `blender/anims.py` → `v09()` | propia |
 | Animaciones v0.10 (4: alley a una mano, alley con molino, alley con hachazo, pase por la espalda); 54 en total por personaje. Triángulos tras regenerar: KAI 26 243, NOVA 26 351, GHOST 26 004, BRICK 26 114, ROCCO 16 615 | dentro de `game/assets/characters/*.glb` | `blender/anims.py` → `v10()` | propia |
 | Sonidos v0.10: `slam_big`, `crowd_ooh`, `skill_on`, `pass_snap`, `spin_whoosh` | `game/assets/sfx/*.wav` | `tools/gen_sfx.py` (síntesis) | propia |
+| Personajes v0.12: esqueleto de **62 huesos** (dedos completos: índice, corazón, anular, meñique y pulgar de 3 falanges), cuerpo más atlético (grosor por segmento, hombros, manos), camiseta metida, 54 animaciones. Triángulos: KAI 25 841, NOVA 26 002, GHOST 25 456, BRICK 25 706, ROCCO 16 261 | `game/assets/characters/*.glb` | `blender/build_vroid.py <id>` + `blender/anims.py` | CC0 (bases) + propia |
+| Capturas y vídeo v0.12 (antes/después de cerca, botón en recarga, manos, cuerpo) | `docs/media/v0.12/` | `game/tools/closeup.tscn`, `blender/render_review.py` | propia |
 | Sonido v0.11: `reward` (recompensa de misión o logro) | `game/assets/sfx/reward.wav` | `tools/gen_sfx.py` (síntesis) | propia |
 | Icono «medal» (v0.11) | dibujado en código | `game/scripts/ui/glyph.gd` | propia |
 | Textos de misiones, logros y capítulo 2 | `game/data/missions.json`, `game/data/career.json` | escritos para COURT RIOT | propia |

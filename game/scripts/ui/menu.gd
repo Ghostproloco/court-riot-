@@ -238,16 +238,17 @@ func _app():
 # ------------------------------------------------------------------ páginas
 
 const NEWS_V08 := [
+	"v0.12 · BOTE DE VERDAD: la mano empuja el balón con la palma hacia abajo, bota en el suelo y vuelve a la palma. Los regates botan pegados al cuerpo.",
+	"v0.12 · ENFRIAMIENTO DE REGATES: cada regate tarda en recargarse (de 1,2 s a 2,4 s); el botón REGATE muestra la cuenta atrás. Encadena regates distintos.",
+	"v0.12 · CUERPOS NUEVOS: cinco dedos por mano, brazos y piernas más fuertes, hombros más anchos y camiseta metida por dentro.",
+	"v0.12 · ARREGLOS: la pantalla de resultados se cortaba a medias y el ejercicio de rebote se quedaba parado si pedías el balón.",
 	"v0.11 · MISIONES: 3 misiones nuevas cada día y 15 logros con 3 niveles. Recoge monedas y XP en el botón verde MISIONES.",
 	"v0.11 · CARRERA capítulo 2, LA LIGA DEL PUENTE: alley-oops, movimientos de habilidad prestados, robos, tu activa y una final a 15 en difícil.",
-	"v0.10 · Alley-oop con tipos: a una mano (desde el ala), con MOLINO o con HACHAZO si llevas la habilidad.",
-	"v0.10 · Pase por la espalda en carrera y gancho en carrera: 33 habilidades.",
-	"v0.10 · Entrenamiento MOVIMIENTOS: practica cada movimiento de habilidad y te dice qué faltó si no sale.",
-	"v0.10 · Sonidos nuevos: mate fuerte, «¡uuuh!» del público, habilidad activa y pase con golpe de muñeca.",
-	"Antes: v0.9 mates nuevos y 31 habilidades · v0.8 personajes anime y portada nueva · v0.7 arco de defensa y alley-oop.",
+	"Antes: v0.10 alley-oop por tipos, gancho, entrenamiento MOVIMIENTOS y sonidos · v0.9 mates nuevos y 31 habilidades · v0.8 personajes anime y portada nueva · v0.7 arco de defensa y alley-oop.",
 ]
 const TIPS := [
 	"Defiende con el arco VERDE: entre tu rival y el aro, a un paso.",
+	"Cada regate se recarga: si el botón REGATE muestra segundos, haz otro regate distinto.",
 	"Pasa cuando tu compañero corte al aro: pase alto, alley-oop.",
 	"Desliza el dedo en el botón de regate para elegir el movimiento.",
 	"Suelta el tiro en la zona verde del indicador para un tiro perfecto.",
@@ -505,7 +506,7 @@ func _page_main() -> void:
 	pl.size = Vector2(500, 30)
 	pl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	p.add_child(pl)
-	var ver := _label("v0.11 · prototipo", 15, Color(WHITE, 0.5), f_semi)
+	var ver := _label("v0.12 · prototipo", 15, Color(WHITE, 0.5), f_semi)
 	ver.position = Vector2(W - 150, H - 26)
 	p.add_child(ver)
 

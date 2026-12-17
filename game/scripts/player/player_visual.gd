@@ -25,6 +25,9 @@ var ring: MeshInstance3D
 var cur := ""
 var bones := {}
 var _last_phase := 0.0
+var five_fingers := false       # (v0.12) modelo con los cinco dedos separados
+var _rel_pt := Vector3.ZERO     # (v0.12) dónde soltó la mano el balón en el bote actual
+var _rel_anim := ""
 var flash_t := 0.0
 var model_id := ""             # modelo GLB en uso (los puntos de bote de los regates dependen de la estatura)
 var _last_ball := Vector3.ZERO # balón dibujado en el fotograma anterior (continuidad al soltarlo)
@@ -86,8 +89,10 @@ func setup(player) -> void:
 		var info := Db.anim_info(n)
 		var an := ap.get_animation(n)
 		an.loop_mode = Animation.LOOP_LINEAR if info.get("loop", false) else Animation.LOOP_NONE
-	for b in ["LeftHand", "RightHand", "LeftFingers1", "RightFingers1", "LeftFingers2", "RightFingers2"]:
+	for b in ["LeftHand", "RightHand", "LeftFingers1", "RightFingers1", "LeftFingers2", "RightFingers2",
+			"LeftIndex1", "RightIndex1", "LeftLittle1", "RightLittle1"]:
 		bones[b] = skel.find_bone(b)
+	five_fingers = bones["LeftIndex1"] >= 0 and bones["RightLittle1"] >= 0
 	ring = MeshInstance3D.new()
 	var tm := TorusMesh.new()
 	tm.inner_radius = 0.42
@@ -247,13 +252,21 @@ func update(dt: float) -> void:
 func _bone_pos(name: String) -> Vector3:
 	return skel.global_transform * skel.get_bone_global_pose(bones[name]).origin
 
+## [punto de la palma, normal que sale de la palma]. (v0.12) Con los cinco dedos la normal sale de la
+## dirección de los dedos y del través de la mano (índice → meñique): no depende de cuánto se doblen los dedos.
+## Misma regla que anims.palm_normal() en Blender.
 func palm(side: String) -> Array:
 	var n := "Left" if side == "L" else "Right"
 	var h := _bone_pos(n + "Hand")
 	var f1 := _bone_pos(n + "Fingers1")
-	var f2 := _bone_pos(n + "Fingers2")
 	var d := (f1 - h).normalized()
-	var nv := ((f2 - f1) - d * (f2 - f1).dot(d)).normalized()
+	var nv: Vector3
+	if five_fingers:
+		var across := (_bone_pos(n + "Index1") - _bone_pos(n + "Little1")).normalized()
+		nv = (d.cross(across) if side == "L" else across.cross(d)).normalized()
+	else:
+		var f2 := _bone_pos(n + "Fingers2")
+		nv = ((f2 - f1) - d * (f2 - f1).dot(d)).normalized()
 	return [h.lerp(f1, 0.6), nv]
 
 ## Posición dibujada del balón si lo lleva este jugador. Misma regla que blender/render_review.py.
@@ -324,31 +337,72 @@ func _drib_ball() -> Vector3:
 			break
 		if tt < float(b["catch"]):
 			if not _drib_seg.has(i):
-				var lp := Vector3(float(b["pt"][0]), 0.0, -float(b["pt"][1]))
-				var fl: Vector3 = skel.global_transform * lp
-				# el balón viaja con el cuerpo: bota donde estará la mano a medio camino entre el bote y la recogida
-				fl += p.vel * maxf(0.5 * (float(b["floor"]) + float(b["catch"])) - tt, 0.0) / tempo
-				fl.y = R
 				# sale de la palma de ahora (sigue a la mano); si el balón venía de otro sitio (regate
 				# encadenado con el balón aún en el aire), de donde estaba, para no saltar
 				var pr0: Array = palm(str(b["from"]))
 				var held: Vector3 = pr0[0] + pr0[1] * (R + 0.012)
 				var start: Vector3 = held if _last_ball == Vector3.ZERO or _last_ball.distance_to(held) < 0.15 else _last_ball
-				_drib_seg[i] = {"p0": start, "fl": fl, "snd": false}
+				_drib_seg[i] = {"p0": start, "fl": Vector3.ZERO, "snd": false}
 			var sg: Dictionary = _drib_seg[i]
 			if tt < float(b["floor"]):
+				# (v0.12) el punto de bote va pegado al cuerpo hasta que el balón toca el suelo: antes se
+				# extrapolaba con la velocidad del momento de soltar (la del amago, hacia el otro lado) y el
+				# balón botaba por fuera del cuerpo cuando el jugador salía en la otra dirección
+				var lp := Vector3(float(b["pt"][0]), 0.0, -float(b["pt"][1]))
+				var fl: Vector3 = skel.global_transform * lp
+				fl.y = R
+				sg["fl"] = fl
 				var u := (tt - float(b["rel"])) / maxf(float(b["floor"]) - float(b["rel"]), 0.001)
-				return (sg["p0"] as Vector3).lerp(sg["fl"], u * u * 0.15 + u * 0.85)   # cae acelerando (pico ×1,15)
+				var dn := (sg["p0"] as Vector3).lerp(fl, u)                      # de lado, a ritmo constante
+				dn.y = lerpf((sg["p0"] as Vector3).y, fl.y, u * u * 0.35 + u * 0.65)   # sale empujado y acelera hacia el suelo
+				return dn
+			if sg["fl"] == Vector3.ZERO:
+				var lp2 := Vector3(float(b["pt"][0]), 0.0, -float(b["pt"][1]))
+				var fl2: Vector3 = skel.global_transform * lp2
+				fl2.y = R
+				sg["fl"] = fl2
 			if not sg["snd"]:
 				sg["snd"] = true
 				Sfx.play("bounce", -5.0, 0.95 + randf() * 0.1)
 			var pr: Array = palm(str(b["to"]))
 			var tgt: Vector3 = pr[0] + pr[1] * (R + 0.012)
 			var u2 := (tt - float(b["floor"])) / maxf(float(b["catch"]) - float(b["floor"]), 0.001)
-			return (sg["fl"] as Vector3).lerp(tgt, u2)
+			var up := (sg["fl"] as Vector3).lerp(tgt, u2)
+			up.y = lerpf((sg["fl"] as Vector3).y, tgt.y, 1.0 - (1.0 - u2) * (1.0 - u2) * 0.35 - (1.0 - u2) * 0.65)   # sube frenando
+			return up
 		hand_now = str(b["to"])
 	var ph: Array = palm(hand_now)
 	return ph[0] + ph[1] * (R + 0.012)
+
+## (v0.12) Bote de verdad (ver blender/anims.py, dribble_arm2): mientras la mano empuja (fase < rel) el balón
+## va pegado a la palma; luego cae acelerando hasta el suelo (fase 0,5), sube frenando y llega a la palma en
+## 1,0, donde la mano lo recibe. Bota algo por delante en carrera.
+func _dribble_ball(phase: float, rel: float, pr: Array) -> Vector3:
+	var R := Ball.R
+	var on_palm: Vector3 = pr[0] + pr[1] * (R + 0.012)
+	on_palm.y = maxf(on_palm.y, R)
+	var prev := _last_phase
+	_last_phase = phase
+	if phase < rel:
+		_rel_pt = on_palm
+		_rel_anim = cur
+		return on_palm
+	if _rel_anim != cur or _rel_pt == Vector3.ZERO:
+		# se entra al bote a mitad de ciclo (otra animación antes): se sale de donde estaba el balón dibujado
+		_rel_pt = _last_ball if _last_ball != Vector3.ZERO and _last_ball.distance_to(on_palm) < 0.8 else on_palm
+		_rel_anim = cur
+	var fwd := Vector3(sin(p.yaw), 0, cos(p.yaw))
+	var spd := Vector2(p.vel.x, p.vel.z).length()
+	var floor_pt: Vector3 = Vector3(pr[0].x, R, pr[0].z) + fwd * (0.04 + 0.05 * clampf(spd / 5.0, 0.0, 1.0))
+	if phase < 0.5:
+		var s := (phase - rel) / (0.5 - rel)
+		var f := 0.4 * s + 0.6 * s * s                 # sale empujado y acelera hacia el suelo
+		var xz := _rel_pt.lerp(floor_pt, s)
+		return Vector3(xz.x, lerpf(_rel_pt.y, R, f), xz.z)
+	var u := (phase - 0.5) / 0.5
+	var g := 1.0 - (0.4 * (1.0 - u) + 0.6 * (1.0 - u) * (1.0 - u))   # sube frenando hasta la mano
+	var xz2 := floor_pt.lerp(on_palm, u)
+	return Vector3(xz2.x, lerpf(R, on_palm.y, g), xz2.z)
 
 func _ball_visual_raw() -> Vector3:
 	if p.state == Player.DRIB and str(p.st.get("move", "")) != "spin":
@@ -368,10 +422,15 @@ func _ball_visual_raw() -> Vector3:
 		var phase := fmod(ap.current_animation_position, info["length"]) / float(info["length"])
 		if _last_phase < 0.5 and phase >= 0.5:
 			Sfx.play("bounce", -6.0 + randf() * 2.0, 0.95 + randf() * 0.1)
-		_last_phase = phase
-		var top := maxf(c.y - R, R)
-		var y := R + (top - R) * pow((phase - 0.5) / 0.5, 2.0)
-		return Vector3(c.x, y, c.z) + Vector3(pr[1].x, 0, pr[1].z) * 0.05
+		var rel := Db.ev(n, "release", -1.0) / float(info["length"])
+		if rel <= 0.0 or not five_fingers:
+			# modelo antiguo (sin el ciclo de empuje): el balón sube y baja bajo la palma
+			_last_phase = phase
+			var top := maxf(c.y - R, R)
+			var y := R + (top - R) * pow((phase - 0.5) / 0.5, 2.0)
+			return Vector3(c.x, y, c.z) + Vector3(pr[1].x, 0, pr[1].z) * 0.05
+		return _dribble_ball(phase, rel, pr)
+	
 	if n.begins_with("crossover"):
 		var from: String = p.st.get("from", "R")
 		var to := "L" if from == "R" else "R"

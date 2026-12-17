@@ -347,6 +347,7 @@ func test_defense() -> void:
 			_place(hh, Vector3(0, 0, 6.5))
 			ms.ball.give(hh)
 			hh.hand = "R"
+			hh.drib_used.clear()      # (v0.12) cada intento es independiente: sin enfriamiento entre ellos
 			hh.begin_dribble(mv)
 			# instante de máxima exposición de cada regate
 			hh.t = 0.2 if mv == "cross" else 0.25

@@ -60,6 +60,10 @@ func _aip(p, key: String) -> float:
 ## Un compañero pide el balón: el que lo lleva lo evalúa (hueco del receptor y riesgo de la línea).
 ## Devuelve si pasa. Si no, contesta por qué.
 func consider_call(h, caller, cut := false) -> bool:
+	if h.role == "shoot":
+		# (v0.12) ejercicio de rebote: el tirador no pasa (antes decía «¡AHÍ VA!» y se quedaba quieto con el balón)
+		game.call_reply(caller, "VA A TIRAR", false)
+		return false
 	if h.busy() and h.state != Player.CATCH:
 		game.call_reply(caller, "ESPERA…", false)
 		return false
@@ -250,14 +254,21 @@ func _handler(p) -> void:
 		p.intent.face = Vector2(-p.position.x, -p.position.z)
 		return
 	if p.role == "shoot":
-		# ejercicio de rebote: tira tras un instante
-		if pl.get("kind", "") == "":
+		# ejercicio de rebote: tira tras un instante. (v0.12) Cualquier otro plan (p. ej. «pasar» porque el
+		# jugador pulsó PEDIR) se ignora: antes se quedaba con el balón para siempre y el ejercicio se paraba
+		if not str(pl.get("kind", "")) in ["role_wait", "role_shot"]:
 			plan[p] = {"kind": "role_wait"}
 			timers[p] = 0.9
 		elif pl["kind"] == "role_wait" and timers.get(p, 0.0) <= 0.0:
 			p.intent.shoot_down = true
 			p.intent.shoot_held = true
-			plan[p] = {"kind": "hold", "bias": 0.0}
+			plan[p] = {"kind": "role_shot"}
+			timers[p] = 1.5
+		elif pl["kind"] == "role_shot" and timers.get(p, 0.0) <= 0.0 and p.has_ball and p.state == Player.FREE:
+			# (v0.12) el tiro no salió (p. ej. lo pulsó en mitad de otra acción): lo vuelve a intentar en vez de
+			# quedarse con el balón para siempre (el ejercicio de rebote se atascaba)
+			plan[p] = {"kind": "role_wait"}
+			timers[p] = 0.3
 		p.intent.face = Vector2(-p.position.x, -p.position.z)
 		return
 	if p.role == "hold":
@@ -631,7 +642,12 @@ func _pick_dribble(p, near) -> Dictionary:
 	var rel: Vector3 = near.position - p.position
 	rel.y = 0
 	var dv := Vector3(near.vel.x, 0, near.vel.z)
-	var allowed: Array = p.drib_allowed()
+	var allowed: Array = []
+	for mv in p.drib_allowed():
+		if p.drib_cd_left(mv) <= 0.0:     # (v0.12) la IA respeta el enfriamiento de cada regate
+			allowed.append(mv)
+	if allowed.is_empty():
+		return {"kind": "hold"}
 	var d := rel.length()
 	var lean := dv.dot(bs)          # el defensor se mueve hacia el lado de mi balón
 	var choice := ""
@@ -658,7 +674,7 @@ func _pick_dribble(p, near) -> Dictionary:
 					choice = k
 					break
 	if not choice in allowed:
-		choice = "cross"
+		choice = allowed[0]
 	var v: Vector3 = {"hesi": f, "behind": (f + fs).normalized(), "cross": fs, "legs": (fs - f).normalized(),
 		"retreat": -f, "spin": (bs - f).normalized(), "inout": bs}.get(choice, fs)
 	return {"kind": "drib", "dir": Vector2(v.x, v.z), "move": choice}

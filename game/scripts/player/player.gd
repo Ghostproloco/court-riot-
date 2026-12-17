@@ -70,6 +70,7 @@ var called_t := -99.0          # último momento en que pidió el balón
 var buf := {}                  # pulsación humana guardada mientras está ocupado {f, pid, age, tap, dir}
 var drib_log: Array = []       # momentos de los últimos regates (fatiga por abuso)
 var last_drib := {}            # último regate terminado {move, until}: permite enlazar justo al acabar
+var drib_used := {}            # (v0.12) regate -> momento (sim_time) en que empezó: enfriamiento por regate
 var hist: Array = []           # [tiempo, posición, velocidad] de los últimos 0,6 s: lo que ve un defensor con retraso
 var broke_t := -99.0           # último desequilibrio sufrido (defensor)
 var active_left := {}          # (v0.9) habilidades activas en curso: id -> segundos que quedan
@@ -386,6 +387,9 @@ func _free(dt: float) -> void:
 				var mv := pick_dribble(intent.drib_dir)
 				if begin_dribble(mv):
 					_res("regate: " + mv)
+				elif drib_cd_left(mv) > 0.0:
+					_res("regate: recargando")
+					game.on_drib_fail(self, mv, drib_cost(mv), "cooldown")
 				else:
 					_res("regate: sin energía")
 					game.on_drib_fail(self, mv, drib_cost(mv))
@@ -852,6 +856,15 @@ func pick_dribble(stick: Vector2) -> String:
 		guard += 1
 	return mv
 
+## (v0.12) Segundos que faltan para poder repetir este regate (0 = listo). Ver dribbles.json, «cd».
+func drib_cd_left(mv: String) -> float:
+	if game == null or not drib_used.has(mv):
+		return 0.0
+	return maxf(0.0, drib_cd_max(mv) - (game.sim_time - float(drib_used[mv])))
+
+func drib_cd_max(mv: String) -> float:
+	return float(Db.drib(mv).get("cd", 0.0))
+
 ## Coste real del próximo regate: base × posición × (1 + 50 % por cada regate de los últimos 2,5 s).
 func drib_cost(mv: String) -> float:
 	var doc: Dictionary = Db.dribbles_doc
@@ -872,9 +885,12 @@ func drib_can_chain() -> bool:
 func begin_dribble(mv: String) -> bool:
 	if not has_ball or game == null:
 		return false
+	if not Db.dribbles_doc["moves"].has(mv):
+		push_warning("regate desconocido: " + mv)
+		return false
 	var d: Dictionary = Db.drib(mv)
 	var cost := drib_cost(mv)
-	if energy < cost:
+	if energy < cost or drib_cd_left(mv) > 0.0:
 		return false
 	if state == DRIB:
 		_end_dribble()      # encadenado: termina el anterior (completa el cambio de mano y deja last_drib)
@@ -884,6 +900,7 @@ func begin_dribble(mv: String) -> bool:
 	var combo := drib_can_chain() or (not last_drib.is_empty() and now <= float(last_drib.get("until", -1.0)))
 	var prev := str(st.get("move", "")) if state == DRIB else str(last_drib.get("move", ""))
 	energy -= cost
+	drib_used[mv] = now
 	drib_log.append(now)
 	while drib_log.size() > 8:
 		drib_log.pop_front()

@@ -264,6 +264,7 @@ de 2,6 m). El mate se cuelga del aro y puede taponarse si un defensor ya está e
 - **Intercepción de pase:** se decide al lanzar el pase según la línea del pase y la posición de los
   defensores. KAI pasa con un 25 % menos de riesgo.
 - **Regates** (v0.5, `DRIBBLES.md`): un defensor que va hacia el lado equivocado más rápido que un umbral pierde el equilibrio 0,55 s; sin azar.
+  Cada regate tiene enfriamiento propio (v0.12, 1,2–2,4 s); el botón REGATE muestra la cuenta atrás y la IA respeta la misma regla.
 - **Rebote:** gana quien llega con la mano al balón; el salto de rebote da más alcance según el atributo.
 
 ### Arco de defensa (v0.7)

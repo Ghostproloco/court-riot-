@@ -69,6 +69,11 @@ Tiempos a 30 fotogramas por segundo, antes del tempo de la posición:
 **Coste real** = base × posición (base 0,6 · escolta 0,8 · alero 0,9 · ala-pívot 1,0 · pívot 1,1) × habilidad
 × (1 + 0,5 por cada regate de los últimos 2,5 s). Sin energía suficiente no sale y se explica por qué.
 
+**Enfriamiento (v0.12)**: cada regate tiene su propia recarga (`cd` en `game/data/dribbles.json`):
+crossover 1,5 s · entre piernas 1,8 s · espalda 2,0 s · hesitación 1,2 s · giro 2,4 s · retroceso 1,4 s ·
+amago 1,5 s. Mientras recarga, el botón REGATE se oscurece, muestra «RECARGA x.x s» y un arco cian, y en la
+rueda ese regate sale apagado. La IA respeta la misma regla (si todos están en recarga, protege el balón).
+
 **Fases de cada regate:**
 1. **Amago:** lo que ve primero el defensor.
 2. **Salida** (evento `cut`): el impulso se conserva y frena poco a poco, sin deslizar.

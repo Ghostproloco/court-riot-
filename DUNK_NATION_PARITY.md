@@ -115,6 +115,11 @@ este entorno) · P = decisión propia · ? = pendiente de verificar.
 | 13 | Euro-step (finalización) | P | ⬜ | ⬜ | ⬜ | ⬜ | entrega 3 |
 | 14 | Protección en poste (sellar) | P | 🟡 espaldas (v0.3) | ✅ espaldas | ✅ | ✅ | variantes |
 
+**v0.12:** todos los regates con bote tienen **enfriamiento propio** (`dribbles.json`, `cd`; botón con cuenta
+atrás) —en Dunk Nation los regates también tienen recarga; los valores de aquí son propios, no medidos de ese juego—
+y el balón bota de verdad: la palma lo empuja hacia abajo y lo recibe; el bote sigue al cuerpo. Medido con
+`ball_track` (85 de 86 combinaciones dentro de criterio) y `tests_v12.gd`.
+
 **Criterio de «completo»** (del encargo): control + lógica + animación + balón + defensa + sonido + prueba.
 Los movimientos 1 a 6 y el 10 (v0.6) lo cumplen. En la v0.6 los 1 a 6 se rehicieron con la postura de bote
 nueva (brazo libre en barra) y el esqueleto de 40 huesos, y se volvieron a medir (1 caso de 86 fuera de

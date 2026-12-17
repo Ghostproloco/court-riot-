@@ -33,7 +33,9 @@ static func drib_preview(game, p, stick: Vector2) -> Dictionary:
 		return {}
 	var mv: String = p.pick_dribble(stick)
 	var d: Dictionary = Db.drib(mv)
-	return {"move": mv, "icon": d["icon"], "name": d["name"], "ok": p.energy >= p.drib_cost(mv)}
+	var cd: float = p.drib_cd_left(mv)
+	return {"move": mv, "icon": d["icon"], "name": d["name"], "ok": p.energy >= p.drib_cost(mv) and cd <= 0.0,
+		"energy_ok": p.energy >= p.drib_cost(mv), "cd": cd, "cd_max": p.drib_cd_max(mv)}
 
 ## Ángulos de pantalla (dirección del joystick) del centro de cada sector de regate, para la rueda.
 static func drib_wheel(p) -> Array:
@@ -46,7 +48,7 @@ static func drib_wheel(p) -> Array:
 		var a := deg_to_rad((float(sc["from"]) + float(sc["to"])) * 0.5)
 		var v: Vector3 = f * cos(a) + fs * sin(a)
 		out.append({"move": sc["move"], "dir": Vector2(v.x, v.z).normalized(), "icon": Db.drib(sc["move"])["icon"],
-			"allowed": sc["move"] in allowed})
+			"allowed": sc["move"] in allowed, "cd": p.drib_cd_left(sc["move"])})
 	return out
 
 ## Texto de cada botón en la situación actual (lo dibujan los controles táctiles).

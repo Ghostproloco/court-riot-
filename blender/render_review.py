@@ -47,6 +47,14 @@ DETAIL_SHOTS = [  # (animación, fotograma, hueso a encuadrar, ángulo de cámar
     ("defense", 5, "RightLowerLeg", 50, 1.4), ("run", 4, "LeftLowerLeg", 90, 1.4),
     ("idle_ball", 0, "RightHand", 40, 0.6), ("catch", 2, "LeftHand", -20, 0.7)]
 
+# --manos: primeros planos de las manos (v0.12, dedos separados) en poses con la mano abierta, cerrada y botando
+HAND_SHOTS = [("idle", 0, "RightHand", 60, 0.45), ("idle", 0, "RightHand", -110, 0.45),
+              ("idle_ball", 0, "RightHand", 50, 0.5), ("idle_ball", 4, "RightHand", 90, 0.5),
+              ("catch", 2, "LeftHand", -30, 0.55), ("catch", 2, "RightHand", 30, 0.55),
+              ("celebrate", 14, "RightHand", 40, 0.5), ("shoot", 15, "RightHand", 60, 0.55),
+              ("dunk", 8, "RightHand", 40, 0.6), ("defense", 5, "LeftHand", -40, 0.5),
+              ("run", 4, "RightHand", 90, 0.5), ("pass", 5, "RightHand", 40, 0.55)]
+
 # --ropa=alt|base: revisión de deformación del vestuario (v0.4) en las poses más exigentes
 CLOTH_POSES = [("idle", 0), ("run", 4), ("run_ball", 12), ("defense", 5), ("shoot", 7), ("shoot", 15), ("shoot", 17),
                ("layup", 13), ("dunk", 8), ("dunk", 17), ("dunk", 22), ("crossover", 7), ("rebound", 14), ("post", 12),
@@ -247,9 +255,9 @@ def main():
             labels.append(f"{anim} {fr}")
         grid(tiles, os.path.join(REV, f"{cid}_regates.png"), 4, f"{cid.upper()} · regates (v0.5)", labels)
         return
-    if "--detalle" in sys.argv:
+    if "--detalle" in sys.argv or "--manos" in sys.argv:
         tiles, labels = [], []
-        for anim, fr, bone, ang, dist in DETAIL_SHOTS:
+        for anim, fr, bone, ang, dist in (HAND_SHOTS if "--manos" in sys.argv else DETAIL_SHOTS):
             arm.animation_data.action = bpy.data.actions[anim]
             sc.frame_set(fr)
             bpy.context.view_layer.update()
@@ -263,7 +271,8 @@ def main():
             tiles.append(p)
             labels.append(f"{anim} {fr} · {bone}")
         tag = next((a.split("=")[1] for a in sys.argv if a.startswith("--tag=")), "")
-        grid(tiles, os.path.join(REV, f"{cid}_detalle{tag}.png"), 6, f"{cid.upper()} · articulaciones", labels)
+        kind = "manos" if "--manos" in sys.argv else "detalle"
+        grid(tiles, os.path.join(REV, f"{cid}_{kind}{tag}.png"), 6, f"{cid.upper()} · {kind}", labels)
         return
     new_only = "--new" in sys.argv   # solo los movimientos propios de v0.3 (giro, pantalla, espaldas, gancho)
     if "--poses" in sys.argv or new_only or len(sys.argv) == 2:

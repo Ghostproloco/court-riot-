@@ -732,6 +732,10 @@ func _wrong_dir_txt(info: Dictionary, want: String) -> String:
 	return "%s Para %s: joystick %s." % [how, Db.drib(want)["name"], _sector_txt(want)]
 
 func _energy_txt(info: Dictionary) -> String:
+	if str(info.get("why", "energy")) == "cooldown":
+		var mv := str(info.get("move", "cross"))
+		return "%s aún se está recargando (%.1f s entre uno y otro). Haz otro regate distinto mientras tanto: así se encadenan." % [
+			Db.drib(mv)["name"], float(Db.drib(mv).get("cd", 0.0))]
 	return "Sin energía: %s cuesta un %d %% y te quedaba un %d %%. Cada regate en menos de 2,5 s cuesta un 50 %% más: espera un poco." % [
 		Db.drib(str(info.get("move", "cross")))["name"], roundi(float(info.get("cost", 0.0)) * 100.0), roundi(float(info.get("energy", 0.0)) * 100.0)]
 

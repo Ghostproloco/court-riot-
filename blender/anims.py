@@ -25,6 +25,7 @@ for _s in "LR":
         f"fy{_s}": 0.0, f"fz{_s}": 0.0, f"fx{_s}": 0.0, f"toe{_s}": 0.0,
         f"af{_s}": 0.0, f"ao{_s}": 0.0, f"at{_s}": 0.0, f"el{_s}": 0.0, f"ft{_s}": 0.0,
         f"wf{_s}": 0.0, f"wd{_s}": 0.0, f"fing{_s}": 0.0, f"shrug{_s}": 0.0,
+        f"spr{_s}": 4.0,      # (v0.12) separación de los dedos (grados): abrir la mano al botar o recibir
     })
 
 MIRROR_NEG = {"hroll", "hyaw", "twist", "bend", "head_z"}
@@ -106,6 +107,57 @@ def dribble_arm(p, phase, side, top, bot):
     return q
 
 
+# (v0.12) Bote de verdad. Ciclo (fase 0..1): 0 = la mano recibe el balón arriba con la palma hacia el suelo;
+# hasta DRIB_RELEASE lo acompaña hacia abajo empujando (muñeca que se dobla); lo suelta, la mano vuelve arriba
+# y espera abierta; el balón toca el suelo en 0,5 y vuelve a la mano en 1,0. El juego pega el balón a la palma
+# durante el empuje y lo mueve en el aire el resto (PlayerVisual._dribble_ball).
+DRIB_RELEASE = 0.2
+
+
+def dribble_keys(S, body, side, top, low, wait):
+    """Poses resueltas (mano y orientación de la palma) del brazo que bota: recibir arriba, soltar abajo y
+    esperar. top/low/wait = posiciones de la palma (x, y, z) para 1,85 m."""
+    h, n = f"h{side}", f"n{side}"
+    sx = 1 if side == "L" else -1
+    k_top = S(over(body, **{f"fing{side}": 16, f"spr{side}": 16}), **{h: top, n: (0.15 * sx, -0.3, -1.0)})
+    # al soltar, el cuerpo acompaña el empuje (más bajo e inclinado: ver drib_body_push)
+    k_low = S(over(drib_body_push(k_top, 1.0), **{f"fing{side}": 12, f"spr{side}": 14}), **{h: low, n: (0.15 * sx, 0.25, -1.0)})
+    k_wait = S(over(k_top, **{f"fing{side}": 18, f"spr{side}": 18}), **{h: wait, n: (0.15 * sx, -0.2, -1.0)})
+    return k_top, k_low, k_wait
+
+
+def drib_push_amount(phase):
+    """0..1: cuánto acompaña el cuerpo el empuje (máximo al soltar el balón)."""
+    if phase < DRIB_RELEASE:
+        return L.smooth(phase / DRIB_RELEASE)
+    if phase < 0.5:
+        return 1.0 - L.smooth((phase - DRIB_RELEASE) / (0.5 - DRIB_RELEASE))
+    return 0.0
+
+
+def drib_body_push(p, k):
+    return over(p, drop=p["drop"] + 0.045 * k, lean=p["lean"] + 7 * k, head_x=p["head_x"] - 4 * k)
+
+
+def dribble_arm2(p, phase, side, keys):
+    """Brazo que bota con el ciclo de arriba (keys = dribble_keys(...))."""
+    k_top, k_low, k_wait = keys
+    names = [f"{a}{side}" for a in ("af", "ao", "el", "at", "ft", "wf", "fing", "spr")]
+    if phase < DRIB_RELEASE:                       # empuje: arriba -> abajo
+        a, b, u = k_top, k_low, phase / DRIB_RELEASE
+    elif phase < 0.45:                             # la mano vuelve arriba rápido
+        a, b, u = k_low, k_wait, (phase - DRIB_RELEASE) / (0.45 - DRIB_RELEASE)
+    elif phase < 0.85:                             # espera abierta
+        a, b, u = k_wait, k_wait, 0.0
+    else:                                          # recibe: amortigua hasta la posición de arriba
+        a, b, u = k_wait, k_top, (phase - 0.85) / 0.15
+    u = L.smooth(u)
+    q = dict(p)
+    for k in names:
+        q[k] = a[k] + (b[k] - a[k]) * u
+    return q
+
+
 # ----------------------------------------------------------------- generadores
 def keys_anim(keys, length, loop=False):
     """keys: [(frame, pose)], interpolación suave por tramos."""
@@ -143,7 +195,10 @@ def gait(base, phase, stride, lift, stance_frac, bob, arm_swing, arm_el, lean_ad
     p["hyaw"] = 6 * math.sin(2 * math.pi * phase)
     p["twist"] = -9 * math.sin(2 * math.pi * phase)
     if dribble:
-        p = dribble_arm(p, phase, *dribble)
+        if len(dribble) == 2:
+            p = dribble_arm2(p, phase, *dribble)
+        else:
+            p = dribble_arm(p, phase, *dribble)
     return p
 
 
@@ -160,16 +215,17 @@ def definitions(rig):
                     afL=3 + 2 * math.sin(t + 0.4), afR=3 + 2 * math.sin(t + 0.9), hroll=1.5 * math.sin(t * 0.5))
     A["idle"] = dict(len=60, loop=True, f=idle, ev={})
 
-    # REPOSO con balón: un bote por ciclo
-    d_top = S(DRIB_BODY, hR=(-0.31, -0.34, 0.88))
-    d_bot = S(DRIB_BODY, hR=(-0.32, -0.40, 0.70))
+    # REPOSO con balón: un bote por ciclo. (v0.12) La mano empuja de verdad: recibe arriba con la palma hacia
+    # el suelo, baja con el balón, lo suelta y vuelve arriba a esperarlo (antes la mano casi no se movía).
+    d_keys = dribble_keys(S, DRIB_BODY, "R", top=(-0.30, -0.38, 0.90), low=(-0.31, -0.44, 0.70), wait=(-0.30, -0.37, 0.94))
 
     def idle_ball(fr):
         ph = fr / 20
-        p = over(DRIB_BODY, drop=0.16 + 0.014 * math.cos(2 * math.pi * ph))
-        return dribble_arm(p, ph, "R", d_top, d_bot)
-    A["idle_ball"] = dict(len=20, loop=True, f=idle_ball, ev={"bounce": 10 / FPS, "hand": 0.0}, hand="R")
-    A["idle_ball_L"] = dict(len=20, loop=True, f=lambda fr: mirror(idle_ball(fr)), ev={"bounce": 10 / FPS, "hand": 0.0}, hand="L")
+        p = drib_body_push(DRIB_BODY, drib_push_amount(ph))
+        return dribble_arm2(p, ph, "R", d_keys)
+    DEV = {"bounce": 10 / FPS, "hand": 0.0, "release": 20 * DRIB_RELEASE / FPS}
+    A["idle_ball"] = dict(len=20, loop=True, f=idle_ball, ev=dict(DEV), hand="R")
+    A["idle_ball_L"] = dict(len=20, loop=True, f=lambda fr: mirror(idle_ball(fr)), ev=dict(DEV), hand="L")
 
     # ANDAR
     def walk(fr):
@@ -177,7 +233,7 @@ def definitions(rig):
     A["walk"] = dict(len=30, loop=True, f=walk, ev={"step": [0.0, 15 / FPS]}, speed=1.6)
 
     # CORRER (sin balón)
-    RUNB = over(STANCE, drop=0.075, lean=16, head_x=-12, af_=8, ao_=-31, at_=8)
+    RUNB = over(STANCE, drop=0.075, lean=16, head_x=-12, af_=8, ao_=-31, at_=8, fing_=38, spr_=2)
 
     def run(fr):
         return gait(RUNB, fr / 18, 0.95, 0.22, 0.36, 0.03, 50, 88)
@@ -185,16 +241,18 @@ def definitions(rig):
 
     RUNBALL = over(STANCE, drop=0.08, lean=20, head_x=-16, afL=40, aoL=-20, elL=80, atL=30)
     # el balón bota delante y por fuera del pie derecho (antes rozaba la zapatilla al correr)
-    r_top = S(RUNBALL, hR=(-0.34, -0.46, 0.98))
-    r_bot = S(RUNBALL, hR=(-0.37, -0.58, 0.80))
+    # (v0.12) en carrera el balón se empuja hacia delante: la mano lo recibe a la altura de la cintura y lo
+    # suelta por delante; bota por delante y por fuera del pie derecho
+    r_keys = dribble_keys(S, RUNBALL, "R", top=(-0.33, -0.44, 0.96), low=(-0.35, -0.56, 0.80), wait=(-0.33, -0.42, 0.99))
 
     def run_ball(fr):
-        p = gait(RUNBALL, fr / 18, 0.88, 0.18, 0.38, 0.028, 0, 80, dribble=("R", r_top, r_bot))
+        p = gait(RUNBALL, fr / 18, 0.88, 0.18, 0.38, 0.028, 0, 80, dribble=("R", r_keys))
         p["afL"], p["elL"] = RUNBALL["afL"], RUNBALL["elL"]
+        p["fingL"] = 30
         return p
-    A["run_ball"] = dict(len=18, loop=True, f=run_ball, ev={"step": [0.0, 9 / FPS], "bounce": 9 / FPS}, speed=5.0, hand="R")
-    A["run_ball_L"] = dict(len=18, loop=True, f=lambda fr: mirror(run_ball(fr)), ev={"step": [0.0, 9 / FPS], "bounce": 9 / FPS},
-                           speed=5.0, hand="L")
+    REV = {"step": [0.0, 9 / FPS], "bounce": 9 / FPS, "release": 18 * DRIB_RELEASE / FPS}
+    A["run_ball"] = dict(len=18, loop=True, f=run_ball, ev=dict(REV), speed=5.0, hand="R")
+    A["run_ball_L"] = dict(len=18, loop=True, f=lambda fr: mirror(run_ball(fr)), ev=dict(REV), speed=5.0, hand="L")
 
     # DEFENSA: desplazamiento lateral (pasos cortos sin cruzar)
     def defense(fr):
@@ -306,7 +364,7 @@ def definitions(rig):
     A["celebrate"] = dict(len=40, loop=False, f=keys_anim([(0, STANCE), (8, ce1), (14, ce2), (20, ce1), (26, ce2), (40, IDLE)], 40), ev={})
 
     # CROSSOVER y demás regates: ver dribbles() (v0.5). cr0 = postura de partida con la derecha.
-    cr0 = dribble_arm(DRIB_BODY, 0.0, "R", d_top, d_bot)
+    cr0 = dribble_arm2(DRIB_BODY, 0.0, "R", d_keys)
     # ---------------------------------------------------------- movimientos propios de v0.3
     # GIRO (spin): pivote sobre el pie izquierdo, la pierna derecha barre por detrás y el balón va
     # protegido con las dos manos delante de la cadera (v0.5: 14 cm más adelante, sin tocar el vientre). El juego gira el modelo 360° (hacia la derecha
@@ -381,7 +439,7 @@ def definitions(rig):
         ev={"takeoff": 8 / FPS, "release": 14 / FPS, "land": 24 / FPS}, two_hand_until="takeoff", hand="R")
     v09(A, S, HOLD, d_slam, d_hang, d_hang2, d_land, l0, l_to, l_rel, l_land, s_g, s_to, s_set, s_rel, s_land, p_push)
     v10(A, S, HOLD, d_slam, d_hang, d_land, al_run, al_g, al_to, ALTO, DTO)
-    dribbles(A, S, cr0, d_top, d_bot)
+    dribbles(A, S, cr0, d_keys)
     return A
 
 
@@ -584,35 +642,39 @@ def add_mirrored(A, name, d):
     A[name + "_L"] = m
 
 
-def dribbles(A, S, cr0, d_top, d_bot):
+def dribbles(A, S, cr0, d_keys):
     L_TOP = mirror(cr0)          # postura de bote con la izquierda (espejo de la derecha)
 
     # 1) CROSSOVER: amago de salida hacia la derecha (peso y pie derecho afuera), el balón cruza por
     # delante a ras de suelo y el cuerpo sale empujando con el pie derecho hacia la izquierda.
     c_sell = S(over(cr0, drop=0.15, lean=18, bend=-5, hroll=-5, twist=-8, fxR=0.17, fyR=0.10, toeR=6,
                     head_z=-8, wfR=10), hR=(-0.38, -0.30, 0.74))
-    c_rel = S(over(c_sell, twist=-2, wfR=34), hR=(-0.26, -0.46, 0.60))
-    c_mid = S(over(DRIB_BODY, **CATCH_L, drop=0.16, lean=22, bend=6, hroll=5, twist=10, fxL=0.26, fyL=0.04, fzL=0.05,
-                   fxR=0.10, fyR=-0.04, toeR=30, head_z=6, wfR=20),
-              hR=(-0.10, -0.42, 0.62), hL=(0.22, -0.38, 0.62))
+    # (v0.12) la palma empuja el balón hacia la otra mano y hacia el suelo; la otra lo espera abierta y de
+    # cara al balón (palma hacia fuera y abajo), cerca de la rodilla, no con el brazo estirado
+    c_rel = S(over(c_sell, twist=-2, fingR=12, sprR=14), hR=(-0.24, -0.40, 0.60), nR=(0.75, 0.0, -0.65))
+    c_mid = S(over(DRIB_BODY, **dict(CATCH_L, fingL=16), drop=0.16, lean=22, bend=6, hroll=5, twist=10, fxL=0.26, fyL=0.04, fzL=0.05,
+                   fxR=0.10, fyR=-0.04, toeR=30, head_z=6, sprL=16),
+              hR=(-0.12, -0.36, 0.66), nR=(0.9, 0.2, -0.2), hL=(0.28, -0.34, 0.66), nL=(-0.7, 0.0, -0.7))
     c_catch = S(over(L_TOP, drop=0.15, lean=21, bend=4, twist=6, fxL=0.22, fyL=0.04, fyR=-0.06, toeR=18,
-                     afR=24, aoR=-22, elR=96, atR=40), hL=(0.40, -0.52, 0.72))
+                     afR=24, aoR=-22, elR=96, atR=40, fingL=16, sprL=16), hL=(0.34, -0.38, 0.74), nL=(-0.45, -0.2, -0.85))
     c_end = over(L_TOP, drop=0.13, lean=19)
     # (v0.5, medida con game/tools/ball_track.gd) bajada y subida de 4 fotogramas: con 3 el balón pasaba de
     # 12 m/s; el bote, algo hacia la mano que recoge (el cuerpo sale hacia ese lado).
     add_mirrored(A, "crossover", dict(len=16, loop=False,
         f=keys_anim([(0, cr0), (3, c_sell), (4, c_rel), (8, c_mid), (12, c_catch), (16, c_end)], 16),
         ev={"cut": 5 / FPS, "switch": 12 / FPS, "chain": 11 / FPS}, hand_from="R",
-        ball=[dict(**{"from": "R", "to": "L", "rel": 4, "floor": 8, "catch": 12, "pt": (0.20, -0.58)})]))
+        ball=[dict(**{"from": "R", "to": "L", "rel": 4, "floor": 8, "catch": 12, "pt": (0.06, -0.40)})]))
 
     # 2) ENTRE LAS PIERNAS: zancada con el pie IZQUIERDO adelante (abre el hueco), la derecha empuja el
     # balón desde delante de la pierna de atrás, bota entre los pies y lo recoge la izquierda por detrás
     # de la pierna adelantada. El cuerpo retrocede un poco: separación para pasar o tirar.
     l_set = S(over(DRIB_BODY, **CATCH_L, drop=0.17, lean=18, fxL=0.20, fxR=0.20, fyL=0.30, fyR=-0.18, toeR=14,
                    head_x=-12, twist=-6), hR=(-0.32, -0.44, 0.62))
-    l_rel = S(over(l_set, wfR=36, twist=-2), hR=(-0.26, -0.42, 0.50))
-    l_mid = S(over(l_set, drop=0.19, twist=4, hroll=2), hR=(-0.28, -0.44, 0.58), hL=(0.40, 0.04, 0.60))
-    l_catch = S(over(l_set, drop=0.17, twist=8, afR=22, elR=92, aoR=-24, atR=40), hL=(0.42, 0.10, 0.62))
+    l_rel = S(over(l_set, twist=-2, fingR=12, sprR=14), hR=(-0.24, -0.40, 0.50), nR=(0.6, 0.35, -0.7))
+    l_mid = S(over(l_set, drop=0.19, twist=4, hroll=2, fingL=16, sprL=16), hR=(-0.28, -0.40, 0.58),
+              hL=(0.38, 0.04, 0.58), nL=(-0.6, -0.25, -0.75))
+    l_catch = S(over(l_set, drop=0.17, twist=8, afR=22, elR=92, aoR=-24, atR=40, fingL=16, sprL=16),
+                hL=(0.38, 0.08, 0.62), nL=(-0.5, -0.3, -0.8))
     l_end = S(over(L_TOP, drop=0.14, lean=17, fyL=0.14, fyR=-0.08, fxL=0.12, fxR=0.10), hL=(0.42, -0.08, 0.70))
     add_mirrored(A, "legs", dict(len=16, loop=False,
         f=keys_anim([(0, cr0), (4, l_set), (5, l_rel), (9, l_mid), (12, l_catch), (16, l_end)], 16),
@@ -624,25 +686,25 @@ def dribbles(A, S, cr0, d_top, d_bot):
     # El cuerpo queda siempre entre el defensor y el balón.
     b_wrap = S(over(DRIB_BODY, drop=0.13, lean=16, twist=-14, hroll=-3, fyL=0.24, fyR=-0.12, toeR=20,
                     head_z=6, afL=30, elL=60), hR=(-0.42, 0.20, 0.86))
-    b_rel = S(over(b_wrap, twist=-6, wfR=40), hR=(-0.20, 0.40, 0.78))
-    b_mid = S(over(DRIB_BODY, **CATCH_L, drop=0.12, lean=17, twist=6, fyL=0.02, fyR=0.20, fzR=0.08, toeL=22,
-                   afR=20, aoR=-25, elR=40), hL=(0.42, -0.06, 0.64))
-    b_catch = S(over(L_TOP, drop=0.12, lean=18, twist=4, fyR=0.24, fyL=-0.14, toeL=24, afR=20, aoR=-24, elR=90, atR=40),
-                hL=(0.44, -0.20, 0.70))
+    b_rel = S(over(b_wrap, twist=-6, fingR=12, sprR=14), hR=(-0.20, 0.36, 0.76), nR=(0.8, 0.25, -0.5))
+    b_mid = S(over(DRIB_BODY, **dict(CATCH_L, fingL=16), drop=0.12, lean=17, twist=6, fyL=0.02, fyR=0.20, fzR=0.08, toeL=22,
+                   afR=20, aoR=-25, elR=40, sprL=16), hL=(0.40, -0.04, 0.62), nL=(-0.4, 0.45, -0.8))
+    b_catch = S(over(L_TOP, drop=0.12, lean=18, twist=4, fyR=0.24, fyL=-0.14, toeL=24, afR=20, aoR=-24, elR=90, atR=40,
+                     fingL=16, sprL=16), hL=(0.40, -0.20, 0.70), nL=(-0.3, 0.2, -0.95))
     b_end = over(L_TOP, drop=0.12, lean=19, fyR=0.10, fyL=-0.04)
     add_mirrored(A, "behind", dict(len=17, loop=False,
         f=keys_anim([(0, cr0), (4, b_wrap), (5, b_rel), (9, b_mid), (13, b_catch), (17, b_end)], 17),
         ev={"cut": 6 / FPS, "switch": 13 / FPS, "chain": 12 / FPS}, hand_from="R",
-        ball=[dict(**{"from": "R", "to": "L", "rel": 5, "floor": 9, "catch": 13, "pt": (0.30, 0.30)})]))
+        ball=[dict(**{"from": "R", "to": "L", "rel": 4.5, "floor": 9.5, "catch": 13.5, "pt": (0.28, 0.08)})]))
 
     # 4) HESITACIÓN: frena y se incorpora mirando al aro (hombros cuadrados, mano libre arriba: parece
     # que va a tirar), un bote alto y lento con la misma mano, y arranca explosivo con el primer paso.
     h_up = S(over(DRIB_BODY, drop=0.03, lean=5, head_x=2, fyL=0.04, fyR=-0.02, fxL=0.10, fxR=0.10,
                   afL=34, aoL=-22, elL=48, atL=20, twist=0), hR=(-0.30, -0.24, 0.98))
-    h_rel = S(h_up, hR=(-0.31, -0.28, 0.92))
-    h_hold = S(over(h_up, drop=0.05, lean=8), hR=(-0.31, -0.30, 0.94))
+    h_rel = S(over(h_up, fingR=12, sprR=14), hR=(-0.31, -0.30, 0.90), nR=(-0.15, 0.25, -1.0))
+    h_hold = S(over(h_up, drop=0.05, lean=8, fingR=18, sprR=18), hR=(-0.31, -0.30, 0.94), nR=(-0.15, -0.2, -1.0))
     h_go = S(over(DRIB_BODY, drop=0.15, lean=30, head_x=-18, fyR=0.34, fzR=0.06, fyL=-0.12, toeL=34,
-                  afL=36, elL=84, twist=-6), hR=(-0.30, -0.36, 0.76))
+                  afL=36, elL=84, twist=-6), hR=(-0.30, -0.36, 0.78), nR=(-0.15, -0.3, -1.0))
     h_end = over(cr0, drop=0.13, lean=22)
     add_mirrored(A, "hesi", dict(len=16, loop=False,
         f=keys_anim([(0, cr0), (3, h_rel), (6, h_up), (9, h_hold), (12, h_go), (16, h_end)], 16),
@@ -658,8 +720,8 @@ def dribbles(A, S, cr0, d_top, d_bot):
     RB = over(DRIB_BODY, drop=0.17, lean=15, head_x=-10, fxL=0.14, fxR=0.14, afL=62, aoL=-6, elL=58, atL=-20,
               fingL=10)
     RB = S(RB, hL=(0.18, -0.44, 1.08))
-    r_top = S(RB, hR=(-0.44, -0.18, 0.78))
-    r_bot = S(RB, hR=(-0.45, -0.18, 0.60))
+    # (v0.12) mismo ciclo de bote que parado (la palma empuja hacia abajo y recibe arriba), bajo y rápido
+    r_keys = dribble_keys(S, RB, "R", top=(-0.42, -0.24, 0.80), low=(-0.43, -0.28, 0.66), wait=(-0.42, -0.24, 0.82))
 
     def retreat(fr):
         ph = fr / 15
@@ -673,11 +735,11 @@ def dribbles(A, S, cr0, d_top, d_bot):
         p["fzL"] = 0.06 * math.sin(math.pi * u2) if ph >= 0.5 else 0.0
         p["drop"] = 0.17 + 0.015 * math.cos(4 * math.pi * ph)
         p["lean"] = 15 - 3 * math.sin(2 * math.pi * ph)
-        return dribble_arm(p, (ph * 2.0) % 1.0, "R", r_top, r_bot)
+        return dribble_arm2(p, (ph * 2.0) % 1.0, "R", r_keys)
     add_mirrored(A, "retreat", dict(len=15, loop=False, f=retreat,
         ev={"cut": 1 / FPS, "chain": 7 / FPS}, hand_from="R",
-        ball=[dict(**{"from": "R", "to": "R", "rel": 0, "floor": 3.5, "catch": 7.5, "pt": (-0.46, -0.20)}),
-              dict(**{"from": "R", "to": "R", "rel": 7.5, "floor": 11, "catch": 15, "pt": (-0.46, -0.20)})]))
+        ball=[dict(**{"from": "R", "to": "R", "rel": 0.6, "floor": 4.4, "catch": 7.5, "pt": (-0.42, -0.24)}),
+              dict(**{"from": "R", "to": "R", "rel": 8.1, "floor": 11.9, "catch": 15, "pt": (-0.42, -0.24)})]))
 
     # 7) AMAGO DE CROSSOVER (v0.6, «in-and-out»): el cuerpo vende el crossover hacia la mano libre (hombros,
     # cabeza, cadera y el pie izquierdo afuera) y la derecha lleva el balón hacia dentro; la mano gira sobre
@@ -685,16 +747,16 @@ def dribbles(A, S, cr0, d_top, d_bot):
     # explosiva por el lado del balón empujando con el pie izquierdo.
     i_sell = S(over(DRIB_BODY, drop=0.16, lean=21, bend=6, hroll=5, twist=12, fxL=0.24, fyL=0.04, fxR=0.10,
                     head_z=9, wfR=26), hR=(-0.16, -0.40, 0.72))
-    i_rel = S(over(i_sell, twist=13, wfR=36), hR=(-0.13, -0.42, 0.64))
+    i_rel = S(over(i_sell, twist=13, fingR=12, sprR=14), hR=(-0.14, -0.40, 0.62), nR=(-0.45, 0.1, -0.9))
     i_roll = S(over(DRIB_BODY, drop=0.17, lean=24, bend=-2, hroll=-2, twist=-4, fxL=0.16, fxR=0.20, fyR=-0.02,
-                    head_z=0, wfR=-10), hR=(-0.33, -0.44, 0.66))
+                    head_z=0, fingR=16, sprR=16), hR=(-0.33, -0.40, 0.66), nR=(0.45, 0.0, -0.9))
     i_catch = S(over(i_roll, drop=0.18, lean=26, bend=-5, hroll=-5, twist=-10, fxR=0.27, fyL=0.16, toeL=26,
-                     head_z=-6), hR=(-0.37, -0.40, 0.72))
+                     head_z=-6), hR=(-0.36, -0.38, 0.74), nR=(0.3, -0.2, -0.95))
     i_end = over(cr0, drop=0.15, lean=23, fyL=0.12, fyR=-0.04)
     add_mirrored(A, "inout", dict(len=15, loop=False,
         f=keys_anim([(0, cr0), (3, i_sell), (4, i_rel), (8, i_roll), (11, i_catch), (15, i_end)], 15),
         ev={"cut": 9 / FPS, "chain": 11 / FPS}, hand_from="R",
-        ball=[dict(**{"from": "R", "to": "R", "rel": 4, "floor": 7, "catch": 11, "pt": (-0.07, -0.50)})]))
+        ball=[dict(**{"from": "R", "to": "R", "rel": 4, "floor": 7, "catch": 11, "pt": (-0.10, -0.42)})]))
 
     # DESEQUILIBRIO del defensor (pierde el paso tras morder un amago): el peso se le va hacia el lado
     # al que iba, cruza los pies, los brazos se abren para no caer y recupera la postura. No hay caída.
@@ -727,6 +789,7 @@ class Rig:
             rest = self._ik_angles(L1, L2, -(ank.y - hip.y), ank.z - hip.z)
             self.leg[s] = dict(hip=hip.copy(), ank=ank.copy(), L1=L1, L2=L2, rest=rest, len=(ank - hip).length)
         self.hand_frame = {s: builder.hand_frame(s) for s in "LR"}
+        self.fingers = "LeftIndex1" in bones and "LeftThumb3" in bones and "LeftMiddle3" in bones
 
     @staticmethod
     def _ik_angles(L1, L2, fwd, dz):
@@ -771,9 +834,31 @@ class Rig:
             k = 1 if s == "L" else -1
             curl = p[f"fing{s}"]
             nm = "Left" if s == "L" else "Right"
-            pz.rot_axis(f"{nm}Fingers1", t * k, curl * 0.7)
-            pz.rot_axis(f"{nm}Fingers2", t * k, curl * 0.8)
-            pz.rot_axis(f"{nm}Thumb1", d, curl * 0.3 * k)
+            if self.fingers:
+                # (v0.12) cinco dedos: cada falange se dobla (la del meñique algo más, la del índice algo menos,
+                # como una mano de verdad) y los dedos se abren en abanico con spr
+                spr = p.get(f"spr{s}", 4.0)
+                for f, (b1, b2, b3), kc, ks in (("I", (f"{nm}Index1", f"{nm}Index2", f"{nm}Index3"), 0.9, 1.0),
+                                               ("M", (f"{nm}Fingers1", f"{nm}Fingers2", f"{nm}Middle3"), 1.0, 0.0),
+                                               ("R", (f"{nm}Ring1", f"{nm}Ring2", f"{nm}Ring3"), 1.05, -0.7),
+                                               ("P", (f"{nm}Little1", f"{nm}Little2", f"{nm}Little3"), 1.12, -1.4)):
+                    self._rot2(b1, t * k, curl * 0.75 * kc, n, spr * ks * k)
+                    pz.rot_axis(b2, t * k, curl * 0.95 * kc)
+                    pz.rot_axis(b3, t * k, curl * 0.7 * kc)
+                pz.rot_axis(f"{nm}Thumb1", d, curl * 0.3 * k)
+                pz.rot_axis(f"{nm}Thumb2", t * k, curl * 0.35)
+                pz.rot_axis(f"{nm}Thumb3", t * k, curl * 0.45)
+            else:
+                pz.rot_axis(f"{nm}Fingers1", t * k, curl * 0.7)
+                pz.rot_axis(f"{nm}Fingers2", t * k, curl * 0.8)
+                pz.rot_axis(f"{nm}Thumb1", d, curl * 0.3 * k)
+
+    def _rot2(self, bone, ax1, deg1, ax2, deg2):
+        """Dos giros (en ejes del armature en reposo) compuestos en el mismo hueso: doblar y abrir."""
+        M = self.pz.rest[bone]
+        q1 = Quaternion(M.inverted() @ Vector(ax1).normalized(), math.radians(deg1))
+        q2 = Quaternion(M.inverted() @ Vector(ax2).normalized(), math.radians(deg2))
+        self.ob.pose.bones[bone].rotation_quaternion = q2 @ q1
 
 
 def _palm(ob, side):
@@ -782,9 +867,24 @@ def _palm(ob, side):
     return pb[f"{n}Hand"].head.lerp(pb[f"{n}Fingers1"].head, 0.6)
 
 
+def palm_normal(ob, side):
+    """(v0.12) Normal de la palma (hacia fuera de la palma) con los dedos separados: dedos × través de la mano.
+    Misma regla que PlayerVisual.palm() en el juego."""
+    n = "Left" if side == "L" else "Right"
+    pb = ob.pose.bones
+    if f"{n}Index1" not in pb:
+        return None
+    d = (pb[f"{n}Fingers1"].head - pb[f"{n}Hand"].head).normalized()
+    across = (pb[f"{n}Index1"].head - pb[f"{n}Little1"].head).normalized()
+    nv = d.cross(across) if side == "L" else across.cross(d)
+    return nv.normalized()
+
+
 def solve(rig, p, **targets):
     """IK de brazo: ajusta af/ao/el (con at fijo) para que la palma llegue al objetivo.
-    targets: hL=(x,y,z), hR=(x,y,z) en metros para un personaje de 1,85 m (se escalan)."""
+    targets: hL=(x,y,z), hR=(x,y,z) en metros para un personaje de 1,85 m (se escalan).
+    (v0.12) nL/nR=(x,y,z): hacia dónde debe mirar la palma (p. ej. (0,0,-1) = hacia el suelo para botar);
+    entonces también se ajustan la rotación del brazo (at), la del antebrazo (ft) y la muñeca (wf)."""
     import bpy
     q = dict(p)
     sc = rig.b.H / 1.85
@@ -793,8 +893,13 @@ def solve(rig, p, **targets):
         if tg is None:
             continue
         tgt = Vector((tg[0] * (0.85 + 0.15 * sc), tg[1] * sc, tg[2] * sc))
+        nt = targets.get(f"n{side}")
+        nt = Vector(nt).normalized() if nt is not None else None
         keys = [f"af{side}", f"ao{side}", f"el{side}"]
+        if nt is not None:
+            keys += [f"at{side}", f"ft{side}", f"wf{side}"]
         init = [q[k] for k in keys]
+        lim = {f"ft{side}": (-90, 90), f"wf{side}": (-70, 70), f"at{side}": (-80, 110)}
 
         def cost(vals):
             for k, v in zip(keys, vals):
@@ -804,24 +909,48 @@ def solve(rig, p, **targets):
             d = (_palm(rig.ob, side) - tgt).length
             reg = sum((v - i) ** 2 for v, i in zip(vals, init)) * 2e-7
             pen = 0.0 if 0 <= vals[2] <= 150 else 0.01 * (abs(vals[2] - max(0, min(150, vals[2]))))
+            if nt is not None:
+                nv = palm_normal(rig.ob, side)
+                if nv is not None:
+                    pen += 0.03 * (1.0 - nv.dot(nt))
+                for k, v in zip(keys[3:], vals[3:]):
+                    lo, hi = lim[k]
+                    pen += 0.0004 * (max(0, lo - v) + max(0, v - hi))
             return d * d + reg + pen
-        vals = list(init)
-        best = cost(vals)
-        step = 16.0
-        while step > 0.25:
-            improved = False
-            for i in range(3):
-                for sgn in (1, -1):
-                    v2 = list(vals)
-                    v2[i] += sgn * step
-                    c = cost(v2)
-                    if c < best:
-                        best, vals, improved = c, v2, True
-            if not improved:
-                step *= 0.5
+        def search(vals):
+            best = cost(vals)
+            step = 16.0
+            while step > 0.25:
+                improved = False
+                for i in range(len(keys)):
+                    for sgn in (1, -1):
+                        v2 = list(vals)
+                        v2[i] += sgn * step
+                        c = cost(v2)
+                        if c < best:
+                            best, vals, improved = c, v2, True
+                if not improved:
+                    step *= 0.5
+            return best, vals
+        best, vals = search(list(init))
+        if nt is not None:
+            # varias salidas (rotación del antebrazo y muñeca): la orientación de la palma tiene mínimos locales
+            for ft0 in (-60.0, 0.0, 60.0):
+                for wf0 in (-40.0, 0.0, 40.0):
+                    v0 = list(vals)
+                    v0[4], v0[5] = ft0, wf0
+                    b2, v2 = search(v0)
+                    if b2 < best:
+                        best, vals = b2, v2
         for k, v in zip(keys, vals):
             q[k] = v
         rig.err = max(getattr(rig, "err", 0.0), math.sqrt(max(best, 0)))
+        if nt is not None and __import__("os").environ.get("CR_IK_DEBUG"):
+            cost(vals)
+            nv = palm_normal(rig.ob, side)
+            print("IK", side, "obj", [round(x, 2) for x in tgt], "palma", [round(x, 2) for x in _palm(rig.ob, side)],
+                  "normal", [round(x, 2) for x in nv], "quiere", [round(x, 2) for x in nt],
+                  {k: round(q[k]) for k in keys})
     return q
 
 

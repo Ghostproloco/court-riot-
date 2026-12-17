@@ -1,7 +1,10 @@
 # Para la próxima sesión (continuar exactamente desde aquí)
 
 ## Estado
-- Rama `claude/court-riot-v0-1` del repositorio `Ghostproloco/court-riot-`. Última versión: **v0.11**: misiones del día
+- Rama `claude/court-riot-v0-1` del repositorio `Ghostproloco/court-riot-`. Última versión: **v0.12**: bote de verdad
+  (palma abajo, empuje, bote y vuelta a la palma), regates que botan pegados al cuerpo, **enfriamiento por regate**
+  (`dribbles.json` → `cd`; botón REGATE con cuenta atrás), cinco dedos por mano (62 huesos), cuerpos más atléticos,
+  camiseta metida, y arreglos encontrados con `tools/soak.tscn` (resultados, ejercicio de rebote). Antes, v0.11: misiones del día
   (3 de 15, `data/missions.json`, `scripts/progress/quests.gd` y `quest_tracker.gd`), 15 logros de 3 niveles, página
   MISIONES (botón verde con aviso) y **capítulo 2 de la carrera** (LA LIGA DEL PUENTE, 5 desafíos; `career.json` con
   `chapters`, habilidades prestadas `setup.skills`, ayuda `setup.alley_hint`). Antes, v0.10: alley-oop por tipo (una mano, molino, hachazo), pase por la espalda,
@@ -18,6 +21,9 @@
   interfaz ni su arte). La captura del menú llegó y se usó en la v0.8. Última petición: «busca modelos gratis…
   los personajes están feos» → hecho en la v0.8.
 - Última petición: «Sigue» (tras la v0.10) → v0.11.
+- Última petición (v0.12): más realismo (codos, dedos), que el bote se vea, enfriamiento en el regate, arreglar
+  errores, «como Dunk Nation». Hecho en la v0.12; ver WORKLOG. Pendiente de esa petición: más animaciones de cuerpo
+  (tiro, mates) revisadas de cerca con dedos; que alguien juegue y ajuste los enfriamientos.
 - **Siguiente propuesto:** lo que queda de la Entrega 4 (vestuario con más ranuras: gorra/cinta, muñequeras, rodilleras,
   como cosméticos sin pagos), después Entrega 5 (más personajes y canchas). Más variedad de caras y peinados (hay 6
   bases CC0), retocar las axilas de la camiseta y el tiro a una pierna. Que alguien juegue el capítulo 2 con las manos
@@ -38,6 +44,11 @@
 | Pruebas completas | `godot --headless --path game res://tests/tests.tscn -- --sims=12` |
 | Pruebas de una versión | añadir `--solo-v04`, `--solo-v05`, `--solo-v07`, `--solo-v09`, `--solo-v10` o `--solo-v11` (`--verbose` imprime también las que pasan, con sus números) |
 | Pruebas v0.11 | `--solo-v11` (misiones, logros y capítulo 2) |
+| Pruebas v0.12 | `--solo-v12` (enfriamiento, balón dibujado de bote y regates, resultados, rebote) |
+| Caza de errores | `godot --headless --path game res://tools/soak.tscn -- --n=120` · `-- --monkey --n=20 [--base=100]` · `-- --monkey --visual --n=12` |
+| Primeros planos | `xvfb-run … godot --path game --resolution 960x540 res://tools/closeup.tscn -- --out=DIR [--only=bote_parado,cruce,recarga] [--every=3] [--frames=DIR]` |
+| Sonda de regate | `godot --headless --path game res://tools/drib_probe.tscn -- --move=cross [--run] [--cid=kai]` (balón y palmas por fotograma) |
+| Revisión de manos | `bpyenv/bin/python blender/render_review.py kai --manos` |
 | Capturas v0.11 (desafío 2-1 en partido) | `xvfb-run … godot --path game --resolution 1280x592 res://tools/shots_v11.tscn -- --out=DIR` |
 | Capturas de MISIONES y carrera 2 | `shots_v08.tscn -- --pages=main,missions,career2,news` (1557×720) |
 | Capturas y vídeo v0.10 (alley-oop por tipo, espalda, gancho, ejercicio) | `xvfb-run … godot --path game --resolution 1280x592 res://tools/shots_v10.tscn -- --out=DIR [--video] [--only=nombre] [--echo]` |

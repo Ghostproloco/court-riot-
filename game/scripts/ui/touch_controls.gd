@@ -181,14 +181,20 @@ func _draw_pad() -> void:
 			for w in HumanInput.drib_wheel(game.controlled):
 				var sel: bool = w["move"] == pv["move"] and VInput.stick.length() >= 0.35
 				var at: Vector2 = base + w["dir"] * (R + fs_w * 0.95)
-				var a_w := (0.95 if sel else (0.45 if w["allowed"] else 0.18)) * op
+				var a_w := (0.95 if sel else (0.45 if w["allowed"] and float(w.get("cd", 0.0)) <= 0.0 else 0.18)) * op
 				var tw := font.get_string_size(w["icon"], HORIZONTAL_ALIGNMENT_CENTER, -1, fs_w).x
 				if sel:
 					pad.draw_circle(at + Vector2(0, -fs_w * 0.05), fs_w * 0.72, Color(Color("#16c6d8"), 0.55 * op))
 				pad.draw_string(font, at + Vector2(-tw / 2.0, fs_w * 0.36), w["icon"], HORIZONTAL_ALIGNMENT_LEFT, -1, fs_w, Color(c0, a_w))
 		var ac: Vector2 = L["action"][0]
 		var ar: float = L["action"][1]
-		var ptxt: String = "%s %s" % [pv["icon"], str(pv["name"]).to_upper()] if pv["ok"] else "SIN ENERGÍA"
+		var ptxt: String = "%s %s" % [pv["icon"], str(pv["name"]).to_upper()]
+		if not pv["ok"]:
+			ptxt = "SIN ENERGÍA" if not pv.get("energy_ok", false) else "RECARGA %.1f s" % float(pv["cd"])
+		# (v0.12) enfriamiento del regate que saldría: arco que se llena alrededor de REGATE
+		if float(pv.get("cd", 0.0)) > 0.0:
+			var cfr := 1.0 - float(pv["cd"]) / maxf(float(pv["cd_max"]), 0.1)
+			pad.draw_arc(ac, ar + 5.0, -PI / 2.0, -PI / 2.0 + TAU * cfr, 48, Color(Color("#16c6d8"), 0.95 * op), 5.0)
 		var pfs := int(ar * 0.3)
 		var pw := font.get_string_size(ptxt, HORIZONTAL_ALIGNMENT_CENTER, -1, pfs).x
 		pad.draw_string(font, ac + Vector2(-pw / 2.0, ar + pfs * 1.15), ptxt, HORIZONTAL_ALIGNMENT_LEFT, -1, pfs,
@@ -229,7 +235,12 @@ func _draw_pad() -> void:
 		var fl: float = _flash.get(b, 0.0)
 		if fl > 0.0:
 			pad.draw_arc(c, r + 6.0 + (0.35 - fl) * 30.0, 0, TAU, 48, Color(c0, fl * 2.0 * op), 3.0)
+		var cd_on: bool = b == "action" and not pv.is_empty() and float(pv.get("cd", 0.0)) > 0.0 and txt == "REGATE"
+		if cd_on:
+			# (v0.12) regate en recarga: botón oscurecido y segundos que faltan
+			pad.draw_circle(c, r, Color(0.04, 0.04, 0.05, 0.5 * op))
+			txt = "%.1f" % float(pv["cd"])
 		if txt != "":
 			var fs := int(r * (0.42 if txt.length() <= 6 else 0.32))
 			var w := font.get_string_size(txt, HORIZONTAL_ALIGNMENT_CENTER, -1, fs).x
-			pad.draw_string(font, c + Vector2(-w / 2.0, fs * 0.36), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(c0, op))
+			pad.draw_string(font, c + Vector2(-w / 2.0, fs * 0.36), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(c0, 0.7 * op if cd_on else op))

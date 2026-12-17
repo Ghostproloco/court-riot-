@@ -50,11 +50,17 @@ for _s, _n in (("L", "Left"), ("R", "Right")):
                f"J_Bip_{_s}_LowerArm": f"{_n}LowerArm", f"J_Bip_{_s}_Hand": f"{_n}Hand",
                f"J_Bip_{_s}_UpperLeg": f"{_n}UpperLeg", f"J_Bip_{_s}_LowerLeg": f"{_n}LowerLeg",
                f"J_Bip_{_s}_Foot": f"{_n}Foot", f"J_Bip_{_s}_ToeBase": f"{_n}Toes",
-               f"J_Bip_{_s}_Thumb1": f"{_n}Thumb1", f"J_Bip_{_s}_Thumb2": f"{_n}Thumb2", f"J_Bip_{_s}_Thumb3": f"{_n}Thumb2"})
-    for _f in ("Index", "Middle", "Ring", "Little"):
-        VG[f"J_Bip_{_s}_{_f}1"] = f"{_n}Fingers1"
-        VG[f"J_Bip_{_s}_{_f}2"] = f"{_n}Fingers2"
-        VG[f"J_Bip_{_s}_{_f}3"] = f"{_n}Fingers2"
+               f"J_Bip_{_s}_Thumb1": f"{_n}Thumb1", f"J_Bip_{_s}_Thumb2": f"{_n}Thumb2", f"J_Bip_{_s}_Thumb3": f"{_n}Thumb3"})
+    # (v0.12) cada dedo con sus tres falanges (antes los cuatro iban juntos, como una manopla). El corazón
+    # conserva los nombres Fingers1/Fingers2 (el juego los usa para la palma) y gana Middle3.
+    for _f in ("Index", "Ring", "Little"):
+        for _k in (1, 2, 3):
+            VG[f"J_Bip_{_s}_{_f}{_k}"] = f"{_n}{_f}{_k}"
+    VG[f"J_Bip_{_s}_Middle1"] = f"{_n}Fingers1"
+    VG[f"J_Bip_{_s}_Middle2"] = f"{_n}Fingers2"
+    VG[f"J_Bip_{_s}_Middle3"] = f"{_n}Middle3"
+
+FINGERS = ("Index", "Ring", "Little")
 
 
 def _target(name, is_hair):
@@ -294,6 +300,16 @@ class VroidBuilder(BC.Builder):
             if n.startswith("J_Bip"):
                 segs[n] = (vj[n], self.vj_tail[n])
         no_bulk = ("Head", "Neck", "Hand", "Index", "Middle", "Ring", "Little", "Thumb", "Foot", "ToeBase", "Eye")
+        # (v0.12) cuerpo de jugador: brazos, antebrazos, muslos y gemelos más gruesos y pecho algo más ancho
+        # (las bases de VRoid son muy delgadas). «ath» de cada personaje gradúa el efecto.
+        ath = C.get("ath", 1.0)
+        SEG = (("UpperArm", 0.16), ("LowerArm", 0.10), ("UpperLeg", 0.07), ("LowerLeg", 0.07), ("UpperChest", 0.05), ("Chest", 0.04))
+
+        def seg_k(n):
+            for key, x in SEG:
+                if key in n:
+                    return 1.0 + x * ath
+            return 1.0
         neck = vj["J_Bip_C_Neck"]
         for o in self.vobjs:
             me = o.data
@@ -312,7 +328,7 @@ class VroidBuilder(BC.Builder):
                         hw += w
                     elif "Neck" in n:
                         hw += 0.5 * w
-                    b = bulk if (n in segs and not any(t in n for t in no_bulk)) else 1.0
+                    b = bulk * seg_k(n) if (n in segs and not any(t in n for t in no_bulk)) else 1.0
                     if n in segs and b != 1.0:
                         a, c = segs[n]
                         ab = c - a
@@ -330,6 +346,7 @@ class VroidBuilder(BC.Builder):
                     k = 1.0 + (headk - 1.0) * min(1.0, hw)
                     p = neck + (p - neck) * k
                 v.co = p
+        self._shoulders_hands(0.022 * ath, 1.0 + 0.08 * ath)
         hs = C.get("hair_scale", 1.0)
         if hs != 1.0 and self.hair_src is not None:
             hc = vj["J_Bip_C_Head"] + Vector((0, 0, 0.08))
@@ -345,6 +362,53 @@ class VroidBuilder(BC.Builder):
             for k in d:
                 d[k] = S @ d[k]
         self.head_top = self.H
+
+    def _shoulders_hands(self, dx, hk):
+        """(v0.12) Hombros más anchos (el brazo entero se separa dx del cuerpo; la clavícula, a medias) y manos
+        algo más grandes (escala hk desde la muñeca). Se mueven igual la malla y las articulaciones."""
+        vj, vt = self.vj, self.vj_tail
+        for v in ("L", "R"):
+            sx = 1.0 if vj[f"J_Bip_{v}_UpperArm"].x > vj["J_Bip_C_Neck"].x else -1.0
+            off = Vector((sx * dx, 0, 0))
+            wr = vj[f"J_Bip_{v}_Hand"].copy()
+            hand_keys = ("Hand", "Index", "Middle", "Ring", "Little", "Thumb")
+            for o in self.vobjs:
+                gi = {g.index: g.name for g in o.vertex_groups}
+                for vert in o.data.vertices:
+                    arm = 0.0
+                    hand = 0.0
+                    tot = 0.0
+                    for g in vert.groups:
+                        n = gi.get(g.group, "")
+                        if g.weight <= 0:
+                            continue
+                        tot += g.weight
+                        if f"_{v}_" not in n:
+                            continue
+                        if "Shoulder" in n:
+                            arm += 0.5 * g.weight
+                        elif any(t in n for t in ("UpperArm", "LowerArm") + hand_keys):
+                            arm += g.weight
+                        if any(t in n for t in hand_keys):
+                            hand += g.weight
+                    if tot <= 0 or (arm <= 0 and hand <= 0):
+                        continue
+                    arm /= tot
+                    hand /= tot
+                    p = vert.co.copy()
+                    if hand > 0:
+                        p = p + (wr + (p - wr) * hk - p) * hand
+                    vert.co = p + off * arm
+            for d in (vj, vt):
+                for k in list(d.keys()):
+                    if f"_{v}_" not in k:
+                        continue
+                    if any(t in k for t in hand_keys) and k != f"J_Bip_{v}_Hand":
+                        d[k] = wr + (d[k] - wr) * hk
+                    if any(t in k for t in ("UpperArm", "LowerArm") + hand_keys):
+                        d[k] = d[k] + off
+                    elif "Shoulder" in k and d is vt:
+                        d[k] = d[k] + off                 # la cola de la clavícula es el hombro; la raíz no se mueve
 
     # ------------------------------------------------------------------ esqueleto
     def compute_joints(self):
@@ -374,7 +438,13 @@ class VroidBuilder(BC.Builder):
             J[f"ftip{s}"] = vj.get(f"J_Bip_{v}_Middle3_end", self.vj_tail[f"J_Bip_{v}_Middle3"]).copy()
             J[f"th0{s}"] = g(f"J_Bip_{v}_Thumb1")
             J[f"th1{s}"] = g(f"J_Bip_{v}_Thumb2")
-            J[f"th2{s}"] = vj.get(f"J_Bip_{v}_Thumb3_end", self.vj_tail[f"J_Bip_{v}_Thumb3"]).copy()
+            J[f"th2{s}"] = g(f"J_Bip_{v}_Thumb3")
+            J[f"th3{s}"] = vj.get(f"J_Bip_{v}_Thumb3_end", self.vj_tail[f"J_Bip_{v}_Thumb3"]).copy()
+            J[f"m3{s}"] = g(f"J_Bip_{v}_Middle3")
+            for f in FINGERS:
+                for k in (1, 2, 3):
+                    J[f"{f}{k}{s}"] = g(f"J_Bip_{v}_{f}{k}")
+                J[f"{f}4{s}"] = vj.get(f"J_Bip_{v}_{f}3_end", self.vj_tail[f"J_Bip_{v}_{f}3"]).copy()
             J[f"hip{s}"] = g(f"J_Bip_{v}_UpperLeg")
             J[f"knee{s}"] = g(f"J_Bip_{v}_LowerLeg")
             J[f"ankle{s}"] = g(f"J_Bip_{v}_Foot")
@@ -403,14 +473,20 @@ class VroidBuilder(BC.Builder):
                 (f"{n}LowerArm", J[f"el{s}"], J[f"wr{s}"], f"{n}UpperArm", 0),
                 (f"{n}Hand", J[f"wr{s}"], J[f"palm_end{s}"], f"{n}LowerArm", 0),
                 (f"{n}Fingers1", J[f"palm_end{s}"], J[f"fmid{s}"], f"{n}Hand", 0),
-                (f"{n}Fingers2", J[f"fmid{s}"], J[f"ftip{s}"], f"{n}Fingers1", 0),
+                (f"{n}Fingers2", J[f"fmid{s}"], J[f"m3{s}"], f"{n}Fingers1", 0),
+                (f"{n}Middle3", J[f"m3{s}"], J[f"ftip{s}"], f"{n}Fingers2", 0),
                 (f"{n}Thumb1", J[f"th0{s}"], J[f"th1{s}"], f"{n}Hand", 0),
                 (f"{n}Thumb2", J[f"th1{s}"], J[f"th2{s}"], f"{n}Thumb1", 0),
+                (f"{n}Thumb3", J[f"th2{s}"], J[f"th3{s}"], f"{n}Thumb2", 0),
                 (f"{n}UpperLeg", J[f"hip{s}"], J[f"knee{s}"], "Hips", 0),
                 (f"{n}LowerLeg", J[f"knee{s}"], J[f"ankle{s}"], f"{n}UpperLeg", 0),
                 (f"{n}Foot", J[f"ankle{s}"], J[f"ball{s}"], f"{n}LowerLeg", 0),
                 (f"{n}Toes", J[f"ball{s}"], J[f"toe{s}"], f"{n}Foot", 0),
             ]
+            for f in FINGERS:
+                B += [(f"{n}{f}1", J[f"{f}1{s}"], J[f"{f}2{s}"], f"{n}Hand", 0),
+                      (f"{n}{f}2", J[f"{f}2{s}"], J[f"{f}3{s}"], f"{n}{f}1", 0),
+                      (f"{n}{f}3", J[f"{f}3{s}"], J[f"{f}4{s}"], f"{n}{f}2", 0)]
         for s in SIDES:
             n = side_name(s)
             sh, el, wr = J[f"sh{s}"], J[f"el{s}"], J[f"wr{s}"]
@@ -469,9 +545,11 @@ class VroidBuilder(BC.Builder):
         bm = bmesh.new()
         bm.from_mesh(src.data)
         # cortes rectos (bajos, cintura, puños): se parte la malla por esos planos antes de elegir caras
+        # (v0.12) un corte puede ser una altura z o un plano (punto, normal): p. ej. perpendicular al antebrazo
         for z in cuts:
             geom = bm.verts[:] + bm.edges[:] + bm.faces[:]
-            bmesh.ops.bisect_plane(bm, geom=geom, plane_co=Vector((0, 0, z)), plane_no=Vector((0, 0, 1)), dist=0.0005)
+            pco, pno = (Vector((0, 0, z)), Vector((0, 0, 1))) if not isinstance(z, tuple) else (Vector(z[0]), Vector(z[1]))
+            bmesh.ops.bisect_plane(bm, geom=geom, plane_co=pco, plane_no=pno, dist=0.0005)
         bm.verts.index_update()
         bm.verts.ensure_lookup_table()
         dl = bm.verts.layers.deform.active
@@ -565,7 +643,7 @@ class VroidBuilder(BC.Builder):
         self.cur = "body"
 
     def _armw(self, w):
-        return self._sumw(w, ("UpperArm", "LowerArm", "Hand", "Fingers", "Thumb"))
+        return self._sumw(w, ("UpperArm", "LowerArm", "Hand", "Fingers", "Thumb", "Index", "Middle", "Ring", "Little"))
 
     def _legw(self, w):
         return self._sumw(w, ("UpperLeg", "LowerLeg", "Foot", "Toes"))
@@ -579,7 +657,7 @@ class VroidBuilder(BC.Builder):
         top_z = J["uchest"].z + 0.015 * k       # por encima de aquí, solo tirantes (o manga)
 
         def pred(c, w, n):
-            if self._sumw(w, ("Head",)) > 0.2 or self._legw(w) > 0.55 or c.z < J["hips"].z - 0.11 * k:
+            if self._sumw(w, ("Head",)) > 0.2 or self._legw(w) > 0.55 or c.z < self._hem():
                 return False
             if c.z > nz + 0.01 * k:
                 return False
@@ -595,7 +673,7 @@ class VroidBuilder(BC.Builder):
                     return 0.062 * k <= abs(c.x) <= 0.13 * k        # tirantes
                 return True
             # manga corta: brazo solo hasta sleeve_t del húmero
-            if self._sumw(w, ("LowerArm", "Hand", "Fingers", "Thumb")) > 0.15:
+            if self._sumw(w, ("LowerArm", "Hand", "Fingers", "Thumb", "Index", "Middle", "Ring", "Little")) > 0.15:
                 return False
             for s in SIDES:
                 if self._sumw(w, (f"{side_name(s)}UpperArm",)) > 0.3:
@@ -608,17 +686,30 @@ class VroidBuilder(BC.Builder):
 
     def top_base(self):
         k = self.k
-        ob = self.skin_region("jersey", self._torso_pred(None), lambda co, n, w: 0.014 * k + 0.008 * k * max(0.0, -n.y), self.m_jersey,
-                              override=self._trim_edge, smooth=4, min_off=0.008,
-                              cuts=(self.J["hips"].z - 0.11 * k,))
+        ob = self.skin_region("jersey", self._torso_pred(None), lambda co, n, w: 0.014 * k + 0.008 * k * max(0.0, -n.y) + self._hang(co), self.m_jersey,
+                              override=self._trim_edge, smooth=6, min_off=0.008,
+                              cuts=(self._hem(),))
         self._numbers(ob)
 
     def top_alt(self):
         k = self.k
         ob = self.skin_region("tee", self._torso_pred(0.55), lambda co, n, w: 0.018 * k + 0.008 * k * max(0.0, -n.y), self.m_jersey,
                               override=self._trim_edge, smooth=8, min_off=0.009,
-                              cuts=(self.J["hips"].z - 0.11 * k,))
+                              cuts=(self._hem(),))
         self._numbers(ob, front=False)
+
+    def _hang(self, co):
+        """(v0.12) Camiseta suelta: por debajo del pecho se separa cada vez más del cuerpo (cae recta desde el
+        pecho en vez de ceñirse a la cintura, como una de baloncesto)."""
+        J, k = self.J, self.k
+        z0, z1 = J["chest"].z, self._hem()
+        u = max(0.0, min(1.0, (z0 - co.z) / max(z0 - z1, 1e-6)))
+        return 0.024 * k * math.sin(math.pi * 0.85 * u)
+
+    def _hem(self):
+        """(v0.12) Bajo de la camiseta: metida por dentro del pantalón (antes bajaba hasta la entrepierna y,
+        al no poder cubrir las piernas, dejaba un pico como de maillot)."""
+        return self.J["hips"].z + 0.03 * self.k
 
     def _trim_edge(self, c, n):
         return None
@@ -635,7 +726,8 @@ class VroidBuilder(BC.Builder):
 
         def off(co, n, w):
             u = max(0.0, min(1.0, (top - co.z) / span))
-            return (0.012 + grow * u) * k
+            band = 0.028 if co.z > top - 0.07 * k else 0.0     # (v0.12) cintura por fuera de la camiseta metida
+            return (0.012 + grow * u + band) * k
 
         def ov(co, n):
             if co.z > top - 0.035 * k:
@@ -647,7 +739,7 @@ class VroidBuilder(BC.Builder):
 
     def bottom_base(self):
         J = self.J
-        self._bottom("shorts", J["kneeL"].z + 0.02 * self.k, 0.03, self.m_shorts)
+        self._bottom("shorts", J["kneeL"].z + 0.02 * self.k, 0.045, self.m_shorts)
 
     def bottom_alt(self):
         J = self.J
@@ -681,8 +773,12 @@ class VroidBuilder(BC.Builder):
             sh, el, wr = J[f"sh{s}"], J[f"el{s}"], J[f"wr{s}"]
             kn, an, hp = J[f"knee{s}"], J[f"ankle{s}"], J[f"hip{s}"]
             if f"wristband_{s}" in ex:
+                # (v0.12) bordes rectos: se corta la piel por dos planos perpendiculares al antebrazo (antes el
+                # borde seguía los triángulos y salía en dientes de sierra)
+                ax = (wr - el).normalized()
+                cw = ((tuple(el.lerp(wr, 0.72)), tuple(ax)), (tuple(el.lerp(wr, 0.93)), tuple(ax)))
                 self.skin_region("wristband", lambda c, w, nn, n=n, el=el, wr=wr: self._sumw(w, (f"{n}LowerArm", f"{n}Hand")) > 0.6
-                                 and 0.72 < self._seg_t(c, el, wr) < 0.93, lambda co, nn, w: 0.008 * k, self.m_trim)
+                                 and 0.72 < self._seg_t(c, el, wr) < 0.93, lambda co, nn, w: 0.008 * k, self.m_trim, cuts=cw)
             if f"sleeve_{s}" in ex:
                 self.skin_region("sleeve", lambda c, w, nn, n=n, sh=sh, el=el, wr=wr: self._sumw(w, (f"{n}UpperArm", f"{n}LowerArm")) > 0.6
                                  and (self._seg_t(c, sh, el) > 0.15 if self._sumw(w, (f"{n}UpperArm",)) > 0.5 else self._seg_t(c, el, wr) < 0.85),
@@ -754,6 +850,14 @@ class VroidBuilder(BC.Builder):
             bpy.data.objects.remove(tob)
             bpy.data.curves.remove(cu)
             sgn = -1 if is_front else 1
+            # (v0.12) si algún punto del número cae fuera de la tela (escote), se baja un poco el dorsal
+            orig = [v.co.copy() for v in me.vertices]
+            for dz in (0.0, -0.025 * k, -0.05 * k):
+                x0 = orig
+                if all(bvh.ray_cast(Vector((c.x if is_front else -c.x, sgn * 0.6, z + dz + c.y)), Vector((0, -sgn, 0)), 1.0)[0] is not None
+                       for c in x0):
+                    z = z + dz
+                    break
             ok = True
             for v in me.vertices:
                 x = v.co.x if is_front else -v.co.x

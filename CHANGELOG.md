@@ -1,5 +1,29 @@
 # Cambios
 
+## v0.12 · 2026-12-17 · Bote de verdad, enfriamiento de regates, cuerpos con cinco dedos y arreglos
+- **Bote de verdad**: la mano recibe el balón arriba con la palma hacia abajo, lo empuja hasta soltarlo (el cuerpo
+  acompaña el empuje), el balón cae acelerando, bota y sube frenando hasta la palma. Antes la palma miraba hacia
+  arriba o de lado y el balón subía y bajaba bajo la mano sin tocarla. Igual al botar corriendo y en el retroceso.
+- **Regates que botan pegados al cuerpo**: el punto de bote sigue al cuerpo hasta que el balón toca el suelo. Antes se
+  calculaba con la velocidad del amago (hacia el lado contrario) y en el crossover el balón botaba por fuera del
+  cuerpo. Crossover, entre las piernas, por la espalda, hesitación, amago y retroceso con la palma orientada al
+  empujar y al recibir; la mano que recibe espera abierta cerca de la rodilla, no con el brazo estirado.
+- **Enfriamiento de los regates** (`dribbles.json`, `cd`): crossover y amago 1,5 s · hesitación 1,2 s · retroceso
+  1,4 s · entre las piernas 1,8 s · por la espalda 2,0 s · giro 2,4 s. Un regate distinto sí sale (combos). El botón
+  REGATE se oscurece con la cuenta atrás y un anillo que se llena, y debajo pone «RECARGA x,x s»; en la rueda, los
+  regates en recarga salen apagados. La IA respeta lo mismo.
+- **Cuerpos**: cinco dedos por mano (esqueleto de 62 huesos), dedos que se cierran en puño al correr y se abren
+  alrededor del balón al recibir; brazos, antebrazos, muslos y gemelos más gruesos, hombros más anchos y manos algo
+  más grandes; camiseta metida por dentro del pantalón (antes bajaba hasta la entrepierna como un maillot), pantalón
+  más ancho, muñequeras con bordes rectos.
+- **Arreglos** encontrados con partidos simulados:
+  - la pantalla de resultados del partido se cortaba a medias (error de script: comparaba números con texto);
+  - en el ejercicio de REBOTE, si pedías el balón la compañera contestaba «¡AHÍ VA!» y se quedaba quieta con él;
+  - los ejercicios de regate decían «sin energía» cuando el regate estaba recargando;
+  - un nombre de regate desconocido daba un error de script; ahora no hace nada;
+  - aviso de Godot en cada partido por el tamaño del HUD (con escala de interfaz distinta de 1 el HUD no se ajustaba).
+- NOVEDADES resumida (el título se salía de la ventana) y un consejo nuevo sobre la recarga.
+
 ## v0.11 · 2026-12-17 · Misiones del día, logros y capítulo 2 de la carrera
 - **MISIONES** (botón verde nuevo en la barra de abajo, con aviso de cuántas recompensas hay por recoger):
   - **3 misiones cada día**, elegidas de un catálogo de 15 con la fecha del móvil como semilla (el mismo día salen

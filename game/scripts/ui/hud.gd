@@ -43,12 +43,14 @@ func setup(g) -> void:
 	f_big = load("res://assets/fonts/Anton-Regular.ttf")
 	f_txt = load("res://assets/fonts/BarlowCondensed-Bold.ttf")
 	root = Control.new()
-	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(root)
+	# (v0.12) tamaño = pantalla / escala de la interfaz. Antes se anclaba a toda la pantalla y además se le daba
+	# tamaño: Godot avisaba y descartaba el tamaño (con escala ≠ 1 el HUD se salía o quedaba pequeño)
 	var s := float(Save.setting("ui_scale"))
 	root.scale = Vector2(s, s)
 	root.size = root.get_viewport_rect().size / s
+	get_viewport().size_changed.connect(func(): root.size = root.get_viewport_rect().size / maxf(root.scale.x, 0.01))
 	draw_layer = Control.new()
 	draw_layer.set_anchors_preset(Control.PRESET_FULL_RECT)
 	draw_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -469,8 +471,11 @@ func show_results(result: Dictionary) -> void:
 		var nm: String = ("» " if p["human"] else "") + Db.chars[p["cid"]]["name"] + (" (R)" if p["team"] == 0 else " (B7)")
 		var col := ORANGE if p["team"] == 0 else CYAN
 		var pct := "—" if s["fga"] == 0 else "%d%%" % int(round(100.0 * s["fgm"] / s["fga"]))
-		for v in [nm, s["pts"], s["ast"], s["reb"], s["stl"], s["blk"], "%d/%d" % [s["fgm"], s["fga"]], pct]:
-			grid.add_child(_label(str(v), 22, col if v == nm else WHITE, f_txt))
+		var cells := [nm, s["pts"], s["ast"], s["reb"], s["stl"], s["blk"], "%d/%d" % [s["fgm"], s["fga"]], pct]
+		for ci in cells.size():
+			# (v0.12) antes comparaba cada valor (números) con el nombre (texto): error de script que cortaba
+			# la pantalla de resultados a medias
+			grid.add_child(_label(str(cells[ci]), 22, col if ci == 0 else WHITE, f_txt))
 	var xl := _label("+%d XP   ·   NIVEL %d   (%d / %d)" % [xp, lv["level"], lv["xp"], lv["next"]], 28, WHITE, f_big)
 	if lv["level"] > lv["level_before"]:
 		xl.text += "   ¡SUBES DE NIVEL!"

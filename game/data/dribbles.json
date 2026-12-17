@@ -179,7 +179,8 @@
    ],
    "tip": "Amaga hacia la mano del balón y cruza por delante, a ras de suelo, hacia la mano libre. Rápido pero el balón pasa delante del defensor: no lo hagas pegado a él.",
    "fail_close": "El balón cruzó por delante con el defensor a %.1f m: a menos de 1 m es fácil de robar. Úsalo con algo de distancia o usa POR DETRÁS.",
-   "desc": "Cambio de mano por delante"
+   "desc": "Cambio de mano por delante",
+   "cd": 1.5
   },
   "legs": {
    "name": "Entre las piernas",
@@ -228,7 +229,8 @@
    ],
    "tip": "Zancada con el pie de la mano libre adelante y el balón pasa bajo el cuerpo a la otra mano. Te separa del defensor: ideal para encadenar un tiro (paso atrás) o un pase.",
    "fail_close": "",
-   "desc": "Cambio de mano bajo el cuerpo y paso atrás"
+   "desc": "Cambio de mano bajo el cuerpo y paso atrás",
+   "cd": 1.8
   },
   "behind": {
    "name": "Por detrás",
@@ -265,7 +267,8 @@
    ],
    "tip": "En carrera, el balón pasa por detrás de la cadera a la otra mano: tu cuerpo queda siempre entre el defensor y el balón. Más lento y cansa más que el crossover.",
    "fail_close": "",
-   "desc": "Cambio de mano protegido en carrera"
+   "desc": "Cambio de mano protegido en carrera",
+   "cd": 2.0
   },
   "hesi": {
    "name": "Hesitación",
@@ -314,7 +317,8 @@
    ],
    "tip": "Frena, te incorporas mirando al aro como si fueras a tirar y arrancas explosivo. Funciona si el defensor se acerca o se relaja al verte parar.",
    "fail_close": "",
-   "desc": "Parada, amago de tiro y arrancada"
+   "desc": "Parada, amago de tiro y arrancada",
+   "cd": 1.2
   },
   "spin": {
    "name": "Giro",
@@ -359,7 +363,8 @@
    ],
    "tip": "Pivotas dando la espalda al defensor y sales por el lado de la mano del balón. Protege el balón con el cuerpo, pero a mitad de giro no ves a la ayuda: un segundo defensor puede robarlo.",
    "fail_close": "",
-   "desc": "Giro de espaldas protegiendo el balón"
+   "desc": "Giro de espaldas protegiendo el balón",
+   "cd": 2.4
   },
   "retreat": {
    "name": "Retroceso",
@@ -398,7 +403,8 @@
    ],
    "tip": "Dos botes bajos dando pasos atrás, de cara al defensor y con el brazo libre en barra. Ganas espacio cuando te presionan para pasar, tirar o empezar otro regate.",
    "fail_close": "",
-   "desc": "Botes atrás para ganar espacio"
+   "desc": "Botes atrás para ganar espacio",
+   "cd": 1.4
   },
   "inout": {
    "name": "Amago de crossover",
@@ -446,7 +452,11 @@
    ],
    "tip": "Amagas el crossover: hombros, cabeza y balón van hacia tu mano libre, pero la mano gira sobre el balón y lo devuelve a su lado. Sales por el lado del balón. Castiga al defensor que se tira a tu mano libre.",
    "fail_close": "",
-   "desc": "Amago de cambio de mano y salida por el mismo lado"
+   "desc": "Amago de cambio de mano y salida por el mismo lado",
+   "cd": 1.5
   }
+ },
+ "cooldown": {
+  "_nota": "(v0.12) Enfriamiento: cada regate ('cd' en cada movimiento, en segundos) no se puede repetir hasta que pasa ese tiempo desde que empezó. Otro regate distinto sí sale: así se hacen combos (cruce → entre las piernas → por la espalda). La IA respeta lo mismo. Decisión propia."
  }
 }
