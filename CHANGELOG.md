@@ -1,5 +1,47 @@
 # Cambios
 
+## v0.17 · 2026-12-17 · Fase 3 del encargo integral: STREET RECRUITMENT, estrellas, inventario y probador
+- **Personajes nuevos** (modelos VRoid CC0 de base, generados con `blender/build_vroid.py`):
+  - **VEX** #0, base ELITE, 1,88 m, cresta cian. Exclusiva «Primer paso»: la salida del regate dura más y la
+    bandeja justo después entra mejor.
+  - **MIRA** #24, alera ELITE, 1,82 m, coletas fucsia. Exclusiva «Mira lejana»: más acierto en triples y menos
+    castigo desde muy lejos.
+  - Las habilidades exclusivas solo las puede equipar su personaje (`Db.skill_fits`).
+  - El rival a veces los trae (VEX de base, MIRA de alera).
+  - Tienen sus 8 prendas en el VESTUARIO.
+- **STREET RECRUITMENT** (FICHAR):
+  - lista con retrato, categoría y precio, y el personaje en 3D con animación de presentación;
+  - ficha con posición, categoría, altura, 10 barras de atributos, especialidades (3 mejores + texto),
+    debilidades (2 peores), habilidad exclusiva o de firma, precio y estado;
+  - **PROBAR GRATIS** (entrenamiento libre sin premios; al salir vuelves a FICHAR);
+  - FICHAR con confirmación;
+  - presentación que se puede saltar: posición → silueta con la luz de su categoría → nombre letra a letra → pose y
+    sonido → «¡FICHADO!».
+  - Precios: STREET 150 gemas (o 4.000 monedas), PRO 300 (o 8.000), ELITE 500, ICON 750 y SECRET por desafíos.
+- **Fichaje sorpresa** de 100 gemas:
+  - solo STREET y PRO que no tienes (sin duplicados), con las probabilidades a la vista;
+  - confirmación antes de cobrar y sin animaciones de «casi»;
+  - sin regalo de bienvenida (el directo sí);
+  - se desactiva si no queda nadie o con `recruit.surprise.enabled`.
+- **Estrellas 1-5** en lugar de los grados C/B/A/S (el guardado se migra: C=1, B=2, A=3, S=4):
+  - nivel máximo 10/15/20/25/30;
+  - ascensos de 1.500, 3.500, 7.000 y 12.000 monedas;
+  - +0/2/4/6/8 a todo.
+  - **Límite de progresión:** estrellas + talentos ≤ 12 % del atributo base, y nunca más de 99.
+- **INVENTARIO** (nuevo botón en la barra):
+  - bebida pequeña 250 XP (200 monedas), bebida grande 1.000 XP (750), balón 500 XP de habilidad (400) y manual
+    táctico nuevo, 1.000 XP de habilidad (800);
+  - rareza, descripción e icono; usar 1 o «lo que sirve», con confirmación;
+  - nunca se gasta un objeto que no sirve ni hay cantidades negativas.
+- **Probador** en VESTUARIO: arrastrar o ‹ GIRAR / GIRAR ›, ACERCAR / ALEJAR, PARAR GIRO y aviso «PROBANDO».
+- **Premios por partido** según formato y resultado (3x3: victoria 200 monedas / 4 gemas / 160 XP), MVP +40/+1/+30,
+  primera victoria del día +300/+15/+200. Partidas nuevas: 2.000 monedas y 100 gemas.
+- Arreglos:
+  - el texto del entrenamiento tenía poco contraste sobre el cielo (ahora lleva contorno);
+  - la lista de PERSONAJES no cabía con 7.
+- Pruebas: `tests/tests_v17.gd` (106). Actualizadas `tests_v13` (de grados a estrellas, precios nuevos) y
+  `tests_v14` (esquema 6). Capturas: `tools/shots_v17.tscn`.
+
 ## v0.16 · 2026-12-17 · Ritmo, rebote y bloqueo (petición de la persona)
 - **Aviso de canasta por equipo:** «¡TRIPLE DE RIOT! +3», «¡MATE DE BLOCK 7! +2», «¡ALLEY-OOP DE …!»,
   «¡CANASTA DE …!». Ya no nombra al personaje (sigue en las estadísticas).

@@ -73,12 +73,21 @@ func skill_value(id: String, key: String, level: int) -> float:
 	var v: Dictionary = skills[id]["values"][key]
 	return float(v["base"]) + float(v["per_level"]) * float(maxi(level, 1) - 1)
 
-func skill_ids_for(position: String) -> Array:
+func skill_ids_for(position: String, cid := "") -> Array:
 	var out := []
 	for id in skills.keys():
-		if position in skills[id]["positions"]:
+		if position in skills[id]["positions"] and (cid == "" and not skills[id].has("exclusive") or skill_fits(id, cid)):
 			out.append(id)
 	return out
+
+## (v0.17) ¿Puede llevar este personaje esta habilidad? De su posición y, si es exclusiva, solo la suya.
+func skill_fits(id: String, cid: String) -> bool:
+	if not skills.has(id) or not chars.has(cid):
+		return false
+	var sk: Dictionary = skills[id]
+	if sk.has("exclusive") and str(sk["exclusive"]) != cid:
+		return false
+	return position_of(cid) in sk["positions"]
 
 ## Texto de los efectos de una habilidad a un nivel, con números ("+0,30 m de alcance...").
 func skill_effects_text(id: String, level: int) -> Array:

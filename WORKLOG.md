@@ -623,3 +623,27 @@ para detrás y que no pueda coger rebote» y «que no sea tan rápido todo».
   EMPEZAR, partido; manteniendo el botón 2 a intervalos aparecen BLOQUEAR / REBOTE con el balón en el aire y los
   avisos «¡TRIPLE DE BLOCK 7! +3» y «¡TRIPLE DE RIOT! +3». Consola sin errores. No se pudo comprobar desde la web
   que el empujón ocurra (solo el botón y la pose); el empujón está comprobado en las pruebas automáticas.
+
+## v0.17 · 2026-12-17 · Fase 3: STREET RECRUITMENT, estrellas, inventario y probador
+Petición: «Sigue» (siguiente fase del encargo integral, puntos 20-24).
+- VEX y MIRA con `build_vroid.py vex mira` (unos 4 min): 26.322 triángulos, 62 huesos y 54 animaciones cada uno.
+  Retratos con `tools/portraits.tscn -- --only=face_vex,face_mira`. Exclusivas `ex_vex` y `ex_mira`
+  (`skills.json`, `player.gd` → `drib_exit_t`, `match.gd` → `shot_chance`), filtradas con `Db.skill_fits`.
+- Errores encontrados por el camino:
+  - `var r3 :=` no infería el tipo;
+  - el icono «◇» no está en la fuente (cambiado a «◎»);
+  - el VESTUARIO fallaba con VEX y MIRA porque no tenían prendas en `wardrobe.json` (los modelos sí las traían).
+    Lo destapó la captura del probador, y se añadió una prueba.
+- Economía: `economy.json` reescrito (`recruit`, `stars`, `items`, `skill_xp`, `match`). Guardado de esquema 6
+  (grados → estrellas). El límite del 12 % se redondea hacia abajo: con techo daba hasta un 14,3 % (lo cazó la
+  prueba).
+- Pantallas en `menu.gd`:
+  - `_page_sign` (STREET RECRUITMENT), `_reveal` (presentación con `Tween`, silueta con `material_override`
+    guardado y repuesto), `_confirm`, `_surprise_ask`;
+  - `_page_inventory`, `_use_ask`;
+  - probador en `_page_wardrobe` (`ward_spin`, `ward_zoom`) y estrellas en `_page_progress`.
+- Premios del partido: `Save.match_rewards` + `hud.show_results`.
+- Resultados:
+  - suite completa 784 bien, 0 fallos; `--solo-v17` 106/106;
+  - soak de 30 partidos: 0 problemas; mono (600 y 700): 0 problemas;
+  - equilibrio en `docs/balance/v0.17_*`; capturas en `docs/media/v0.17/`.

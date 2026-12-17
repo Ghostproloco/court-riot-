@@ -184,9 +184,17 @@ static func build_lineups(human_cid: String, format: int, seed: int) -> Array:
 		_: rival_sets = [[my_pos]]
 	var rs: Array = rival_sets[absi(seed) % rival_sets.size()]
 	var r1: Array = []
+	# (v0.17) el rival a veces trae a los fichajes ELITE de su posición (VEX de base, MIRA de alera)
+	var alt := (absi(seed) / 3) % 2 == 1
 	for m in rs:
-		r1.append(_cid_for(m, r1))
+		var a: String = ALT_POS.get(m, "")
+		if alt and a != "" and Db.chars.has(a) and Db.chars[a].get("ready", false) and not a in r1:
+			r1.append(a)
+		else:
+			r1.append(_cid_for(m, r1))
 	return [r0, r1]
+
+const ALT_POS := {"PG": "vex", "SF": "mira"}
 
 const NEAR_POS := {"PG": ["SG", "SF"], "SG": ["PG", "SF"], "SF": ["SG", "PF"], "PF": ["C", "SF"], "C": ["PF", "SF"]}
 static func _cid_for(pos: String, taken: Array) -> String:
@@ -719,7 +727,8 @@ func shot_chance(p, timing: float, speed0: float, kind := "jump") -> Dictionary:
 	elif three:
 		base = 0.16 + 0.42 * p.a("three") - 0.06 * maxf(0.0, d - 7.4)
 		# (v0.14) fuera de rango: lejos de la línea cae mucho más rápido
-		base -= float(Db.rules["shot_timing"]["range_penalty"]) * maxf(0.0, d - float(Db.rules["shot_timing"]["range_three"]))
+		var r3: float = float(Db.rules["shot_timing"]["range_three"]) + (p.skv("ex_mira", "range") if p.sk("ex_mira") > 0 else 0.0)
+		base -= float(Db.rules["shot_timing"]["range_penalty"]) * maxf(0.0, d - r3)
 	else:
 		base = 0.27 + 0.43 * p.a("mid") - 0.018 * (d - 2.2)
 	var c := contest(p)
@@ -762,6 +771,11 @@ func shot_chance(p, timing: float, speed0: float, kind := "jump") -> Dictionary:
 		base += p.skv("ps_franco", "bonus")
 	if kind == "jump" and not three and d >= 2.2 and p.sk("ps_media") > 0:
 		base += p.skv("ps_media", "bonus")
+	# (v0.17) habilidades exclusivas: VEX (bandeja tras su regate) y MIRA (triples)
+	if kind != "jump" and p.sk("ex_vex") > 0 and sim_time - p.drib_exit_t <= p.skv("ex_vex", "window"):
+		base += p.skv("ex_vex", "bonus")
+	if kind == "jump" and three and p.sk("ex_mira") > 0:
+		base += p.skv("ex_mira", "bonus")
 	var spec := 1.0
 	if p.cid == "nova" and three and c < 0.3:
 		spec = 1.08

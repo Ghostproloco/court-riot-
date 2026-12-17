@@ -954,6 +954,68 @@
    "show": [
     "solo estética: no da ventaja"
    ]
+  },
+  {
+   "id": "ex_vex",
+   "name": "Primer paso",
+   "icon": "»",
+   "positions": [
+    "PG"
+   ],
+   "exclusive": "vex",
+   "activation": "pasiva",
+   "trigger": "Siempre: al salir de un regate.",
+   "anim": "run_ball",
+   "cooldown": 0.0,
+   "unlock": 0,
+   "desc": "(Exclusiva de VEX) La salida del regate dura más y, si terminas en bandeja justo después, entra mejor.",
+   "values": {
+    "boost_len": {
+     "base": 1.5,
+     "per_level": 0.15
+    },
+    "window": {
+     "base": 1.2,
+     "per_level": 0.1
+    },
+    "bonus": {
+     "base": 0.05,
+     "per_level": 0.02
+    }
+   },
+   "show": [
+    "salida del regate ×{boost_len} más larga",
+    "+{bonus%} en bandejas durante {window} s tras el regate"
+   ]
+  },
+  {
+   "id": "ex_mira",
+   "name": "Mira lejana",
+   "icon": "◎",
+   "positions": [
+    "SF"
+   ],
+   "exclusive": "mira",
+   "activation": "pasiva",
+   "trigger": "Siempre: triples.",
+   "anim": "shoot",
+   "cooldown": 0.0,
+   "unlock": 0,
+   "desc": "(Exclusiva de MIRA) Tiro largo limpio: más acierto en triples, también algo defendidos, y menos castigo desde muy lejos.",
+   "values": {
+    "bonus": {
+     "base": 0.03,
+     "per_level": 0.015
+    },
+    "range": {
+     "base": 0.6,
+     "per_level": 0.2
+    }
+   },
+   "show": [
+    "+{bonus%} de acierto en triples",
+    "sin castigo por distancia hasta {range} m más lejos"
+   ]
   }
  ],
  "ai_extra": {

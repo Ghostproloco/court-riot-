@@ -141,6 +141,22 @@ AUTOMÁTICAMENTE desde la v0.4.
 - `match.gd`, `menu.gd` y `player.gd` son demasiado grandes.
 - Nada probado en un móvil real: controles, rendimiento, vibración, zonas seguras.
 
+## 10. v0.17 (fase 3 del encargo): STREET RECRUITMENT, estrellas, inventario y probador
+
+| Qué | Estado |
+|---|---|
+| VEX y MIRA (modelo, retrato, datos, exclusivas, prendas) | IMPLEMENTADO · VERIFICADO AUTOMÁTICAMENTE (juegan partidos, exclusivas medidas en `shot_chance`) · revisado en capturas |
+| STREET RECRUITMENT: ficha completa con modelo 3D y presentación | VERIFICADO AUTOMÁTICAMENTE y en captura |
+| Precios por categoría (Street 150, Pro 300, Elite 500, Icon 750, Secret por desafíos) | VERIFICADO AUTOMÁTICAMENTE (Icon y Secret sin personajes todavía: PENDIENTE de contenido) |
+| PROBAR GRATIS (entrenamiento sin premios) | VERIFICADO AUTOMÁTICAMENTE y en captura |
+| Fichaje sorpresa (100 gemas, sin duplicados, probabilidades, confirmación, desactivable) | VERIFICADO AUTOMÁTICAMENTE y en captura |
+| Animación de fichaje que se puede saltar (posición, silueta con luz, nombre, pose, sonido, «¡FICHADO!») | VERIFICADO AUTOMÁTICAMENTE (SALTAR) y en captura. El sonido no se ha oído (entorno sin audio) |
+| Estrellas 1-5, niveles 10-30, ascensos 1.500-12.000, límite del 12 % | VERIFICADO AUTOMÁTICAMENTE |
+| Objetos (bebidas, balón, manual) e INVENTARIO con usar 1 / varios y confirmación | VERIFICADO AUTOMÁTICAMENTE y en captura |
+| Probador (girar, arrastrar, acercar, vista previa) | VERIFICADO AUTOMÁTICAMENTE y en captura. PENDIENTE DE IPHONE REAL (arrastrar con el dedo) |
+| Premios por partido del punto 20, MVP, primera victoria del día, una liquidación por partido | VERIFICADO AUTOMÁTICAMENTE |
+| Todo en un iPhone o Android | PENDIENTE DE IPHONE REAL · PENDIENTE DE ANDROID REAL |
+
 ## 9. v0.16 (petición de la persona): ritmo, rebote y bloqueo
 
 Petición: que el aviso de canasta diga el equipo y no el personaje; poder hacer *box out* (echar al rival hacia

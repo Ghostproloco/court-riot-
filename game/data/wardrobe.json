@@ -372,6 +372,150 @@
    "name": "Accesorios alternativos",
    "desc": "Dos manguitos de tiro",
    "price": 80
+  },
+  {
+   "id": "vex_top_base",
+   "cid": "vex",
+   "slot": "top",
+   "var": "base",
+   "name": "Camiseta de tirantes del equipo",
+   "desc": "Equipación original.",
+   "price": 0
+  },
+  {
+   "id": "vex_top_alt",
+   "cid": "vex",
+   "slot": "top",
+   "var": "alt",
+   "name": "Camiseta de calentamiento",
+   "desc": "Manga corta holgada, mangas del color secundario.",
+   "price": 150
+  },
+  {
+   "id": "vex_bottom_base",
+   "cid": "vex",
+   "slot": "bottom",
+   "var": "base",
+   "name": "Pantalón corto del equipo",
+   "desc": "Equipación original.",
+   "price": 0
+  },
+  {
+   "id": "vex_bottom_alt",
+   "cid": "vex",
+   "slot": "bottom",
+   "var": "alt",
+   "name": "Pantalón largo de calle",
+   "desc": "Holgado por debajo de la rodilla, del color secundario con panel lateral del principal.",
+   "price": 150
+  },
+  {
+   "id": "vex_shoes_base",
+   "cid": "vex",
+   "slot": "shoes",
+   "var": "base",
+   "name": "Zapatillas de serie",
+   "desc": "Equipación original.",
+   "price": 0
+  },
+  {
+   "id": "vex_shoes_alt",
+   "cid": "vex",
+   "slot": "shoes",
+   "var": "alt",
+   "name": "Zapatillas alternativas",
+   "desc": "Zapatilla baja negra con suela naranja; calcetín corto blanco",
+   "price": 120
+  },
+  {
+   "id": "vex_acc_base",
+   "cid": "vex",
+   "slot": "acc",
+   "var": "base",
+   "name": "Accesorios de serie",
+   "desc": "Manguito izquierdo y muñequera derecha",
+   "price": 0
+  },
+  {
+   "id": "vex_acc_alt",
+   "cid": "vex",
+   "slot": "acc",
+   "var": "alt",
+   "name": "Accesorios alternativos",
+   "desc": "Cinta y muñequera izquierda",
+   "price": 80
+  },
+  {
+   "id": "mira_top_base",
+   "cid": "mira",
+   "slot": "top",
+   "var": "base",
+   "name": "Camiseta de tirantes del equipo",
+   "desc": "Equipación original.",
+   "price": 0
+  },
+  {
+   "id": "mira_top_alt",
+   "cid": "mira",
+   "slot": "top",
+   "var": "alt",
+   "name": "Camiseta de calentamiento",
+   "desc": "Manga corta holgada, mangas del color secundario.",
+   "price": 150
+  },
+  {
+   "id": "mira_bottom_base",
+   "cid": "mira",
+   "slot": "bottom",
+   "var": "base",
+   "name": "Pantalón corto del equipo",
+   "desc": "Equipación original.",
+   "price": 0
+  },
+  {
+   "id": "mira_bottom_alt",
+   "cid": "mira",
+   "slot": "bottom",
+   "var": "alt",
+   "name": "Pantalón largo de calle",
+   "desc": "Holgado por debajo de la rodilla, del color secundario con panel lateral del principal.",
+   "price": 150
+  },
+  {
+   "id": "mira_shoes_base",
+   "cid": "mira",
+   "slot": "shoes",
+   "var": "base",
+   "name": "Zapatillas de serie",
+   "desc": "Equipación original.",
+   "price": 0
+  },
+  {
+   "id": "mira_shoes_alt",
+   "cid": "mira",
+   "slot": "shoes",
+   "var": "alt",
+   "name": "Zapatillas alternativas",
+   "desc": "Bota media oscura con detalle cian; calcetín alto oscuro",
+   "price": 120
+  },
+  {
+   "id": "mira_acc_base",
+   "cid": "mira",
+   "slot": "acc",
+   "var": "base",
+   "name": "Accesorios de serie",
+   "desc": "Dos muñequeras",
+   "price": 0
+  },
+  {
+   "id": "mira_acc_alt",
+   "cid": "mira",
+   "slot": "acc",
+   "var": "alt",
+   "name": "Accesorios alternativos",
+   "desc": "Cinta y manguito derecho",
+   "price": 80
   }
  ]
 }

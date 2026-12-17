@@ -113,3 +113,12 @@ Leyenda: ✅ hecho y probado · 🟡 hecho sin probar del todo · ⬜ pendiente 
 ## Hito 5 · Multijugador
 - ⬜ Servidor autoritativo (la lógica ya está separada del dibujo y es determinista por semilla)
 - ⬜ Antes de usar cualquier servicio externo se explicarán los requisitos de alojamiento y su coste
+
+## v0.17 · Fase 3: STREET RECRUITMENT, estrellas, inventario y probador
+- ✅ VEX y MIRA (ELITE) con habilidades exclusivas
+- ✅ STREET RECRUITMENT con modelo 3D, ficha completa, prueba gratis, presentación y fichaje sorpresa
+- ✅ Estrellas 1-5 con límite de progresión del 12 %
+- ✅ Inventario (bebidas, balones, manuales) y probador en el vestuario
+- ✅ Premios por partido según formato y primera victoria del día
+- ⬜ Personajes ICON y SECRET (y los desafíos que desbloquean SECRET)
+- ⬜ Probar en un iPhone real

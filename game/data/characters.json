@@ -1,5 +1,5 @@
 {
- "_nota": "Atributos 0-100. position: PG base, SG escolta, SF alero, PF ala-pívot, C pívot. Ver docs/GAMEPLAY.md y data/positions.json.",
+ "_nota": "Atributos 0-100. position: PG base, SG escolta, SF alero, PF ala-pívot, C pívot. Ver docs/GAMEPLAY.md y data/positions.json. (v0.17) category: street, pro, elite, icon o secret (precio de fichaje en economy.json -> recruit). signature: habilidad de firma; las que empiezan por ex_ son exclusivas de ese personaje y vienen con él al ficharlo.",
  "kai": {
   "name": "KAI",
   "role": "Base",
@@ -24,7 +24,9 @@
    "jump": 74,
    "stamina": 88
   },
-  "position": "PG"
+  "position": "PG",
+  "category": "street",
+  "signature": "pg_relampago"
  },
  "nova": {
   "name": "NOVA",
@@ -50,7 +52,9 @@
    "jump": 76,
    "stamina": 90
   },
-  "position": "SG"
+  "position": "SG",
+  "category": "street",
+  "signature": "sg_recibe"
  },
  "ghost": {
   "name": "GHOST",
@@ -76,7 +80,9 @@
    "jump": 84,
    "stamina": 86
   },
-  "position": "SF"
+  "position": "SF",
+  "category": "pro",
+  "signature": "sf_parada"
  },
  "brick": {
   "name": "BRICK",
@@ -102,7 +108,9 @@
    "jump": 82,
    "stamina": 80
   },
-  "position": "PF"
+  "position": "PF",
+  "category": "pro",
+  "signature": "pf_potente"
  },
  "rocco": {
   "name": "ROCCO",
@@ -128,16 +136,18 @@
    "jump": 80,
    "stamina": 78
   },
-  "position": "C"
+  "position": "C",
+  "category": "pro",
+  "signature": "c_tapon"
  },
  "vex": {
   "name": "VEX",
   "role": "Penetrador",
-  "model": "",
-  "ready": false,
+  "model": "vex",
+  "ready": true,
   "height": 1.88,
   "number": "0",
-  "specialty": "Variante especializada de base: regates y penetraciones (pendiente).",
+  "specialty": "Penetrador: el primer paso más rápido de la calle. Regatea, ataca el aro y termina en carrera.",
   "attr": {
    "speed": 92,
    "accel": 94,
@@ -154,6 +164,36 @@
    "jump": 82,
    "stamina": 84
   },
-  "position": "PG"
+  "position": "PG",
+  "category": "elite",
+  "signature": "ex_vex"
+ },
+ "mira": {
+  "name": "MIRA",
+  "role": "Tiradora",
+  "model": "mira",
+  "ready": true,
+  "height": 1.82,
+  "number": "24",
+  "specialty": "Alero tiradora: tiro exterior largo y limpio, buena lectura y brazos largos en defensa.",
+  "attr": {
+   "speed": 84,
+   "accel": 82,
+   "handling": 74,
+   "passing": 76,
+   "three": 92,
+   "mid": 90,
+   "finish": 74,
+   "dunk": 40,
+   "steal": 74,
+   "block": 56,
+   "rebound": 58,
+   "strength": 52,
+   "jump": 78,
+   "stamina": 88
+  },
+  "position": "SF",
+  "category": "elite",
+  "signature": "ex_mira"
  }
 }

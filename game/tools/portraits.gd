@@ -1,6 +1,6 @@
 ## Genera los retratos de los botones de modo del menú (assets/ui/mode_*.png) con los modelos del juego,
 ## fondo transparente. No es parte del juego: se ejecuta a mano tras cambiar personajes o animaciones.
-##   xvfb-run godot --path game res://tools/portraits.tscn -- [--out=res://assets/ui] [--probe=cid:anim:t,...]
+##   xvfb-run godot --path game res://tools/portraits.tscn -- [--out=res://assets/ui] [--probe=cid:anim:t,...] [--only=a,b]
 extends Node
 
 # nombre, personaje, equipo, animación, tiempo (s), giro, encuadre (altura sobre el pecho, distancia)
@@ -14,8 +14,12 @@ const SHOTS := [
 	["face_ghost", "ghost", 0, "idle", 0.3, 0.3, 0.42, 1.25],
 	["face_brick", "brick", 0, "idle", 0.3, 0.3, 0.42, 1.25],
 	["face_rocco", "rocco", 0, "idle", 0.3, 0.3, 0.42, 1.25],
+	# (v0.17) personajes nuevos
+	["face_vex", "vex", 0, "idle", 0.3, 0.3, 0.42, 1.25],
+	["face_mira", "mira", 0, "idle", 0.3, 0.3, 0.42, 1.25],
 ]
 var out := "res://assets/ui"
+var only: PackedStringArray = []      # (v0.17) --only=face_vex,face_mira: solo esos retratos
 var vp: SubViewport
 
 func _ready() -> void:
@@ -25,6 +29,8 @@ func _ready() -> void:
 			out = a.substr(6)
 		if a.begins_with("--probe="):
 			probe = a.substr(8)
+		if a.begins_with("--only="):
+			only = a.substr(7).split(",")
 	vp = SubViewport.new()
 	vp.size = Vector2i(520, 520)
 	vp.transparent_bg = true
@@ -58,7 +64,8 @@ func _ready() -> void:
 			var dist := float(q[5]) if q.size() > 5 else 3.4
 			list.append(["probe_%s_%s_%s_%s_%s" % [q[0], q[1], q[2], q[3], dist], q[0], 0, q[1], float(q[2]), float(q[3]), dy, dist])
 	for s in list:
-		await _shot(s)
+		if only.is_empty() or str(s[0]) in only:
+			await _shot(s)
 	get_tree().quit()
 
 func _shot(s: Array) -> void:

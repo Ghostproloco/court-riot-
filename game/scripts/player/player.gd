@@ -47,6 +47,7 @@ var energy := 1.0
 var hand := "R"                # mano de bote
 var stun_t := 0.0
 var boost_t := 0.0
+var drib_exit_t := -99.0       # (v0.17) momento de la última salida de regate (habilidad exclusiva de VEX)
 var brake_t := 0.0
 var steal_cd := 0.0
 var has_ball := false
@@ -1054,6 +1055,10 @@ func _dribble(dt: float) -> void:
 		var ev: Vector3 = st["exit"]
 		vel = ev
 		boost_t = float(Db.drib(mv)["exit"]["boost"])
+		if game != null:
+			drib_exit_t = game.sim_time
+		if sk("ex_vex") > 0:
+			boost_t *= skv("ex_vex", "boost_len")    # (v0.17) VEX: primer paso más largo
 		position += vel * dt
 		game.on_drib_cut(self, mv, ev.normalized() if ev.length() > 0.01 else f)
 	elif not st["cut_done"]:

@@ -28,6 +28,8 @@ var skill_sel := ""
 var cam_mode := ""          # "wardrobe": cámara de cuerpo entero y el personaje gira
 var ward_cid := ""          # personaje del vestuario / progresión
 var ward_sel := ""          # prenda en vista previa
+var ward_spin := true       # (v0.17) probador: giro automático (se para al girar a mano)
+var ward_zoom := 0.0        # (v0.17) probador: 0 = cuerpo entero, 1 = de cerca (torso y cabeza)
 var career_sel := -1        # desafío seleccionado en la carrera
 var main_view := false      # (v0.8) portada: personaje en el centro con aura
 var quest_msg := ""         # (v0.11) aviso tras recoger una recompensa
@@ -90,6 +92,9 @@ func _build_showcase(cid := "", outfit := {}) -> void:
 
 func _process(dt: float) -> void:
 	show_t += dt
+	if intro_until >= 0.0 and show_t > intro_until:
+		preview_anim = ""
+		intro_until = -1.0
 	if dummy != null and preview_anim != "":
 		var info := Db.anim_info(preview_anim)
 		var length: float = float(info.get("length", 1.0))
@@ -107,10 +112,16 @@ func _process(dt: float) -> void:
 		ball.visual_pos = dummy.visual.ball_visual()
 		ball.update_visual(dt)
 	if cam_mode == "wardrobe" and dummy != null:
-		dummy.yaw += dt * 0.55
+		if ward_spin:
+			dummy.yaw += dt * 0.55
 		dummy.rotation.y = dummy.yaw
-		cam.position = Vector3(-1.2 - 0.9, 1.25, 6.0 + 4.6)
-		cam.look_at(Vector3(-1.2 - 1.05, 1.0, 6.0), Vector3.UP)
+		# (v0.17) acercar: la cámara se acerca y sube al torso; el personaje sigue centrado en su hueco
+		var z := ward_zoom
+		var hz := lerpf(1.0, dummy.H * 0.7, z)
+		var dist := lerpf(4.6, 2.6, z)
+		var sx := lerpf(0.9, 0.55, z)
+		cam.position = Vector3(-1.2 - sx, lerpf(1.25, hz + 0.08, z), 6.0 + dist)
+		cam.look_at(Vector3(-1.2 - sx - 0.15 * (1.0 - z) - 0.08 * z, hz, 6.0), Vector3.UP)
 		return
 	if cam_mode == "chars" and dummy != null:
 		# (v0.9) PERSONAJES: de frente, cuerpo entero, entre la lista y la ficha; gira despacio
@@ -216,12 +227,13 @@ func go(name: String) -> void:
 	main_view = name == "main"
 	if aura != null:
 		aura.visible = main_view
-	if cam_mode == "wardrobe" and name != "wardrobe" or cam_mode == "chars" and name != "chars":
+	if cam_mode == "wardrobe" and name != "wardrobe" or cam_mode == "chars" and not name in ["chars", "sign"]:
 		cam_mode = ""
 		_build_showcase()
 	# (v0.13) en FICHAR y TIENDA las fichas ocupan el centro: el personaje de fondo se esconde
 	if dummy != null:
-		dummy.visible = not name in ["sign", "shop"]
+		dummy.visible = not name in ["shop", "inventory"]
+		_silhouette(false)
 	match name:
 		"wardrobe": _page_wardrobe()
 		"progress": _page_progress()
@@ -237,6 +249,7 @@ func go(name: String) -> void:
 		"settings": _page_settings()
 		"sign": _page_sign()
 		"shop": _page_shop()
+		"inventory": _page_inventory()
 		_: _page_main()
 
 func _app():
@@ -245,6 +258,9 @@ func _app():
 # ------------------------------------------------------------------ páginas
 
 const NEWS_V08 := [
+	"v0.17 · STREET RECRUITMENT: fichajes con el personaje en 3D, ficha completa (especialidades, debilidades, habilidad), PRUEBA GRATIS, presentación al fichar y FICHAJE SORPRESA de 100 gemas con probabilidades a la vista.",
+	"v0.17 · PERSONAJES NUEVOS: VEX (base ELITE, «Primer paso») y MIRA (alera ELITE, «Mira lejana»).",
+	"v0.17 · ESTRELLAS 1-5 en lugar de grados, INVENTARIO (bebidas, balones y manuales tácticos), probador en VESTUARIO (girar y acercar) y premios por partido según formato, con primera victoria del día.",
 	"v0.16 · BLOQUEO DE REBOTE: con el balón en el aire, mantén BLOQUEAR (el botón de PASAR) y te pones de espaldas entre el rival y el aro, empujándolo hacia atrás. La fuerza decide quién gana. La IA también bloquea.",
 	"v0.16 · RITMO MÁS PAUSADO: los jugadores corren y arrancan algo más despacio (frenan rápido), el pase es un poco más lento y hay más pausa tras cada canasta.",
 	"v0.16 · El aviso de canasta dice el EQUIPO que anota («¡TRIPLE DE RIOT!»), no el personaje.",
@@ -258,7 +274,8 @@ const TIPS := [
 	"Suelta TIRAR en la franja verde del medidor: si lo mantienes, el tiro sale solo pero TARDE.",
 	"La barra roja junto al medidor es la PRESIÓN del defensor: con ella alta, busca otro tiro o pasa.",
 	"Las gemas salen de logros, misiones, la carrera, el premio diario y subir de nivel: úsalas para FICHAR.",
-	"Entrena el GRADO de tu jugador en PROGRESIÓN: necesita nivel, balones de entrenamiento y monedas.",
+	"Al llegar al nivel máximo de su estrella, ASCIENDE a tu jugador en PROGRESIÓN: más nivel máximo y +2 a todo.",
+	"En FICHAR puedes PROBAR GRATIS a cualquier personaje en un entrenamiento libre antes de pagar.",
 	"Defiende con el arco VERDE: entre tu rival y el aro, a un paso.",
 	"Cada regate se recarga: si el botón REGATE muestra segundos, haz otro regate distinto.",
 	"Pasa cuando tu compañero corte al aro: pase alto, alley-oop.",
@@ -481,15 +498,15 @@ func _page_main() -> void:
 			b.portrait_rect = Rect2(bw - 200, -58, 190, bh + 50)
 	# --- barra inferior: accesos redondos
 	var nav := [["PERSONAJES", "person", "chars"], ["FICHAR", "pen", "sign"], ["HABILIDADES", "bolt", "skills"], ["VESTUARIO", "shirt", "wardrobe"],
-		["PROGRESIÓN", "star", "progress"], ["MISIONES", "medal", "missions"], ["TIENDA", "cart", "shop"], ["PERFIL", "trophy", "profile"]]
+		["PROGRESIÓN", "star", "progress"], ["MISIONES", "medal", "missions"], ["TIENDA", "cart", "shop"], ["INVENTARIO", "bag", "inventory"], ["PERFIL", "trophy", "profile"]]
 	var pend := Quests.pending()
 	for i in nav.size():
 		var n: Array = nav[i]
 		var b := InkButton.new()
 		b.round_shape = true
-		b.position = Vector2(28 + i * 112, H - 104)
+		b.position = Vector2(28 + i * minf(112.0, (W - 56.0) / nav.size()), H - 104)
 		b.size = Vector2(96, 100)
-		b.fill = [ORANGE, Color("#1f8fff"), Color("#7a4cff"), Color("#ff3b6b"), Color("#ffb21a"), Color("#2fbf5a"), Color("#e0409a"), CYAN][i]
+		b.fill = [ORANGE, Color("#1f8fff"), Color("#7a4cff"), Color("#ff3b6b"), Color("#ffb21a"), Color("#2fbf5a"), Color("#e0409a"), Color("#3ad17a"), CYAN][i]
 		if n[2] == "missions" and pend > 0:
 			b.badge = str(pend)
 		if n[2] == "shop" and Save.login_state()["can"]:
@@ -533,7 +550,7 @@ func _page_main() -> void:
 	pl.size = Vector2(500, 30)
 	pl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	p.add_child(pl)
-	var ver := _label("v0.16 · prototipo", 15, Color(WHITE, 0.5), f_semi)
+	var ver := _label("v0.17 · prototipo", 15, Color(WHITE, 0.5), f_semi)
 	ver.position = Vector2(W - 150, H - 26)
 	p.add_child(ver)
 	if not login_shown and Save.login_state()["can"]:
@@ -677,7 +694,7 @@ func _page_chars() -> void:
 	for i in ids.size():
 		var id: String = ids[i]
 		var c: Dictionary = Db.chars[id]
-		var b := _ink(p, Rect2(40 + (i % 2) * 8, 112 + i * 92, 300, 80), "%s  #%s" % [c["name"], c["number"]],
+		var b := _ink(p, Rect2(40 + (i % 2) * 8, 108 + i * 84, 300, 74), "%s  #%s" % [c["name"], c["number"]],
 			func(): chars_view = id; go("chars"), ORANGE, 30)
 		if not c["ready"]:
 			b.modulate = Color(1, 1, 1, 0.5)
@@ -691,7 +708,7 @@ func _page_chars() -> void:
 		var face := "res://assets/ui/face_%s.png" % id
 		if ResourceLoader.exists(face):
 			b.portrait = load(face)
-			b.portrait_rect = Rect2(10, -8, 86, 88)
+			b.portrait_rect = Rect2(10, -6, 78, 80)
 	# ficha (derecha)
 	var c2: Dictionary = Db.chars[cid]
 	var ready: bool = c2["ready"]
@@ -707,7 +724,7 @@ func _page_chars() -> void:
 	box.add_child(vb)
 	vb.add_child(_label("%s  #%s" % [c2["name"], c2["number"]], 44, ORANGE if ready else Color(WHITE, 0.5), f_big))
 	var pp: Dictionary = Db.pos_profile(cid)
-	vb.add_child(_label("%s · %.2f m · NV %d · GRADO %s" % [str(pp.get("name", c2["role"])).to_upper(), float(c2["height"]), Save.char_level(cid), Save.grade_name(cid)], 20, CYAN, f_semi))
+	vb.add_child(_label("%s · %s · %.2f m · NV %d · %s" % [_cat_name(cid), str(pp.get("name", c2["role"])).to_upper(), float(c2["height"]), Save.char_level(cid), Save.star_text(Save.star(cid))], 20, CYAN, f_semi))
 	for k in ["speed", "handling", "three", "dunk", "rebound", "block"]:
 		vb.add_child(_attr_bar(ATTR_NAMES[k], int(c2["attr"][k]), ready))
 	var spec := _label(c2["specialty"], 17, Color(WHITE, 0.85), f_semi)
@@ -722,9 +739,8 @@ func _page_chars() -> void:
 	if not ready:
 		vb.add_child(_label("PRÓXIMAMENTE", 24, Color(WHITE, 0.55), f_big))
 	elif not Save.is_unlocked(cid):
-		var pr := Save.sign_price(cid)
-		vb.add_child(_label("SIN FICHAR · %s monedas o %d gemas" % [_thousands(int(pr["coins"])), int(pr["gems"])], 19, Color(WHITE, 0.75), f_semi))
-		var bf := _button("FICHAR", func(): go("sign"), Color("#1f8fff"), 26, 400)
+		vb.add_child(_label("SIN FICHAR · " + _price_text(cid), 19, Color(WHITE, 0.75), f_semi))
+		var bf := _button("VER EN FICHAJES", func(): rec_sel = cid; go("sign"), Color("#1f8fff"), 26, 400)
 		bf.alignment = HORIZONTAL_ALIGNMENT_CENTER
 		vb.add_child(bf)
 	elif sel:
@@ -901,12 +917,12 @@ func _page_skills() -> void:
 	var list := VBoxContainer.new()
 	list.add_theme_constant_override("separation", 6)
 	sc.add_child(list)
-	var ids: Array = Db.skills.keys()
+	var ids: Array = Db.skills.keys().filter(func(i): return not Db.skills[i].has("exclusive") or str(Db.skills[i]["exclusive"]) == me)
 	# (v0.9) orden: de tu posición · equipadas · desbloqueadas · tipo (se activa sola, activa, pasiva, estética)
 	var kind_o := ["contextual", "activa", "pasiva", "estetica"]
 	ids.sort_custom(func(a, b):
-		var ca: bool = pos in Db.skills[a]["positions"]
-		var cb: bool = pos in Db.skills[b]["positions"]
+		var ca: bool = Db.skill_fits(a, me)
+		var cb: bool = Db.skill_fits(b, me)
 		if ca != cb:
 			return ca
 		var ea: bool = a in eq
@@ -926,7 +942,7 @@ func _page_skills() -> void:
 		skill_sel = eq[0] if not eq.is_empty() else ids[0]
 	for id in ids:
 		var sk: Dictionary = Db.skills[id]
-		var compat: bool = pos in sk["positions"]
+		var compat: bool = Db.skill_fits(id, me)
 		var lv := Save.skill_level(id)
 		var is_cos: bool = sk["activation"] == "estetica"
 		var on_now: bool = id in eq or (is_cos and Save.cosmetic(me) == id)
@@ -949,7 +965,7 @@ const ACT_TAG := {"contextual": "◎", "pasiva": "○", "activa": "✸", "esteti
 func _skill_detail(p: Control, id: String, me: String, pos: String, eq: Array, slots: int) -> void:
 	var sk: Dictionary = Db.skills[id]
 	var lv := Save.skill_level(id)
-	var compat: bool = pos in sk["positions"]
+	var compat: bool = Db.skill_fits(id, me)
 	preview_anim = str(sk.get("anim", ""))
 	var box := PanelContainer.new()
 	box.add_theme_stylebox_override("panel", _panel_style(0.88))
@@ -1155,6 +1171,41 @@ func _page_wardrobe() -> void:
 	if reward_from != "" and not Save.owns(ward_sel):
 		dv.add_child(_label("También se gana en la carrera: " + reward_from, 17, CYAN, f_semi))
 	dv.add_child(_label("Se lleva en el partido y en el menú. Lo que tienes y lo equipado se guarda en el dispositivo.", 15, Color(WHITE, 0.55), f_semi))
+	# (v0.17) probador: arrastrar para girar, botones de giro y de acercar
+	var drag := Control.new()
+	drag.set_anchors_preset(Control.PRESET_FULL_RECT)
+	drag.offset_left = 600
+	drag.offset_top = 150
+	drag.offset_right = -40
+	drag.offset_bottom = -150
+	drag.mouse_filter = Control.MOUSE_FILTER_PASS
+	drag.gui_input.connect(func(ev):
+		if ev is InputEventScreenDrag or (ev is InputEventMouseMotion and (ev.button_mask & MOUSE_BUTTON_MASK_LEFT) != 0):
+			ward_spin = false
+			if dummy != null:
+				dummy.yaw += ev.relative.x * 0.012)
+	p.add_child(drag)
+	if not Save.owns(ward_sel):
+		var pv := _label("PROBANDO: %s · aún no es tuya" % str(it2["name"]).to_upper(), 22, Color("#ffd23a"), f_txt)
+		pv.add_theme_constant_override("outline_size", 6)
+		pv.add_theme_color_override("font_outline_color", InkButton.INK)
+		pv.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+		pv.position = Vector2(-620, -132)
+		p.add_child(pv)
+	var ctl := HBoxContainer.new()
+	ctl.add_theme_constant_override("separation", 8)
+	ctl.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	ctl.position = Vector2(-620, -84)
+	p.add_child(ctl)
+	for e in [["‹ GIRAR", func(): ward_spin = false; dummy.yaw -= 0.6],
+			["GIRAR ›", func(): ward_spin = false; dummy.yaw += 0.6],
+			["ALEJAR" if ward_zoom > 0.5 else "ACERCAR", func(): ward_zoom = 0.0 if ward_zoom > 0.5 else 1.0; go("wardrobe")],
+			["GIRO AUTO" if not ward_spin else "PARAR GIRO", func(): ward_spin = not ward_spin; go("wardrobe")]]:
+		var cb: Callable = e[1]
+		var bb2 := _button(e[0], cb, PANEL, 19, 140)
+		bb2.custom_minimum_size = Vector2(140, 48)
+		bb2.alignment = HORIZONTAL_ALIGNMENT_CENTER
+		ctl.add_child(bb2)
 
 # ------------------------------------------------------------------ progresión y talentos (v0.4)
 
@@ -1189,72 +1240,515 @@ func _login_popup() -> void:
 	Sfx.play("reward", -6.0)
 	_popup("PREMIO DIARIO", lines)
 
+# ------------------------------------------------------------------ (v0.17) STREET RECRUITMENT
+static var rec_sel := ""         # personaje elegido en la pantalla de fichajes (se recuerda al volver de la prueba)
+var rec_tween: Tween
+var rec_overlay: Control
+var intro_until := -1.0          # la animación de presentación se reproduce una vez y vuelve a reposo
+var sil_saved := {}              # materiales guardados mientras el personaje es una silueta
+
+func _cat_color(cid: String) -> Color:
+	return Color(str(Save.category_def(Save.category(cid)).get("color", "#ffffff")))
+
+func _cat_name(cid: String) -> String:
+	return str(Save.category_def(Save.category(cid)).get("name", Save.category(cid).to_upper()))
+
+## Precio en texto: «150 GEMAS o 4.000 MONEDAS» / «DESAFÍOS».
+func _price_text(cid: String) -> String:
+	var pr := Save.sign_price(cid)
+	if pr.get("challenge", false):
+		return "SOLO CON DESAFÍOS"
+	var parts := []
+	if pr.has("gems"):
+		parts.append("%d GEMAS" % int(pr["gems"]))
+	if pr.has("coins"):
+		parts.append("%s MONEDAS" % _thousands(int(pr["coins"])))
+	return " o ".join(parts)
+
+## Mejores y peores atributos (sin aguante ni aceleración, que no dicen mucho de su estilo).
+func _attr_rank(cid: String) -> Array:
+	var at: Dictionary = Db.chars[cid]["attr"]
+	var keys: Array = at.keys().filter(func(k): return not k in ["stamina", "accel"])
+	keys.sort_custom(func(a, b): return int(at[a]) > int(at[b]))
+	return keys
+
 func _page_sign() -> void:
+	var ids: Array = Db.char_ids(true)
+	if rec_sel == "" or not rec_sel in ids:
+		rec_sel = ids[0]
+		for id in ids:
+			if not Save.is_unlocked(id):
+				rec_sel = id
+				break
+	var cid := rec_sel
 	var p := _new_page()
-	_header(p, "FICHAR")
-	var info := _wrap("Ficha jugadores con monedas o gemas. Las gemas solo se ganan jugando: logros, misiones, primer desafío superado de la carrera, premio diario y subir de nivel de cuenta. No hay compras con dinero real. Al fichar te regalan 1 bebida pequeña y 1 balón de entrenamiento.", 17, Color(WHITE, 0.8))
-	info.position = Vector2(48, 116)
-	info.add_theme_constant_override("outline_size", 6)
-	info.add_theme_color_override("font_outline_color", InkButton.INK)
-	info.custom_minimum_size = Vector2(1000, 0)
-	p.add_child(info)
+	_header(p, "STREET RECRUITMENT")
+	cam_mode = "chars"
+	_build_showcase(cid)
+	_present()
 	var ml := _money_line()
-	ml.position = Vector2(48, 164)
+	ml.position = Vector2(48, 96)
 	p.add_child(ml)
-	var row := HBoxContainer.new()
-	row.position = Vector2(40, 200)
-	row.add_theme_constant_override("separation", 10)
-	p.add_child(row)
-	for cid in Db.char_ids():
-		var c: Dictionary = Db.chars[cid]
-		if not c.get("ready", false):
-			continue      # personajes sin modelo terminado (VEX): no se pueden fichar
-		var have := Save.is_unlocked(cid)
-		var col := _col(row, str(c["name"]), 222)
-		var face := "res://assets/ui/face_%s.png" % cid
+	# lista (izquierda)
+	for i in ids.size():
+		var id: String = ids[i]
+		var c: Dictionary = Db.chars[id]
+		var have := Save.is_unlocked(id)
+		var b := _ink(p, Rect2(40, 132 + i * 66, 300, 58), "%s  #%s" % [c["name"], c["number"]],
+			func(): rec_sel = id; go("sign"), ORANGE, 26)
+		b.subtitle = "%s · %s · %s" % [_cat_name(id), c["position"], "FICHADO" if have else _price_text(id)]
+		b.sub_size = 14
+		b.fill = ORANGE if id == cid else Color("#2a2d33")
+		b.fill2 = Color("#c8420a") if id == cid else Color("#1d1f24")
+		b.text_left = 0.3
+		if not have:
+			b.modulate = Color(0.85, 0.85, 0.9)
+		var face := "res://assets/ui/face_%s.png" % id
 		if ResourceLoader.exists(face):
-			var tr := TextureRect.new()
-			tr.texture = load(face)
-			tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-			tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-			tr.custom_minimum_size = Vector2(180, 150)
-			if not have:
-				tr.modulate = Color(0.55, 0.55, 0.6)
-			col.add_child(tr)
-		col.add_child(_label("%s · %.2f m" % [str(Db.pos_profile(cid).get("name", c["role"])).to_upper(), float(c["height"])], 17, CYAN, f_semi))
-		var best := []
-		var at: Dictionary = c["attr"]
-		var keys := at.keys()
-		keys.sort_custom(func(a, b): return int(at[a]) > int(at[b]))
-		for k in keys.slice(0, 3):
-			best.append("%s %d" % [Db.ATTR_SHORT.get(k, k), int(at[k])])
-		col.add_child(_label(" · ".join(best), 15, Color(WHITE, 0.75), f_semi))
-		if have:
-			col.add_child(_label("FICHADO · GRADO %s" % Save.grade_name(cid), 20, ORANGE, f_big))
-			if Save.data["selected"] != cid:
-				var bsel := _button("ELEGIR", func():
-					Save.data["selected"] = cid
-					Save.save_game()
-					go("sign"), PANEL, 20, 190)
-				bsel.custom_minimum_size = Vector2(190, 46)
-				col.add_child(bsel)
-			else:
-				col.add_child(_label("ELEGIDO", 20, CYAN, f_big))
+			b.portrait = load(face)
+			b.portrait_rect = Rect2(8, -6, 66, 66)
+	# fichaje sorpresa (debajo de la lista)
+	var sd := Save.surprise_def()
+	if sd.get("enabled", false):
+		var why := Save.surprise_block()
+		var sb := _button("FICHAJE SORPRESA · %d GEMAS" % int(sd.get("gems", 100)), _surprise_ask, Color("#7a4cff"), 20, 300)
+		sb.position = Vector2(40, 140 + ids.size() * 66)
+		sb.custom_minimum_size = Vector2(300, 46)
+		sb.alignment = HORIZONTAL_ALIGNMENT_CENTER
+		sb.disabled = why != ""
+		p.add_child(sb)
+		if why != "":
+			var wl := _label(why, 15, Color(WHITE, 0.6), f_semi)
+			wl.position = Vector2(44, 190 + ids.size() * 66)
+			p.add_child(wl)
+	# ficha (derecha)
+	var c2: Dictionary = Db.chars[cid]
+	var box := PanelContainer.new()
+	box.add_theme_stylebox_override("panel", _panel_style(0.88))
+	box.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	box.position = Vector2(-500, 92)
+	box.custom_minimum_size = Vector2(460, 0)
+	p.add_child(box)
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 2)
+	box.add_child(vb)
+	var top := HBoxContainer.new()
+	top.add_theme_constant_override("separation", 10)
+	top.add_child(_label("%s  #%s" % [c2["name"], c2["number"]], 40, ORANGE, f_big))
+	var cat := _label(" " + _cat_name(cid) + " ", 22, InkButton.INK, f_big)
+	var cs := StyleBoxFlat.new()
+	cs.bg_color = _cat_color(cid)
+	cs.set_corner_radius_all(4)
+	cat.add_theme_stylebox_override("normal", cs)
+	cat.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	top.add_child(cat)
+	vb.add_child(top)
+	var pp: Dictionary = Db.pos_profile(cid)
+	var have2 := Save.is_unlocked(cid)
+	vb.add_child(_label("%s · %.2f m%s" % [str(pp.get("name", c2["role"])).to_upper(), float(c2["height"]),
+		("  ·  %s  NV %d" % [Save.star_text(Save.star(cid)), Save.char_level(cid)]) if have2 else ""], 19, CYAN, f_semi))
+	for k in ["speed", "handling", "passing", "three", "mid", "finish", "dunk", "rebound", "steal", "block"]:
+		var row := _attr_bar(ATTR_NAMES.get(k, Db.ATTR_SHORT.get(k, k)), int(c2["attr"][k]), true)
+		vb.add_child(row)
+	var rk := _attr_rank(cid)
+	var best := []
+	for k in rk.slice(0, 3):
+		best.append(str(Db.ATTR_SHORT.get(k, k)).to_lower())
+	var worst := []
+	for k in rk.slice(rk.size() - 2):
+		worst.append(str(Db.ATTR_SHORT.get(k, k)).to_lower())
+	var sp := _wrap("ESPECIALIDADES: %s. %s" % [", ".join(best), str(c2["specialty"])], 15, WHITE)
+	sp.custom_minimum_size = Vector2(440, 0)
+	vb.add_child(sp)
+	vb.add_child(_label("DEBILIDADES: " + ", ".join(worst), 15, Color("#ff8a8a"), f_semi))
+	var sig := str(c2.get("signature", ""))
+	if Db.skills.has(sig):
+		var s: Dictionary = Db.skills[sig]
+		var excl: bool = s.get("exclusive", "") == cid
+		var sl := _wrap("%s: %s — %s" % ["EXCLUSIVA" if excl else "HABILIDAD", str(s["name"]).to_upper(), str(s["desc"]).replace("(Exclusiva de %s) " % c2["name"], "")], 15, Color("#ffd23a"))
+		sl.custom_minimum_size = Vector2(440, 0)
+		vb.add_child(sl)
+	var hb := HBoxContainer.new()
+	hb.add_theme_constant_override("separation", 8)
+	vb.add_child(hb)
+	var tb := _button("PROBAR GRATIS", func():
+		rec_sel = cid
+		_app().start_match({"mode": "training", "human": cid, "trial": true, "court": "block7"}), PANEL, 20, 150)
+	tb.custom_minimum_size = Vector2(150, 46)
+	tb.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hb.add_child(tb)
+	if have2:
+		if Save.data["selected"] == cid:
+			hb.add_child(_label("  FICHADO · ELEGIDO", 24, ORANGE, f_big))
 		else:
-			var pr := Save.sign_price(cid)
-			for cur in ["coins", "gems"]:
-				var curv: String = cur
-				var txt := "%s MONEDAS" % _thousands(int(pr["coins"])) if cur == "coins" else "%d GEMAS" % int(pr["gems"])
-				var b := _button(txt, func():
-					var okk := Save.sign_char(cid, curv)
-					go("sign")
-					if okk:
-						Sfx.play("reward", -6.0)
-						_popup("¡FICHADO!", ["%s se une a tu plantilla." % c["name"], "Regalo de bienvenida: 1 bebida pequeña y 1 balón de entrenamiento."]), ORANGE if cur == "coins" else Color("#1a8fb0"), 19, 190)
-				b.custom_minimum_size = Vector2(190, 46)
-				b.alignment = HORIZONTAL_ALIGNMENT_CENTER
-				b.disabled = int(Save.data[cur]) < int(pr[cur])
-				col.add_child(b)
+			var bs := _button("ELEGIR", func():
+				Save.data["selected"] = cid
+				Save.save_game()
+				go("sign"), ORANGE, 20, 150)
+			bs.custom_minimum_size = Vector2(150, 46)
+			bs.alignment = HORIZONTAL_ALIGNMENT_CENTER
+			hb.add_child(bs)
+			hb.add_child(_label(" FICHADO", 22, CYAN, f_big))
+	else:
+		var pr := Save.sign_price(cid)
+		if pr.get("challenge", false):
+			hb.add_child(_label("  SOLO CON DESAFÍOS", 20, Color(WHITE, 0.7), f_big))
+		for cur in ["gems", "coins"]:
+			if not pr.has(cur):
+				continue
+			var curv: String = cur
+			var price := int(pr[cur])
+			var b2 := _button(("FICHAR · %d GEMAS" % price) if cur == "gems" else ("FICHAR · %s MON." % _thousands(price)), func():
+				_sign_ask(cid, curv), Color("#1a8fb0") if cur == "gems" else ORANGE, 18, 140)
+			b2.custom_minimum_size = Vector2(140, 46)
+			b2.alignment = HORIZONTAL_ALIGNMENT_CENTER
+			b2.disabled = int(Save.data[cur]) < price
+			hb.add_child(b2)
+	var note := _wrap("Sin dinero real: monedas y gemas solo se ganan jugando. La prueba es un entrenamiento libre sin premios.", 14, Color(WHITE, 0.55))
+	note.custom_minimum_size = Vector2(440, 0)
+	vb.add_child(note)
+
+## Presentación del personaje al seleccionarlo: celebración una vez y luego reposo.
+func _present() -> void:
+	preview_anim = "celebrate"
+	intro_until = show_t + float(Db.anim_info("celebrate").get("length", 1.5))
+
+## Ventana de confirmación con SÍ / NO.
+func _confirm(title: String, lines: Array, yes_text: String, on_yes: Callable, col := ORANGE) -> void:
+	var dim := ColorRect.new()
+	dim.color = Color(0, 0, 0, 0.6)
+	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	page.add_child(dim)
+	var box := PanelContainer.new()
+	var sb := _panel_style(0.97)
+	sb.border_color = InkButton.INK
+	sb.set_border_width_all(4)
+	box.add_theme_stylebox_override("panel", sb)
+	box.custom_minimum_size = Vector2(720, 0)
+	dim.add_child(box)
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 10)
+	box.add_child(vb)
+	vb.add_child(_label(title, 38, ORANGE, f_big))
+	for l in lines:
+		var wl := _wrap(str(l), 20)
+		wl.custom_minimum_size = Vector2(680, 0)
+		vb.add_child(wl)
+	var hb := HBoxContainer.new()
+	hb.add_theme_constant_override("separation", 16)
+	hb.alignment = BoxContainer.ALIGNMENT_CENTER
+	vb.add_child(hb)
+	var no := _button("CANCELAR", func(): dim.queue_free(), PANEL, 24, 220)
+	no.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hb.add_child(no)
+	var yes := _button(yes_text, func():
+		dim.queue_free()
+		on_yes.call(), col, 24, 260)
+	yes.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	yes.name = "Yes"
+	hb.add_child(yes)
+	await get_tree().process_frame
+	if is_instance_valid(box):
+		box.position = (page.size - box.size) * 0.5
+
+func _sign_ask(cid: String, cur: String) -> void:
+	var pr := Save.sign_price(cid)
+	var price := int(pr[cur])
+	var cur_t := ("%d gemas" % price) if cur == "gems" else ("%s monedas" % _thousands(price))
+	var have := int(Save.data[cur])
+	var gift: Dictionary = Db.economy.get("recruit", {}).get("gift", {})
+	_confirm("¿FICHAR A %s?" % Db.chars[cid]["name"], [
+		"Pagas %s (tienes %s; te quedan %s)." % [cur_t, _thousands(have), _thousands(have - price)],
+		"Regalo de bienvenida: %s." % _prize_text({"bag": gift}),
+		"No se puede deshacer."], "FICHAR", func():
+			if Save.sign_char(cid, cur):
+				_reveal(cid, true)
+			else:
+				go("sign"))
+
+func _surprise_ask() -> void:
+	var sd := Save.surprise_def()
+	var lines := ["Pagas %d gemas (tienes %d) y te llega UNO de estos personajes, al azar. Nunca uno que ya tengas." % [int(sd.get("gems", 100)), Save.gems()]]
+	var odds := []
+	for e in Save.surprise_pool():
+		odds.append("%s (%s) %.1f %%" % [Db.chars[e["cid"]]["name"], _cat_name(e["cid"]), float(e["p"]) * 100.0])
+	lines.append("PROBABILIDADES: " + " · ".join(odds))
+	lines.append("Es más barato que el fichaje directo porque no eliges y no trae regalo de bienvenida. Fichar directo sigue igual.")
+	_confirm("FICHAJE SORPRESA", lines, "PAGAR %d GEMAS" % int(sd.get("gems", 100)), func():
+		var got := Save.surprise_recruit()
+		if got != "":
+			rec_sel = got
+			_reveal(got, false)
+		else:
+			go("sign"), Color("#7a4cff"))
+
+## Animación de fichaje (se puede saltar): posición → silueta con luz de su categoría → nombre letra a letra
+## → pose y sonido → «¡FICHADO!» y CONTINUAR.
+func _reveal(cid: String, gift: bool) -> void:
+	rec_sel = cid
+	go("sign")
+	if page == null:
+		return
+	preview_anim = ""
+	intro_until = -1.0
+	var col := _cat_color(cid)
+	var ov := Control.new()
+	ov.set_anchors_preset(Control.PRESET_FULL_RECT)
+	ov.mouse_filter = Control.MOUSE_FILTER_STOP
+	page.add_child(ov)
+	rec_overlay = ov
+	var dim := ColorRect.new()
+	dim.color = Color(0, 0, 0, 0.88)
+	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ov.add_child(dim)
+	var pos_l := _label(str(Db.pos_profile(cid).get("name", "")).to_upper(), 64, col, f_big)
+	pos_l.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	pos_l.position = Vector2(-400, 70)
+	pos_l.custom_minimum_size = Vector2(800, 0)
+	pos_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	pos_l.modulate.a = 0.0
+	ov.add_child(pos_l)
+	var name_l := _label("", 96, WHITE, f_big)
+	name_l.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	name_l.position = Vector2(-400, -250)
+	name_l.custom_minimum_size = Vector2(800, 0)
+	name_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	name_l.add_theme_constant_override("outline_size", 14)
+	name_l.add_theme_color_override("font_outline_color", InkButton.INK)
+	ov.add_child(name_l)
+	var done_l := _label("¡FICHADO!", 72, ORANGE, f_big)
+	done_l.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	done_l.position = Vector2(-400, -150)
+	done_l.custom_minimum_size = Vector2(800, 0)
+	done_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	done_l.add_theme_constant_override("outline_size", 12)
+	done_l.add_theme_color_override("font_outline_color", InkButton.INK)
+	done_l.visible = false
+	ov.add_child(done_l)
+	var sub_l := _label(("Regalo de bienvenida: %s." % _prize_text({"bag": Db.economy.get("recruit", {}).get("gift", {})})) if gift else "Fichaje sorpresa.", 22, CYAN, f_semi)
+	sub_l.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	sub_l.position = Vector2(-400, -66)
+	sub_l.custom_minimum_size = Vector2(800, 0)
+	sub_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	sub_l.visible = false
+	ov.add_child(sub_l)
+	var fin := func():
+		if rec_tween != null and rec_tween.is_valid():
+			rec_tween.kill()
+		_silhouette(false)
+		dim.color.a = 0.25
+		pos_l.modulate.a = 1.0
+		name_l.text = str(Db.chars[cid]["name"])
+		done_l.visible = true
+		sub_l.visible = true
+		if is_instance_valid(aura):
+			aura.visible = true
+	var cont := _button("CONTINUAR", func():
+		if is_instance_valid(aura):
+			aura.visible = false
+		go("sign"), ORANGE, 26, 240)
+	cont.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	cont.position = Vector2(-290, -90)
+	cont.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	cont.visible = false
+	ov.add_child(cont)
+	var skip := _button("SALTAR ›", func():
+		fin.call()
+		cont.visible = true
+		preview_anim = "celebrate"
+		intro_until = show_t + 0.01, PANEL, 22, 170)
+	skip.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	skip.position = Vector2(-220, 30)
+	skip.name = "Skip"
+	ov.add_child(skip)
+	# luz de la categoría detrás de la silueta
+	if is_instance_valid(aura):
+		aura.position = Vector3(-1.2, dummy.H * 0.5 + 0.1, 5.75)
+		(aura.material_override as ShaderMaterial).set_shader_parameter("tint", col)
+		aura.visible = true
+	_silhouette(true)
+	Sfx.play("whoosh", -4.0)
+	var nm := str(Db.chars[cid]["name"])
+	rec_tween = create_tween()
+	rec_tween.tween_property(pos_l, "modulate:a", 1.0, 0.5)
+	rec_tween.tween_property(dim, "color:a", 0.55, 0.7)
+	rec_tween.tween_interval(0.4)
+	rec_tween.tween_callback(func():
+		_silhouette(false)
+		Sfx.play("slam", -6.0)
+		_present())
+	rec_tween.tween_property(dim, "color:a", 0.25, 0.4)
+	for i in nm.length():
+		var n2 := nm.substr(0, i + 1)
+		rec_tween.tween_callback(func(): name_l.text = n2)
+		rec_tween.tween_interval(0.09)
+	rec_tween.tween_callback(func():
+		Sfx.play("reward", -4.0)
+		fin.call()
+		cont.visible = true
+		skip.visible = false)
+
+## Silueta: el personaje negro (materiales guardados y repuestos después).
+func _silhouette(on: bool) -> void:
+	if dummy == null:
+		return
+	if on:
+		var m := StandardMaterial3D.new()
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.albedo_color = Color(0.02, 0.02, 0.03)
+		sil_saved = {}
+		for mi in dummy.find_children("*", "MeshInstance3D", true, false):
+			sil_saved[mi] = mi.material_override
+			mi.material_override = m
+	else:
+		for mi in sil_saved.keys():
+			if is_instance_valid(mi):
+				mi.material_override = sil_saved[mi]
+		sil_saved = {}
+
+# ------------------------------------------------------------------ (v0.17) INVENTARIO
+var inv_sel := "drink_s"
+var inv_target := ""
+
+const ITEM_GLYPH := {"drink_s": "bolt", "drink_l": "bolt", "ball": "ball", "manual": "news"}
+
+func _item_icon(parent: Control, id: String, sz: float) -> void:
+	var it: Dictionary = Db.economy["items"][id]
+	var col := Color(str(it.get("color", "#ffffff")))
+	var holder := Control.new()
+	holder.custom_minimum_size = Vector2(sz, sz)
+	parent.add_child(holder)
+	_painter(holder, Rect2(0, 0, sz, sz), func(cc):
+		cc.draw_circle(Vector2(sz, sz) * 0.5, sz * 0.48, InkButton.INK)
+		cc.draw_circle(Vector2(sz, sz) * 0.5, sz * 0.42, col)
+		Glyph.draw_glyph(cc, ITEM_GLYPH.get(id, "star"), Vector2(sz, sz) * 0.5, sz * 0.26, Color("#fffaf0")))
+
+func _page_inventory() -> void:
+	var items: Array = Db.economy["items"].keys()
+	if not inv_sel in items:
+		inv_sel = items[0]
+	var it: Dictionary = Db.economy["items"][inv_sel]
+	var for_char: bool = it.has("char_xp")
+	var p := _new_page()
+	_header(p, "INVENTARIO")
+	var ml := _money_line()
+	ml.position = Vector2(48, 96)
+	p.add_child(ml)
+	# lista de objetos
+	var lb := VBoxContainer.new()
+	lb.position = Vector2(48, 136)
+	lb.add_theme_constant_override("separation", 8)
+	p.add_child(lb)
+	for id in items:
+		var iid: String = id
+		var d: Dictionary = Db.economy["items"][id]
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 8)
+		_item_icon(row, id, 54)
+		var b := _button("%s  ×%d\n%s" % [d["name"], Save.bag_count(id), str(d.get("rarity", "")).to_upper()], func():
+			inv_sel = iid
+			inv_target = ""
+			go("inventory"), ORANGE if id == inv_sel else PANEL, 19, 330)
+		b.custom_minimum_size = Vector2(330, 62)
+		row.add_child(b)
+		lb.add_child(row)
+	var gb := _button("COMPRAR EN LA TIENDA", func(): go("shop"), PANEL, 18, 390)
+	gb.custom_minimum_size = Vector2(392, 44)
+	lb.add_child(gb)
+	# detalle y objetivo
+	var box := PanelContainer.new()
+	box.add_theme_stylebox_override("panel", _panel_style(0.9))
+	box.position = Vector2(470, 120)
+	box.custom_minimum_size = Vector2(760, 0)
+	p.add_child(box)
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 6)
+	box.add_child(vb)
+	var top := HBoxContainer.new()
+	top.add_theme_constant_override("separation", 14)
+	_item_icon(top, inv_sel, 84)
+	var tv := VBoxContainer.new()
+	tv.add_child(_label(str(it["name"]), 36, Color(str(it.get("color", "#ffffff"))), f_big))
+	tv.add_child(_label("%s · tienes %d · %s" % [str(it.get("rarity", "")).to_upper(), Save.bag_count(inv_sel), str(it["text"])], 19, WHITE, f_semi))
+	top.add_child(tv)
+	vb.add_child(top)
+	# objetivo: personaje (bebidas) o habilidad equipada del personaje elegido (balones y manuales)
+	var owned: Array = Db.char_ids(true).filter(func(c): return Save.is_unlocked(c))
+	var cid: String = ward_cid if ward_cid in owned else Save.data["selected"]
+	var hb := HBoxContainer.new()
+	hb.add_theme_constant_override("separation", 6)
+	for c in owned:
+		var cc: String = c
+		var b2 := _button(Db.chars[c]["name"], func():
+			ward_cid = cc
+			inv_target = ""
+			go("inventory"), ORANGE if c == cid else PANEL, 18, 96)
+		b2.custom_minimum_size = Vector2(96, 42)
+		b2.alignment = HORIZONTAL_ALIGNMENT_CENTER
+		hb.add_child(b2)
+	vb.add_child(hb)
+	var target := cid
+	if for_char:
+		var mx := Save.char_max_now(cid)
+		vb.add_child(_label("%s · %s · NIVEL %d / %d%s" % [Db.chars[cid]["name"], Save.star_text(Save.star(cid)), Save.char_level(cid), Save.star_max_level(cid),
+			("  (tope de cuenta: %d)" % Save.char_level_cap()) if Save.char_level_cap() < Save.star_max_level(cid) else ""], 21, CYAN, f_semi))
+		var e = Save.data["char_xp"].get(cid, {})
+		var cx := int(e.get("xp", 0)) if e is Dictionary else 0
+		var lvl := Save.char_level(cid)
+		vb.add_child(_bar(float(cx), float(300 + 100 * (lvl - 1)), 700, ORANGE))
+		vb.add_child(_label(("%d / %d XP para el nivel %d" % [cx, 300 + 100 * (lvl - 1), lvl + 1]) if lvl < mx else "Al tope: sube de cuenta o ASCIENDE (PROGRESIÓN) para seguir.", 17, Color(WHITE, 0.75), f_semi))
+	else:
+		var eq := Save.loadout(cid)
+		if not inv_target in eq:
+			inv_target = eq[0] if not eq.is_empty() else ""
+		target = inv_target
+		var sh := HBoxContainer.new()
+		sh.add_theme_constant_override("separation", 6)
+		for sid in eq:
+			var ss: String = sid
+			var b3 := _button("%s NV %d" % [str(Db.skills[sid]["name"]).to_upper(), Save.skill_level(sid)], func():
+				inv_target = ss
+				go("inventory"), ORANGE if sid == inv_target else PANEL, 17, 230)
+			b3.custom_minimum_size = Vector2(230, 42)
+			sh.add_child(b3)
+		vb.add_child(sh)
+		if target == "":
+			vb.add_child(_label("Equipa habilidades a este personaje en HABILIDADES.", 18, Color(WHITE, 0.7), f_semi))
+		else:
+			var need := Save.skill_xp_need(target)
+			vb.add_child(_bar(float(Save.skill_xp(target)), float(maxi(1, need)), 700, Color("#b45cff")))
+			vb.add_child(_label(("%d / %d XP de habilidad para el nivel %d" % [Save.skill_xp(target), need, Save.skill_level(target) + 1]) if need > 0 else "Nivel máximo (3).", 17, Color(WHITE, 0.75), f_semi))
+	var useful := Save.useful_count(inv_sel, target) if target != "" else 0
+	var ub := HBoxContainer.new()
+	ub.add_theme_constant_override("separation", 10)
+	vb.add_child(ub)
+	var counts := []
+	if useful >= 1:
+		counts.append(1)
+	if useful > 1:
+		counts.append(useful)
+	for n in counts:
+		var nn: int = n
+		var b4 := _button("USAR 1" if n == 1 else "USAR %d (lo que sirve)" % n, func(): _use_ask(inv_sel, target, nn, for_char), ORANGE, 22, 240)
+		b4.custom_minimum_size = Vector2(240, 50)
+		b4.alignment = HORIZONTAL_ALIGNMENT_CENTER
+		ub.add_child(b4)
+	if useful <= 0:
+		ub.add_child(_label("No se puede usar ahora (%s)." % ("no tienes" if Save.bag_count(inv_sel) <= 0 else "ya está al tope"), 18, Color(WHITE, 0.65), f_semi))
+	vb.add_child(_wrap("Nunca se gasta un objeto que no sirve: si llegas al tope, se para. «Lo que sirve» usa solo los necesarios para llegar al tope.", 15, Color(WHITE, 0.55)))
+
+func _use_ask(item: String, target: String, n: int, for_char: bool) -> void:
+	var it: Dictionary = Db.economy["items"][item]
+	var who: String = Db.chars[target]["name"] if for_char else str(Db.skills[target]["name"]).to_upper()
+	var amount := int(it.get("char_xp", it.get("skill_xp", 0))) * n
+	_confirm("¿USAR %d× %s?" % [n, it["name"]], ["En %s: +%s XP en total (se para si llega al tope)." % [who, _thousands(amount)],
+		"Te quedarán %d." % maxi(0, Save.bag_count(item) - n)], "USAR", func():
+			var r := Save.use_drink(item, target, n) if for_char else Save.use_skill_item(item, target, n)
+			go("inventory")
+			if not r.is_empty():
+				Sfx.play("perfect", -8.0)
+				_popup("HECHO", ["Usados: %d." % int(r["used"]), "Nivel %d → %d." % [int(r["level_before"]), int(r["level"])]]))
 
 func _page_shop() -> void:
 	var p := _new_page()
@@ -1287,10 +1781,10 @@ func _page_shop() -> void:
 	c1.add_child(_wrap("Uno al día; si un día no entras, no pierdes el paso.", 15, Color(WHITE, 0.6)))
 	# 2) objetos
 	var c2 := _col(cols, "OBJETOS", 470)
-	for id in ["drink_s", "drink_l", "ball"]:
+	for id in ["drink_s", "drink_l", "ball", "manual"]:
 		var it: Dictionary = Db.economy["items"][id]
 		var iid: String = id
-		c2.add_child(_label("%s · tienes %d" % [it["name"], Save.bag_count(id)], 21, WHITE, f_txt))
+		c2.add_child(_label("%s · %s · tienes %d" % [it["name"], str(it.get("rarity", "")).to_upper(), Save.bag_count(id)], 20, Color(str(it.get("color", "#ffffff"))).lightened(0.3), f_txt))
 		c2.add_child(_label(str(it["text"]), 16, Color(WHITE, 0.7), f_semi))
 		var hb := HBoxContainer.new()
 		hb.add_theme_constant_override("separation", 8)
@@ -1306,7 +1800,7 @@ func _page_shop() -> void:
 			b.disabled = int(Save.data[cur2]) < price
 			hb.add_child(b)
 		c2.add_child(hb)
-	c2.add_child(_wrap("Las bebidas se usan en PROGRESIÓN y los balones sirven para ENTRENAR el grado de un personaje.", 15, Color(WHITE, 0.6)))
+	c2.add_child(_wrap("Úsalos en INVENTARIO: las bebidas suben el nivel de un personaje; balones y manuales, sus habilidades equipadas.", 15, Color(WHITE, 0.6)))
 	# 3) cambio de gemas
 	var ex: Dictionary = Db.economy.get("exchange", {})
 	var c3 := _col(cols, "CAMBIO", 300)
@@ -1356,46 +1850,50 @@ func _page_progress() -> void:
 	c1.add_child(_wrap("+5 % por nivel desde el 2, como mucho +25 % (nivel 6). No cambia nada dentro de la cancha.", 16, Color(WHITE, 0.65)))
 	# 2) personaje y talentos
 	var lvl := Save.char_level(cid)
-	var c2 := _col(cols, "%s · NIVEL %d / 10" % [Db.chars[cid]["name"], lvl], 520)
+	var lmax := Save.star_max_level(cid)
+	var c2 := _col(cols, "%s · NIVEL %d / %d" % [Db.chars[cid]["name"], lvl, lmax], 520)
 	var e = Save.data["char_xp"].get(cid, {})
 	var cx := int(e.get("xp", 0)) if e is Dictionary else 0
-	c2.add_child(_label(("%d / %d XP para el nivel %d" % [cx, 300 + 100 * (lvl - 1), lvl + 1]) if lvl < 10 else "Nivel máximo", 18, Color(WHITE, 0.75), f_semi))
-	if lvl < 10 and lvl >= Save.char_level_cap():
+	c2.add_child(_label(("%d / %d XP para el nivel %d" % [cx, 300 + 100 * (lvl - 1), lvl + 1]) if lvl < lmax else "Nivel máximo de esta estrella: ASCIENDE para seguir", 18, Color(WHITE, 0.75), f_semi))
+	if lvl < lmax and lvl >= Save.char_level_cap():
 		c2.add_child(_label("Tope: el nivel de personaje no pasa del nivel de cuenta (%d)." % Save.char_level_cap(), 16, Color("#ffb21a"), f_semi))
-	# (v0.13) grado (C→B→A→S) con balones de entrenamiento, y bebidas de XP
+	# (v0.17) estrellas 1-5 (ascender con monedas al llegar al nivel máximo de la estrella) y bebidas de XP
 	if Save.is_unlocked(cid):
-		var gn := Save.train_need(cid)
-		var G: Dictionary = Db.economy.get("grades", {})
+		var an := Save.ascend_need(cid)
+		var SD := Save.stars_def()
 		var grow := HBoxContainer.new()
 		grow.add_theme_constant_override("separation", 8)
-		var gl := _label("GRADO %s  (+%d a todo)" % [Save.grade_name(cid), int(G["bonus"][Save.grade(cid)])], 22, ORANGE, f_txt)
+		var gl := _label("%s  (+%d a todo)" % [Save.star_text(Save.star(cid)), int(SD["bonus"][Save.star(cid) - 1])], 24, Color("#ffd23a"), f_txt)
 		gl.custom_minimum_size = Vector2(300, 0)
 		grow.add_child(gl)
-		var tb := _button("ENTRENAR", func():
-			if Save.train_grade(cid):
-				Sfx.play("perfect", -8.0)
+		var tb := _button("ASCENDER", func():
+			if Save.ascend(cid):
+				Sfx.play("reward", -6.0)
 			go("progress"), ORANGE, 20, 150)
 		tb.custom_minimum_size = Vector2(150, 42)
-		tb.disabled = not gn["ok"]
+		tb.disabled = not an["ok"]
 		grow.add_child(tb)
 		c2.add_child(grow)
-		if Save.grade(cid) < 3:
-			var nx := Save.grade(cid) + 1
-			c2.add_child(_label("Al grado %s (+%d a todo): nivel %d · %d balones (tienes %d) · %s monedas%s" % [G["names"][nx], int(G["bonus"][nx]),
-				int(gn["level"]), int(gn["balls"]), Save.bag_count("ball"), _thousands(int(gn["coins"])),
-				("  — " + str(gn["why"])) if str(gn.get("why", "")) != "" else ""], 15, Color(WHITE, 0.7), f_semi))
+		if Save.star(cid) < 5:
+			var nx := Save.star(cid) + 1
+			c2.add_child(_label("A %d estrellas (+%d a todo, nivel máx. %d): nivel %d · %s monedas%s" % [nx, int(SD["bonus"][nx - 1]), int(SD["max_level"][nx - 1]),
+				int(an["level"]), _thousands(int(an["coins"])), ("  — " + str(an["why"])) if str(an.get("why", "")) != "" else ""], 15, Color(WHITE, 0.7), f_semi))
+		c2.add_child(_label("Límite de progresión: estrellas + talentos suman como mucho un 12 % de cada atributo (y nunca más de 99).", 14, Color(WHITE, 0.55), f_semi))
 		var drow := HBoxContainer.new()
 		drow.add_theme_constant_override("separation", 8)
 		for did in ["drink_s", "drink_l"]:
 			var dd: String = did
 			var it: Dictionary = Db.economy["items"][did]
-			var db := _button("%s (%d)" % [("BEBIDA +%d XP" % int(it["char_xp"])), Save.bag_count(did)], func():
+			var db := _button("%s (%d)" % [("BEBIDA +%s XP" % _thousands(int(it["char_xp"]))), Save.bag_count(did)], func():
 				if not Save.use_drink(dd, cid).is_empty():
 					Sfx.play("perfect", -10.0)
 				go("progress"), PANEL, 17, 200)
 			db.custom_minimum_size = Vector2(200, 40)
-			db.disabled = Save.bag_count(did) <= 0 or lvl >= mini(10, Save.char_level_cap())
+			db.disabled = Save.bag_count(did) <= 0 or lvl >= Save.char_max_now(cid)
 			drow.add_child(db)
+		var ib := _button("INVENTARIO", func(): ward_cid = cid; go("inventory"), PANEL, 17, 120)
+		ib.custom_minimum_size = Vector2(120, 40)
+		drow.add_child(ib)
 		c2.add_child(drow)
 	else:
 		c2.add_child(_label("Sin fichar: fíchalo en FICHAR para subirlo.", 17, Color(WHITE, 0.7), f_semi))

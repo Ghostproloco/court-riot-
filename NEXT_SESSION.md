@@ -1,9 +1,32 @@
 # Para la próxima sesión (continuar exactamente desde aquí)
 
 ## Estado
-- Rama `claude/court-riot-v0-1` del repositorio `Ghostproloco/court-riot-`. Última versión: **v0.16** (ritmo,
-  rebote y bloqueo, a petición de la persona). **Lee primero `DESARROLLO.md`**: tiene la auditoría, los estados y
-  las fases pendientes (sección 9 para la v0.16).
+- Rama `claude/court-riot-v0-1` del repositorio `Ghostproloco/court-riot-`. Última versión: **v0.17** (fase 3 del
+  encargo: STREET RECRUITMENT, estrellas, inventario, probador, VEX y MIRA). **Lee primero `DESARROLLO.md`**
+  (sección 10 para la v0.17) y `docs/ECONOMY.md` (todos los números).
+  - v0.17:
+    - personajes nuevos: `blender/characters.py` + `blender/vroid_cast.py` → `build_vroid.py vex mira`;
+      retratos con `tools/portraits.tscn -- --only=face_vex,face_mira`; prendas en `data/wardrobe.json`;
+      exclusivas `ex_vex` / `ex_mira` (solo su personaje: `Db.skill_fits`);
+    - fichajes: `menu.gd` → `_page_sign`, `_reveal`, `_confirm`, `_surprise_ask`; `save_game.gd` → `sign_price`
+      por categoría, `surprise_pool` / `surprise_recruit`; datos `economy.json` → `recruit`;
+    - estrellas: `save_game.gd` → `star`, `ascend`, `attr_bonus` con `progress_cap` (12 %); esquema 6;
+    - objetos: `use_drink(item, cid, n)`, `use_skill_item(item, skill, n)`, `useful_count`; `_page_inventory`;
+    - premios del partido: `Save.match_rewards` (usado en `hud.show_results`);
+    - pruebas `-- --solo-v17` (106); capturas `tools/shots_v17.tscn -- --out=DIR`.
+  - **Siguiente:**
+    - personajes ICON y SECRET (y desafíos que desbloqueen SECRET);
+    - o la fase 4 del encargo según `DESARROLLO.md`;
+    - o lo que pida la persona.
+    - Para añadir un personaje:
+      1. entrada en `characters.py` y `vroid_cast.py`;
+      2. `build_vroid.py <id>`;
+      3. `godot --import`;
+      4. retrato;
+      5. datos en `characters.json` (con `category` y `signature`);
+      6. 8 prendas en `wardrobe.json`.
+
+  Antes, **v0.16**:
   - v0.16:
     - aviso de canasta por equipo (`match.gd` → `_on_scored`, `TEAM_NAMES`);
     - bloqueo de rebote: `Intent.box_held`, `HumanInput` (botón 2 en contexto "air" = "box"),

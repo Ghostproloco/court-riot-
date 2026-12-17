@@ -17,4 +17,12 @@ CAST = {
                   bulk=1.05, head=0.95, expr={"Fcl_EYE_Angry": 0.15}),
     "brick": dict(base="male", hair="HairSample_Male", hair_col="#a24a22", skin="#f2c9a6", iris="#4f7040", brow="#7a3414",
                   bulk=1.12, ath=0.9, head=0.93, expr={"Fcl_BRW_Angry": 0.25, "Fcl_MTH_Fun": 0.2}),
+    # (v0.17) VEX: cresta generada (mechones solo en una franja central) teñida de cian; MIRA: pelo largo de la
+    # muestra femenina, teñido de frambuesa
+    "vex": dict(base="male", hair="buzz", hair_col="#18c9d6",
+                spikes=dict(n=40, gap=0.03, r=0.03, len=0.085, up=1.0, back=0.35, line=0.35, cap=0.02, width=0.032, seed=5),
+                eye_white=0.9, skin="#d9a27a", iris="#2f8a90", brow="#1d2a2c",
+                bulk=1.02, head=0.97, expr={"Fcl_MTH_Fun": 0.3, "Fcl_BRW_Fun": 0.1}),
+    "mira": dict(base="female", hair="HairSample_Female", eye_white=0.92, hair_col="#c23a6a", skin="#f0c8a8", iris="#7a4aa0", brow="#5a2034",
+                 bulk=0.98, ath=0.5, head=0.98, expr={"Fcl_MTH_Joy": 0.2, "Fcl_BRW_Joy": 0.2}),
 }

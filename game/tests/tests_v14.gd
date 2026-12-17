@@ -207,11 +207,11 @@ func test_stats_in_matches() -> void:
 func test_migration() -> void:
 	var old := {"schema": 4, "settings": {"meter": false}, "unlocked": ["kai"], "profile": {"name": "X", "xp": 0, "level": 3}}
 	var d: Dictionary = Save._sanitize(Save._merge(Save.defaults(), Save._migrate(old)))
-	h.ok(int(d["schema"]) == 5 and d["settings"]["meter"] == true, "guardado 4 → 5: medidor de tiro encendido una vez")
+	h.ok(int(d["schema"]) >= 5 and d["settings"]["meter"] == true, "guardado 4 → 5: medidor de tiro encendido una vez")
 	h.ok(int(d["profile"].get("mvp", -1)) == 0 and int(d["profile"].get("turnovers", -1)) == 0, "estadísticas nuevas del perfil a 0")
 	var old3 := {"schema": 3, "coins": 50}
 	var d3: Dictionary = Save._migrate(old3)
-	h.ok(int(d3["schema"]) == 5, "un guardado sin «settings» también migra sin error")
+	h.ok(int(d3["schema"]) == Save.SCHEMA, "un guardado sin «settings» también migra sin error")
 
 func test_controls() -> void:
 	Save.data = Save._sanitize(Save._merge(Save.defaults(), {}))

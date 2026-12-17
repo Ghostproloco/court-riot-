@@ -1,0 +1,66 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+partido  0  3v3 easy   → [11, 20]  253 s
+partido  1  3v3 normal → [14, 8]  253 s
+partido  2  3v3 hard   → [16, 14]  253 s
+partido  3  3v3 easy   → [14, 12]  267 s
+partido  4  3v3 normal → [7, 21]  229 s
+partido  5  3v3 hard   → [9, 19]  263 s
+partido  6  3v3 easy   → [9, 10]  232 s
+partido  7  3v3 normal → [19, 7]  243 s
+partido  8  3v3 hard   → [10, 13]  239 s
+partido  9  3v3 easy   → [10, 7]  226 s
+partido 10  3v3 normal → [6, 10]  243 s
+partido 11  3v3 hard   → [22, 19]  245 s
+partido 12  3v3 easy   → [15, 10]  236 s
+partido 13  3v3 normal → [11, 6]  222 s
+partido 14  3v3 hard   → [17, 15]  253 s
+partido 15  3v3 easy   → [12, 16]  239 s
+partido 16  3v3 normal → [21, 19]  239 s
+partido 17  3v3 hard   → [15, 22]  232 s
+partido 18  3v3 easy   → [12, 20]  236 s
+partido 19  3v3 normal → [21, 9]  158 s
+partido 20  3v3 hard   → [22, 15]  227 s
+partido 21  3v3 easy   → [18, 20]  259 s
+partido 22  3v3 normal → [9, 16]  239 s
+partido 23  3v3 hard   → [13, 21]  221 s
+
+=== EQUILIBRIO: 24 partidos (0 sin terminar), duración media 238 s de juego simulado ===
+Tiro de campo 47% (290/615) · de 2 64% · de 3 32% (102/322) · mates 74
+Por partido (los dos equipos): puntos 28.4 · pases 51.2 (completados 37.9, 74%) · pérdidas 7.6 · robos 4.1 · tapones 2.1
+Rebotes 10.2 (ataque 2.3 · defensa 7.9) · asistencias 7.1 · pantallas que frenan 6.8
+Regates 20.6 · desequilibrios 1.7 · fintas 2.8 · alley-oops 15/26 · posesiones agotadas 0.0 · fueras 6.5
+Energía media de los jugadores: 0.99
+— Por tipo de tiro —
+  jump     37% (159/428)
+  layup    62% (16/26)
+  hook     66% (57/87)
+— Tiros en suspensión por momento de soltar (lo que la IA consigue) —
+  perfect  40% (76/189)
+  early    32% (9/28)
+  late     33% (33/99)
+  good     37% (41/110)
+  very_late 0% (0/2)
+— Tiros en suspensión por zona y presión (acierto real · probabilidad media del modelo) —
+  cerca · fuerte     0% (0/1) · modelo 35%
+  media · abierto    50% (10/20) · modelo 51%
+  media · fuerte     20% (2/10) · modelo 38%
+  media · medio      52% (39/75) · modelo 46%
+  triple · abierto   43% (30/70) · modelo 45%
+  triple · fuerte    31% (15/49) · modelo 30%
+  triple · medio     31% (63/203) · modelo 32%
+— Todos los tiros por presión del defensor —
+  abierto (<0,3)   45% (43/95)
+  presión media    44% (160/367)
+  presión alta     34% (21/61)
+  forzado (≥0,85)  44% (8/18)
+— Por personaje (victorias · pts/partido · TC · triples · reb · ast · rob · tap · pérdidas por partido) —
+  kai    44% de 27 · 5.1 pts · 37% · 33% · 1.0 reb · 2.3 ast · 1.3 rob · 0.1 tap · 1.3 pér
+  rocco  50% de 40 · 4.1 pts · 57% · 4% · 2.2 reb · 0.1 ast · 0.6 rob · 0.9 tap · 1.0 pér
+  ghost  48% de 29 · 4.4 pts · 50% · 30% · 1.4 reb · 0.9 ast · 0.7 rob · 0.2 tap · 1.4 pér
+  nova   65% de 17 · 7.1 pts · 43% · 35% · 1.0 reb · 1.8 ast · 0.6 rob · 0.1 tap · 1.3 pér
+  brick  69% de 16 · 4.0 pts · 60% · 27% · 3.2 reb · 1.1 ast · 0.3 rob · 0.2 tap · 1.2 pér
+  vex    25% de 8 · 4.4 pts · 42% · 39% · 0.9 reb · 2.2 ast · 0.4 rob · 0.5 tap · 1.2 pér
+  mira   29% de 7 · 4.7 pts · 40% · 43% · 2.0 reb · 1.4 ast · 0.3 rob · 0.1 tap · 2.0 pér
+MVP por posición: PF 4, PG 8, SG 3, C 7, SF 2
+RESULTADO: 24 partidos en 49 s

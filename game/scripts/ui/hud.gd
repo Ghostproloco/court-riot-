@@ -98,6 +98,8 @@ func setup(g) -> void:
 		root.add_child(lab_l)
 	train_l = _label("", 22, WHITE, f_txt)
 	train_l.position = Vector2(24, 20)
+	train_l.add_theme_constant_override("outline_size", 8)     # (v0.17) legible sobre el cielo claro
+	train_l.add_theme_color_override("font_outline_color", Color(0.05, 0.05, 0.06))
 	train_l.visible = game.training and game.scenario == null
 	root.add_child(train_l)
 	var pb := Button.new()
@@ -223,6 +225,9 @@ func _process(dt: float) -> void:
 	if game.training and not game.lab and game.scenario == null:
 		var tr: Dictionary = Save.data["training"]
 		train_l.text = "ENTRENAMIENTO  ·  ACIERTOS %d / %d  ·  PERFECTOS %d" % [tr["makes"], tr["attempts"], tr["perfects"]]
+		if game.cfg.get("trial", false):
+			# (v0.17) prueba gratis desde STREET RECRUITMENT: sin premios; PAUSA → MENÚ vuelve a los fichajes
+			train_l.text = "PRUEBA GRATIS DE %s  ·  sin premios  ·  PAUSA → SALIR vuelve a FICHAR" % Db.chars[str(game.cfg.get("human", "kai"))]["name"]
 	fb_t = maxf(0.0, fb_t - dt)
 	draw_layer.queue_redraw()
 
@@ -410,7 +415,7 @@ func _restart() -> void:
 	get_tree().get_first_node_in_group("app").start_match(game.cfg)
 
 func _to_menu() -> void:
-	get_tree().get_first_node_in_group("app").show_menu()
+	get_tree().get_first_node_in_group("app").show_menu("sign" if game.cfg.get("trial", false) else "main")
 
 # ------------------------------------------------------------------ resultados
 
@@ -458,18 +463,22 @@ static func awards_text(result: Dictionary) -> String:
 func show_results(result: Dictionary) -> void:
 	VInput.clear()
 	var won: bool = result["winner"] == 0
-	var xp := xp_for(result)
-	var coins := int(round(coins_for(result) * (1.0 + Save.coin_bonus())))
 	var my_cid: String = game.controlled.cid if game.controlled != null else Save.data["selected"]
 	# (v0.14) MVP: si el MVP es tu jugador, un pequeño extra (data/economy.json → mvp_bonus)
 	var aw: Dictionary = result.get("awards", {})
 	var mvp_i := int(aw.get("mvp", -1))
 	var my_mvp: bool = mvp_i >= 0 and result["players"][mvp_i]["human"]
 	var mb: Dictionary = Db.economy.get("mvp_bonus", {}) if my_mvp else {}
-	coins += int(mb.get("coins", 0))
-	xp += int(mb.get("xp", 0))
+	# (v0.17) premio fijo por formato y resultado (data/economy.json → match), MVP y primera victoria del día
+	var rw := Save.match_rewards(int(game.cfg.get("format", 3)), won, my_mvp)
+	var xp := int(rw["xp"])
+	var coins := int(rw["coins"])
+	var gems := int(rw["gems"])
 	# una sola entrega por partido (clave única del partido): volver a mostrar esta pantalla no paga dos veces
-	var g := Save.grant(game.match_id, {"coins": coins, "xp": xp, "char": my_cid, "char_xp": xp / 2, "gems": int(mb.get("gems", 0))})
+	var gr := {"coins": coins, "xp": xp, "char": my_cid, "char_xp": xp, "gems": gems}
+	if rw.get("first_win", false):
+		gr["first_win_day"] = rw["first_win_day"]
+	var g := Save.grant(game.match_id, gr)
 	if g["granted"]:
 		var prof: Dictionary = Save.data["profile"]
 		prof["games"] += 1
@@ -489,6 +498,7 @@ func show_results(result: Dictionary) -> void:
 	if not g["granted"]:
 		xp = 0
 		coins = 0
+		gems = 0
 	var bg := ColorRect.new()
 	bg.color = Color(0.05, 0.05, 0.06, 0.82)
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -540,7 +550,11 @@ func show_results(result: Dictionary) -> void:
 		xl.text += "   ¡SUBES DE NIVEL!"
 	xl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vb.add_child(xl)
-	var cl := _label("+%d MONEDAS (total %d)   ·   %s NIVEL %d%s" % [coins, int(Save.data["coins"]), Db.chars[my_cid]["name"],
+	if rw.get("first_win", false) and g["granted"]:
+		var fl := _label("¡PRIMERA VICTORIA DEL DÍA!  (incluida abajo)", 22, Color("#ffd23a"), f_txt)
+		fl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		vb.add_child(fl)
+	var cl := _label("+%d MONEDAS · +%d GEMAS (total %d)   ·   %s NIVEL %d%s" % [coins, gems, int(Save.data["coins"]), Db.chars[my_cid]["name"],
 		clv["level"], "  ¡SUBE!" if clv["level"] > clv["level_before"] else ""], 24, CYAN, f_txt)
 	cl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vb.add_child(cl)

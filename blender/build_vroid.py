@@ -948,6 +948,8 @@ class VroidBuilder(BC.Builder):
                 rel = (co.z - hz) / (top - hz)
                 a = math.atan2(co.x, -(co.y - hy))
                 front = (1 + math.cos(a)) / 2
+                if S.get("width") and abs(co.x) > S["width"] * k:
+                    continue          # (v0.17) cresta: solo una franja central
                 if rel > S.get("line", 0.42) + 0.2 * front ** 2 and n.z > -0.2:
                     cand.append((co, n, rel, front))
         print("candidatos de mechón:", len(cand))

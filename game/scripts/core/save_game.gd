@@ -2,7 +2,7 @@
 ## empieza con valores por defecto. NO es a prueba de manipulación: es un archivo JSON en user://.
 extends Node
 
-const SCHEMA := 5
+const SCHEMA := 6
 const PATH := "user://save.json"
 const TMP := "user://save.tmp"
 
@@ -24,7 +24,8 @@ func defaults() -> Dictionary:
 		"coins": int(Db.economy.get("start", {}).get("coins", 0)),
 		"gems": int(Db.economy.get("start", {}).get("gems", 0)),           # (v0.13) solo se ganan jugando
 		"bag": (Db.economy.get("start", {}).get("bag", {}) as Dictionary).duplicate(),   # objetos: bebidas y balones
-		"grades": {},          # (v0.13) personaje -> grado 0..3 (C, B, A, S)
+		"stars": {},           # (v0.17) personaje -> estrellas 1..5 (antes grados C/B/A/S)
+		"first_win_day": "",   # (v0.17) día de la última «primera victoria del día» cobrada
 		"login": {"day": "", "index": 0},   # (v0.13) premio por entrar: último día recogido y paso del ciclo
 		"skills": {},          # id -> {"level": n}  (solo las desbloqueadas)
 		"loadout": {},         # personaje -> [ids de habilidades equipadas]
@@ -127,6 +128,17 @@ func _migrate(d: Dictionary) -> Dictionary:
 		if d.has("settings") and d["settings"] is Dictionary:
 			d["settings"]["meter"] = true
 		d["schema"] = 5
+	# schema 5 -> 6 (v0.17): los grados C/B/A/S pasan a estrellas 1..5 (C=1, B=2, A=3, S=4). Nadie pierde nada:
+	# el nivel máximo de 1 estrella (10) es el mismo que había.
+	if int(d.get("schema", 5)) < 6:
+		var gr = d.get("grades", {})
+		var st := {}
+		if gr is Dictionary:
+			for k in gr.keys():
+				st[k] = clampi((int(gr[k]) if _is_num(gr[k]) else 0) + 1, 1, 5)
+		d["stars"] = st
+		d.erase("grades")
+		d["schema"] = 6
 	return d
 
 ## Mezcla recursiva: conserva lo guardado y rellena lo que falte con los valores por defecto.
@@ -183,10 +195,13 @@ func _sanitize(d: Dictionary) -> Dictionary:
 			d["bag"].erase(k)
 		else:
 			d["bag"][k] = maxi(0, int(d["bag"][k]))
-	if not (d.get("grades") is Dictionary):
-		d["grades"] = {}
-	for k in d["grades"].keys():
-		d["grades"][k] = clampi(int(d["grades"][k]) if _is_num(d["grades"][k]) else 0, 0, 3)
+	if not (d.get("stars") is Dictionary):
+		d["stars"] = {}
+	for k in d["stars"].keys():
+		d["stars"][k] = clampi(int(d["stars"][k]) if _is_num(d["stars"][k]) else 1, 1, 5)
+	d.erase("grades")
+	if not (d.get("first_win_day") is String):
+		d["first_win_day"] = ""
 	var lg = d.get("login")
 	if not (lg is Dictionary) or not _is_num(lg.get("index", 0)):
 		d["login"] = {"day": "", "index": 0}
@@ -276,11 +291,11 @@ func loadout(cid: String) -> Array:
 	var lo = data["loadout"].get(cid)
 	if lo is Array:
 		for id in lo:
-			if Db.skills.has(id) and pos in Db.skills[id]["positions"] and skill_unlocked(id) and not id in out \
+			if Db.skills.has(id) and Db.skill_fits(id, cid) and skill_unlocked(id) and not id in out \
 					and Db.skills[id]["activation"] != "estetica":
 				out.append(id)
 	else:  # por defecto: las desbloqueadas de su posición
-		for id in Db.skill_ids_for(pos):
+		for id in Db.skill_ids_for(pos, cid):
 			if skill_unlocked(id) and Db.skills[id]["positions"][0] == pos and Db.skills[id]["activation"] != "estetica":
 				out.append(id)
 	return out.slice(0, int(Db.skills_doc.get("slots", 2)))
@@ -304,7 +319,8 @@ func add_coins(n: int) -> void:
 	data["coins"] = maxi(0, int(data["coins"]) + n)
 	save_game()
 
-## Nivel de personaje: sube jugando con él. 300 + 100·(n-1) XP por nivel, máximo 10.
+## Nivel de personaje: sube jugando con él. 300 + 100·(n-1) XP por nivel. (v0.17) Máximo según estrellas
+## (10/15/20/25/30) y nunca por encima del nivel de cuenta.
 func add_char_xp(cid: String, amount: int) -> Dictionary:
 	var e = data["char_xp"].get(cid)
 	if not (e is Dictionary):
@@ -313,7 +329,7 @@ func add_char_xp(cid: String, amount: int) -> Dictionary:
 	e["xp"] = int(e["xp"]) + amount
 	# (v0.13) como en la referencia: el nivel de un personaje no puede pasar del nivel de cuenta (la XP
 	# sobrante se guarda y sube en cuanto sube la cuenta, ver add_xp)
-	while int(e["level"]) < mini(10, char_level_cap()) and int(e["xp"]) >= 300 + 100 * (int(e["level"]) - 1):
+	while int(e["level"]) < char_max_now(cid) and int(e["xp"]) >= 300 + 100 * (int(e["level"]) - 1):
 		e["xp"] = int(e["xp"]) - (300 + 100 * (int(e["level"]) - 1))
 		e["level"] = int(e["level"]) + 1
 	data["char_xp"][cid] = e
@@ -445,6 +461,8 @@ func grant(key: String, rewards: Dictionary) -> Dictionary:
 	var out := {"granted": true, "coins": int(rewards.get("coins", 0)), "items": [], "gems": int(rewards.get("gems", 0))}
 	data["coins"] = int(data["coins"]) + out["coins"]
 	data["gems"] = int(data["gems"]) + out["gems"]
+	if rewards.has("first_win_day"):
+		data["first_win_day"] = str(rewards["first_win_day"])
 	for k in rewards.get("bag", {}).keys():
 		add_bag(str(k), int(rewards["bag"][k]))
 	for it in rewards.get("items", []):
@@ -472,24 +490,96 @@ func add_gems(n: int) -> void:
 func is_unlocked(cid: String) -> bool:
 	return cid in data["unlocked"]
 
-## Precio de fichaje: {"coins": n, "gems": n}.
+# ------------------------------------------------------------------ (v0.17) STREET RECRUITMENT
+
+## Categoría del personaje: street | pro | elite | icon | secret.
+func category(cid: String) -> String:
+	return str(Db.chars.get(cid, {}).get("category", "pro"))
+
+func category_def(cat: String) -> Dictionary:
+	return Db.economy.get("recruit", {}).get("categories", {}).get(cat, {})
+
+## Precio de fichaje directo: {"gems": n, "coins": n (solo Street y Pro), "challenge": bool (Secret)}.
 func sign_price(cid: String) -> Dictionary:
-	var s: Dictionary = Db.economy.get("sign", {})
-	return s.get(cid, {"coins": 3500, "gems": 120})
+	var d := category_def(category(cid))
+	var out := {}
+	for k in ["gems", "coins"]:
+		if d.has(k):
+			out[k] = int(d[k])
+	if d.get("challenge", false):
+		out["challenge"] = true
+	return out
 
 ## Fichar con "coins" o "gems". Idempotente: si ya está fichado no cobra nada y devuelve false.
+## Al fichar directo llega el regalo de bienvenida.
 func sign_char(cid: String, currency: String) -> bool:
-	if not Db.chars.has(cid) or is_unlocked(cid) or not currency in ["coins", "gems"]:
+	if not Db.chars.has(cid) or is_unlocked(cid) or not currency in ["coins", "gems"] or not Db.chars[cid].get("ready", false):
 		return false
-	var price := int(sign_price(cid).get(currency, 999999))
+	var pr := sign_price(cid)
+	if not pr.has(currency):
+		return false
+	var price := int(pr[currency])
 	if int(data[currency]) < price:
 		return false
 	data[currency] = int(data[currency]) - price
 	data["unlocked"].append(cid)
-	for k in Db.economy.get("sign", {}).get("gift", {}).keys():
-		add_bag(k, int(Db.economy["sign"]["gift"][k]), false)
+	var gift: Dictionary = Db.economy.get("recruit", {}).get("gift", {})
+	for k in gift.keys():
+		add_bag(k, int(gift[k]), false)
 	save_game()
 	return true
+
+func surprise_def() -> Dictionary:
+	return Db.economy.get("recruit", {}).get("surprise", {})
+
+## Personajes que puede dar el fichaje sorpresa, con su probabilidad exacta: [{"cid", "p"}]. Solo los
+## que NO tienes (nunca hay duplicados), terminados y de las categorías permitidas.
+func surprise_pool() -> Array:
+	var sd := surprise_def()
+	var w: Dictionary = sd.get("weights", {})
+	var out := []
+	var total := 0.0
+	for cid in Db.char_ids():
+		var c: Dictionary = Db.chars[cid]
+		if is_unlocked(cid) or not c.get("ready", false) or not category(cid) in sd.get("categories", []):
+			continue
+		var wi := float(w.get(category(cid), 0))
+		if wi <= 0.0:
+			continue
+		out.append({"cid": cid, "w": wi})
+		total += wi
+	for e in out:
+		e["p"] = e["w"] / total
+	return out
+
+## "" si se puede usar; si no, el motivo.
+func surprise_block() -> String:
+	var sd := surprise_def()
+	if not sd.get("enabled", false):
+		return "desactivado"
+	if surprise_pool().is_empty():
+		return "ya tienes a todos los personajes que puede dar"
+	if gems() < int(sd.get("gems", 100)):
+		return "faltan gemas (%d)" % int(sd.get("gems", 100))
+	return ""
+
+## Hace el fichaje sorpresa. roll en [0,1) para pruebas; -1 = aleatorio. Devuelve el personaje o "".
+func surprise_recruit(roll := -1.0) -> String:
+	if surprise_block() != "":
+		return ""
+	var pool := surprise_pool()
+	var r := randf() if roll < 0.0 else clampf(roll, 0.0, 0.999999)
+	var pick: String = pool[pool.size() - 1]["cid"]
+	var acc := 0.0
+	for e in pool:
+		acc += float(e["p"])
+		if r < acc:
+			pick = e["cid"]
+			break
+	data["gems"] = gems() - int(surprise_def().get("gems", 100))
+	data["unlocked"].append(pick)
+	save_game()
+	return pick
 
 func bag_count(item: String) -> int:
 	return int(data["bag"].get(item, 0))
@@ -501,73 +591,184 @@ func add_bag(item: String, n: int, save := true) -> void:
 	if save:
 		save_game()
 
-## Usar una bebida en un personaje: suma su XP (respeta el tope del nivel de cuenta).
-func use_drink(item: String, cid: String) -> Dictionary:
+## Nivel máximo que puede tener ahora un personaje: el de su estrella y, además, el nivel de cuenta.
+func char_max_now(cid: String) -> int:
+	return mini(star_max_level(cid), char_level_cap())
+
+## Usar bebidas en un personaje (n a la vez como mucho). Se para al llegar al tope: nunca se gasta una
+## bebida que no sirve. Devuelve {} si no se usó ninguna; si no, {"used", "level_before", "level", "xp"}.
+func use_drink(item: String, cid: String, n := 1) -> Dictionary:
 	var it: Dictionary = Db.economy.get("items", {}).get(item, {})
-	if not it.has("char_xp") or bag_count(item) <= 0 or not is_unlocked(cid):
+	if not it.has("char_xp") or n <= 0 or bag_count(item) <= 0 or not is_unlocked(cid):
 		return {}
-	if char_level(cid) >= mini(10, char_level_cap()):
+	var before := char_level(cid)
+	var used := 0
+	var res := {}
+	while used < n and bag_count(item) > 0 and char_level(cid) < char_max_now(cid):
+		data["bag"][item] = bag_count(item) - 1
+		used += 1
+		res = add_char_xp(cid, int(it["char_xp"]))
+	if used == 0:
 		return {}
-	data["bag"][item] = bag_count(item) - 1
-	return add_char_xp(cid, int(it["char_xp"]))
+	res["used"] = used
+	res["level_before"] = before
+	return res
 
 ## Tope del nivel de personaje: el nivel de cuenta (como en la referencia, el «nivel de equipo»).
 func char_level_cap() -> int:
 	return maxi(1, int(data["profile"]["level"]))
 
-func grade(cid: String) -> int:
-	return clampi(int(data["grades"].get(cid, 0)), 0, 3)
+# ------------------------------------------------------------------ (v0.17) estrellas 1-5
 
-func grade_name(cid: String) -> String:
-	return str(Db.economy.get("grades", {}).get("names", ["C", "B", "A", "S"])[grade(cid)])
+func stars_def() -> Dictionary:
+	return Db.economy.get("stars", {})
 
-## Qué falta para entrenar al siguiente grado: {"ok": bool, "level", "balls", "coins", "why"}.
-func train_need(cid: String) -> Dictionary:
-	var g := grade(cid)
-	var G: Dictionary = Db.economy.get("grades", {})
-	if g >= 3:
-		return {"ok": false, "why": "grado máximo"}
-	var lv := int(G["need_level"][g + 1])
-	var balls := int(G["balls"][g + 1])
-	var coins := int(G["coins"][g + 1])
+func star(cid: String) -> int:
+	return clampi(int(data["stars"].get(cid, 1)), 1, 5)
+
+func star_max_level(cid: String) -> int:
+	return int(stars_def().get("max_level", [10, 15, 20, 25, 30])[star(cid) - 1])
+
+func star_text(n: int) -> String:
+	return "★".repeat(n) + "☆".repeat(5 - n)
+
+## Qué falta para la siguiente estrella: {"ok", "level", "coins", "why"}.
+func ascend_need(cid: String) -> Dictionary:
+	var s := star(cid)
+	if s >= 5:
+		return {"ok": false, "why": "estrellas al máximo", "level": star_max_level(cid), "coins": 0}
+	var lv := star_max_level(cid)
+	var coins := int(stars_def().get("ascend_coins", [0, 1500, 3500, 7000, 12000])[s])
 	var why := ""
 	if not is_unlocked(cid):
 		why = "sin fichar"
 	elif char_level(cid) < lv:
 		why = "necesita nivel %d" % lv
-	elif bag_count("ball") < balls:
-		why = "faltan balones (%d/%d)" % [bag_count("ball"), balls]
 	elif int(data["coins"]) < coins:
 		why = "faltan monedas"
-	return {"ok": why == "", "level": lv, "balls": balls, "coins": coins, "why": why}
+	return {"ok": why == "", "level": lv, "coins": coins, "why": why}
 
-func train_grade(cid: String) -> bool:
-	var n := train_need(cid)
+func ascend(cid: String) -> bool:
+	var n := ascend_need(cid)
 	if not n["ok"]:
 		return false
-	data["bag"]["ball"] = bag_count("ball") - int(n["balls"])
 	data["coins"] = int(data["coins"]) - int(n["coins"])
-	data["grades"][cid] = grade(cid) + 1
+	data["stars"][cid] = star(cid) + 1
+	add_char_xp(cid, 0)      # la XP guardada sube en cuanto se abre el tope
 	save_game()
 	return true
 
-## Suma por grado a todos los atributos (nunca más de 99).
-func grade_bonus(cid: String) -> Dictionary:
-	var b := int(Db.economy.get("grades", {}).get("bonus", [0, 1, 2, 4])[grade(cid)])
+## Lo que suma la estrella a todos los atributos (sin el límite total, que aplica attr_bonus).
+func star_bonus(cid: String) -> Dictionary:
+	var b := int(stars_def().get("bonus", [0, 2, 4, 6, 8])[star(cid) - 1])
 	var out := {}
 	if b <= 0 or not Db.chars.has(cid):
 		return out
 	for k in Db.chars[cid]["attr"].keys():
-		out[k] = clampi(b, 0, 99 - int(Db.chars[cid]["attr"][k]))
+		out[k] = b
 	return out
 
-## Talentos + grado: lo que se suma a los atributos del humano en el partido.
+## Máximo que la progresión (estrellas + talentos) puede sumar a un atributo: 12 % del base, sin pasar de 99.
+func progress_cap(base: int) -> int:
+	return clampi(int(floor(float(base) * float(stars_def().get("progress_cap", 0.12)))), 0, maxi(0, 99 - base))
+
+## Talentos + estrellas: lo que se suma a los atributos del humano en el partido (con el límite total).
 func attr_bonus(cid: String) -> Dictionary:
 	var out := talent_bonus(cid)
-	var g := grade_bonus(cid)
+	var g := star_bonus(cid)
 	for k in g.keys():
-		var base := int(Db.chars[cid]["attr"].get(k, 50))
-		out[k] = clampi(int(out.get(k, 0)) + int(g[k]), 0, 99 - base)
+		out[k] = int(out.get(k, 0)) + int(g[k])
+	for k in out.keys():
+		out[k] = clampi(int(out[k]), 0, progress_cap(int(Db.chars[cid]["attr"].get(k, 50))))
+	return out
+
+# ------------------------------------------------------------------ (v0.17) XP de habilidad
+
+func skill_xp(id: String) -> int:
+	var e = data["skills"].get(id)
+	return int(e.get("xp", 0)) if e is Dictionary else 0
+
+## XP que falta para el siguiente nivel (-1 si está al máximo o bloqueada).
+func skill_xp_need(id: String) -> int:
+	var lv := skill_level(id)
+	var need: Array = Db.economy.get("skill_xp", {}).get("need", [0, 1000, 2000])
+	if lv <= 0 or lv >= int(Db.skills_doc.get("max_level", 3)) or lv >= need.size():
+		return -1
+	return int(need[lv])
+
+## Usar balones o manuales en una habilidad desbloqueada (n como mucho). Se para al llegar al nivel máximo.
+## Devuelve {} si no se usó ninguno; si no, {"used", "level_before", "level", "xp"}.
+func use_skill_item(item: String, id: String, n := 1) -> Dictionary:
+	var it: Dictionary = Db.economy.get("items", {}).get(item, {})
+	if not it.has("skill_xp") or not Db.skills.has(id) or not skill_unlocked(id) or n <= 0:
+		return {}
+	var before := skill_level(id)
+	var used := 0
+	while used < n and bag_count(item) > 0 and skill_xp_need(id) > 0:
+		data["bag"][item] = bag_count(item) - 1
+		used += 1
+		var lv := skill_level(id)
+		var xp := skill_xp(id) + int(it["skill_xp"])
+		while skill_xp_need_at(lv) > 0 and xp >= skill_xp_need_at(lv):
+			xp -= skill_xp_need_at(lv)
+			lv += 1
+		if skill_xp_need_at(lv) < 0:
+			xp = 0
+		data["skills"][id] = {"level": lv, "xp": xp}
+	if used == 0:
+		return {}
+	save_game()
+	return {"used": used, "level_before": before, "level": skill_level(id), "xp": skill_xp(id)}
+
+func skill_xp_need_at(lv: int) -> int:
+	var need: Array = Db.economy.get("skill_xp", {}).get("need", [0, 1000, 2000])
+	if lv <= 0 or lv >= int(Db.skills_doc.get("max_level", 3)) or lv >= need.size():
+		return -1
+	return int(need[lv])
+
+## Cuántos objetos harían falta como mucho para que sirvan todos (para el botón «usar varios»).
+func useful_count(item: String, target: String) -> int:
+	var it: Dictionary = Db.economy.get("items", {}).get(item, {})
+	var have := bag_count(item)
+	if it.has("char_xp"):
+		if not is_unlocked(target) or char_level(target) >= char_max_now(target):
+			return 0
+		var lv := char_level(target)
+		var e = data["char_xp"].get(target)
+		var need := -(int(e.get("xp", 0)) if e is Dictionary else 0)
+		for l in range(lv, char_max_now(target)):
+			need += 300 + 100 * (l - 1)
+		return mini(have, maxi(1, int(ceil(float(need) / float(it["char_xp"])))))
+	if it.has("skill_xp"):
+		if not Db.skills.has(target) or skill_xp_need(target) < 0:
+			return 0
+		var need2 := -skill_xp(target)
+		for l in range(skill_level(target), int(Db.skills_doc.get("max_level", 3))):
+			need2 += maxi(0, skill_xp_need_at(l))
+		return mini(have, maxi(1, int(ceil(float(need2) / float(it["skill_xp"])))))
+	return 0
+
+# ------------------------------------------------------------------ (v0.17) premios por partido
+
+## Premio de un partido según formato y resultado (data/economy.json → match), con MVP y primera victoria del
+## día. No entrega nada: lo entrega grant() con la clave única del partido.
+func match_rewards(format: int, won: bool, mvp: bool, today := "") -> Dictionary:
+	if today == "":
+		today = Time.get_date_string_from_system()
+	var M: Dictionary = Db.economy.get("match", {})
+	var row: Dictionary = M.get(str(clampi(format, 1, 3)), {}).get("win" if won else "loss", {})
+	var out := {"coins": int(row.get("coins", 0)), "gems": int(row.get("gems", 0)), "xp": int(row.get("xp", 0)), "first_win": false, "mvp": mvp}
+	out["coins"] = int(round(out["coins"] * (1.0 + coin_bonus())))
+	if mvp:
+		var mb: Dictionary = Db.economy.get("mvp_bonus", {})
+		for k in ["coins", "gems", "xp"]:
+			out[k] += int(mb.get(k, 0))
+	if won and str(data.get("first_win_day", "")) != today:
+		var fw: Dictionary = M.get("first_win", {})
+		for k in ["coins", "gems", "xp"]:
+			out[k] += int(fw.get(k, 0))
+		out["first_win"] = true
+		out["first_win_day"] = today
 	return out
 
 ## Tienda: comprar un objeto con "coins" o "gems".

@@ -13,6 +13,16 @@
   probable es la política de seguridad del visor con WebAssembly o la memoria de Safari (~40 MB de descarga).
 - Al cargar la web no hay barra de progreso real mientras baja el motor (solo una barra indeterminada).
 
+## v0.17 (fichajes, estrellas, inventario)
+- ICON y SECRET existen como categorías con precio, pero **no hay personajes** de esas categorías todavía.
+- La cresta de VEX y las coletas de MIRA se revisaron en capturas con render por software, no en un móvil.
+- Equilibrio con VEX y MIRA de rivales (24 partidos 3x3): tiro de campo 46–47 % (antes 48 %), mates 74–82
+  (antes 94). Con 7–8 partidos por personaje no se puede decir si están fuertes o flojos.
+- La presentación del fichaje tiene sonido, pero en este entorno no hay audio: no se ha oído.
+- El ritmo de la economía (cuánto se tarda en fichar o en llegar a 5 estrellas) es una estimación, no una prueba con
+  personas. Del nivel 1 al 30 de personaje hacen falta unos 49.000 XP; además, el nivel de cuenta sigue siendo tope.
+- Arrastrar para girar en el VESTUARIO se probó con un evento de arrastre simulado, no con un dedo.
+
 ## Arte
 - **v0.13:**
   - el pelo nuevo de ROCCO está generado por código: los mechones son conos con aristas y el borde del contorno se
