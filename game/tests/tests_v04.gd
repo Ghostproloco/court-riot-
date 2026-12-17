@@ -515,7 +515,7 @@ func _pos_c() -> void:
 ## estar en la fuente principal o en uno de sus respaldos (Db._font_fallbacks).
 func test_glyphs() -> void:
 	var files: Array[String] = []
-	for dir in ["res://data", "res://scripts/ui", "res://scripts/match"]:
+	for dir in ["res://data", "res://scripts/ui", "res://scripts/match", "res://scripts/core"]:
 		for f in DirAccess.get_files_at(dir):
 			if f.ends_with(".json") or f.ends_with(".gd"):
 				files.append(dir + "/" + f)

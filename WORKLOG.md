@@ -647,3 +647,10 @@ Petición: «Sigue» (siguiente fase del encargo integral, puntos 20-24).
   - suite completa 784 bien, 0 fallos; `--solo-v17` 106/106;
   - soak de 30 partidos: 0 problemas; mono (600 y 700): 0 problemas;
   - equilibrio en `docs/balance/v0.17_*`; capturas en `docs/media/v0.17/`.
+- Web (Chromium 844x390, toques emulados):
+  - recorrido portada → FICHAR → MIRA → FICHAJE SORPRESA (probabilidades) → CANCELAR → PROBAR GRATIS (entrenamiento
+    con MIRA, texto «PRUEBA GRATIS … sin premios») → PAUSA → SALIR AL MENÚ (vuelve a FICHAR) → INVENTARIO →
+    VESTUARIO; consola sin errores.
+  - Lo que destapó: estrellas como cuadros (la fuente de símbolos no las tenía), botones de FICHAR fuera del
+    panel y el balón flotando en INVENTARIO. Arreglados y comprobados en la web de nuevo.
+  - Paquete de datos: 24,7 → 29,1 MB por los dos modelos; `index.wasm` e `index.js` sin cambios.

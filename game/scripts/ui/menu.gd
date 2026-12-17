@@ -233,6 +233,8 @@ func go(name: String) -> void:
 	# (v0.13) en FICHAR y TIENDA las fichas ocupan el centro: el personaje de fondo se esconde
 	if dummy != null:
 		dummy.visible = not name in ["shop", "inventory"]
+		if ball != null:
+			ball.visible = dummy.visible     # (v0.17) sin personaje, el balón tampoco (antes flotaba solo)
 		_silhouette(false)
 	match name:
 		"wardrobe": _page_wardrobe()
@@ -1287,14 +1289,14 @@ func _page_sign() -> void:
 	_build_showcase(cid)
 	_present()
 	var ml := _money_line()
-	ml.position = Vector2(48, 96)
+	ml.position = Vector2(48, 102)
 	p.add_child(ml)
 	# lista (izquierda)
 	for i in ids.size():
 		var id: String = ids[i]
 		var c: Dictionary = Db.chars[id]
 		var have := Save.is_unlocked(id)
-		var b := _ink(p, Rect2(40, 132 + i * 66, 300, 58), "%s  #%s" % [c["name"], c["number"]],
+		var b := _ink(p, Rect2(40, 136 + i * 66, 300, 58), "%s  #%s" % [c["name"], c["number"]],
 			func(): rec_sel = id; go("sign"), ORANGE, 26)
 		b.subtitle = "%s · %s · %s" % [_cat_name(id), c["position"], "FICHADO" if have else _price_text(id)]
 		b.sub_size = 14
@@ -1312,14 +1314,14 @@ func _page_sign() -> void:
 	if sd.get("enabled", false):
 		var why := Save.surprise_block()
 		var sb := _button("FICHAJE SORPRESA · %d GEMAS" % int(sd.get("gems", 100)), _surprise_ask, Color("#7a4cff"), 20, 300)
-		sb.position = Vector2(40, 140 + ids.size() * 66)
+		sb.position = Vector2(40, 144 + ids.size() * 66)
 		sb.custom_minimum_size = Vector2(300, 46)
 		sb.alignment = HORIZONTAL_ALIGNMENT_CENTER
 		sb.disabled = why != ""
 		p.add_child(sb)
 		if why != "":
 			var wl := _label(why, 15, Color(WHITE, 0.6), f_semi)
-			wl.position = Vector2(44, 190 + ids.size() * 66)
+			wl.position = Vector2(44, 194 + ids.size() * 66)
 			p.add_child(wl)
 	# ficha (derecha)
 	var c2: Dictionary = Db.chars[cid]
@@ -1393,14 +1395,18 @@ func _page_sign() -> void:
 		var pr := Save.sign_price(cid)
 		if pr.get("challenge", false):
 			hb.add_child(_label("  SOLO CON DESAFÍOS", 20, Color(WHITE, 0.7), f_big))
+		# los botones de fichar van en su propia fila: con dos monedas no caben al lado de PROBAR
+		hb = HBoxContainer.new()
+		hb.add_theme_constant_override("separation", 8)
+		vb.add_child(hb)
 		for cur in ["gems", "coins"]:
 			if not pr.has(cur):
 				continue
 			var curv: String = cur
 			var price := int(pr[cur])
 			var b2 := _button(("FICHAR · %d GEMAS" % price) if cur == "gems" else ("FICHAR · %s MON." % _thousands(price)), func():
-				_sign_ask(cid, curv), Color("#1a8fb0") if cur == "gems" else ORANGE, 18, 140)
-			b2.custom_minimum_size = Vector2(140, 46)
+				_sign_ask(cid, curv), Color("#1a8fb0") if cur == "gems" else ORANGE, 18, 216)
+			b2.custom_minimum_size = Vector2(216, 46)
 			b2.alignment = HORIZONTAL_ALIGNMENT_CENTER
 			b2.disabled = int(Save.data[cur]) < price
 			hb.add_child(b2)

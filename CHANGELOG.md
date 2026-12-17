@@ -38,7 +38,11 @@
   primera victoria del día +300/+15/+200. Partidas nuevas: 2.000 monedas y 100 gemas.
 - Arreglos:
   - el texto del entrenamiento tenía poco contraste sobre el cielo (ahora lleva contorno);
-  - la lista de PERSONAJES no cabía con 7.
+  - la lista de PERSONAJES no cabía con 7;
+  - en la web las estrellas ★☆ salían como cuadros: se añadieron a la fuente de símbolos, y la prueba de glifos
+    ahora revisa también `scripts/core`;
+  - a 844x390 los botones de FICHAR se salían del panel (ahora van en su propia fila);
+  - en TIENDA e INVENTARIO el balón del fondo flotaba solo, sin el personaje (ahora se oculta).
 - Pruebas: `tests/tests_v17.gd` (106). Actualizadas `tests_v13` (de grados a estrellas, precios nuevos) y
   `tests_v14` (esquema 6). Capturas: `tools/shots_v17.tscn`.
 
