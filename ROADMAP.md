@@ -85,6 +85,12 @@ Leyenda: ✅ hecho y probado · 🟡 hecho sin probar del todo · ⬜ pendiente 
 - ⬜ Revisar de cerca tiro, mates y celebraciones con los dedos · ⬜ regenerar los retratos de la portada
 - ⬜ Ajustar los enfriamientos jugando con las manos (en un móvil)
 
+## v0.13 · Economía y personajes más anime (petición de la persona)
+- ✅ FICHAR por posición con monedas o gemas (se empieza con KAI), gemas solo jugando, TIENDA, premio diario
+- ✅ Grado C→B→A→S con balones de entrenamiento; bebidas de XP; nivel de personaje limitado por el de cuenta
+- ✅ ROCCO con pelo propio, GHOST con ojos visibles, ojos con contorno oscuro, piel sin quemar
+- ⬜ Más personajes para fichar · ⬜ ajustar precios jugando · ⬜ probar en un móvil
+
 ## Hito 5 · Multijugador
 - ⬜ Servidor autoritativo (la lógica ya está separada del dibujo y es determinista por semilla)
 - ⬜ Antes de usar cualquier servicio externo se explicarán los requisitos de alojamiento y su coste

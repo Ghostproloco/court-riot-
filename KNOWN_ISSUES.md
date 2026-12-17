@@ -14,6 +14,12 @@
 - Al cargar la web no hay barra de progreso real mientras baja el motor (solo una barra indeterminada).
 
 ## Arte
+- **v0.13:**
+  - el pelo nuevo de ROCCO está generado por código: los mechones son conos con aristas y el borde del contorno se
+    ve en cada uno, así que de cerca se nota que es geometría sencilla;
+  - la luz de los personajes se ha bajado a mano (`ANIME_DIFFUSE` 0,5, `ANIME_AMBIENT` 0,6 en `player_visual.gd`)
+    mirando capturas con render por software; en la pantalla de un móvil puede verse más oscura o más clara;
+  - el flequillo de GHOST tiene un corte recto, con algún diente en el borde.
 - **v0.12:** el enfriamiento de cada regate (1,2–2,4 s) es una decisión propia sin probar con las manos; puede que
   convenga acortarlo. «Por la espalda → giro» encadenados (KAI): un fotograma del balón a 0,235 m (límite de
   `ball_track` 0,21) al empezar el giro. Las animaciones de tiro, mates y celebración tienen dedos pero no se
@@ -48,6 +54,12 @@
 - Las animaciones están generadas por código, no capturadas: correctas pero rígidas en algunos momentos.
 
 ## Juego
+- **v0.13, economía:**
+  - es local: gemas, fichajes y grados se pueden manipular editando el guardado o cambiando la fecha (premio diario);
+  - los precios no se han probado con personas;
+  - un jugador de grado S (+4 a todo) tiene ventaja contra la IA;
+  - una partida nueva empieza solo con KAI; los desafíos de carrera que te prestan otro personaje se pueden jugar
+    sin tenerlo fichado.
 - Equilibrio: medido solo con simulaciones IA contra IA. Falta
   ajustarlo jugando personas de verdad, sobre todo la potencia de las habilidades (p. ej. «Bloqueo de rebote»
   a nivel 2 quita un 32 % de alcance al rival).

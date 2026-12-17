@@ -217,7 +217,7 @@ func _equip_skills(diff: String) -> void:
 	for p in players:
 		if p.team == 0 and p.slot == 0 and not cfg.get("ai_only", false):
 			if not cfg.get("no_talents", false):
-				p.attr_bonus = Save.talent_bonus(human_cid)
+				p.attr_bonus = Save.attr_bonus(human_cid)   # (v0.13) talentos + grado
 			p.outfit = Save.outfit(human_cid)
 		if cfg.has("outfits") and cfg["outfits"].has(p.name):
 			p.outfit = cfg["outfits"][p.name]

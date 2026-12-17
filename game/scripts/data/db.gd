@@ -14,6 +14,7 @@ var talents_doc: Dictionary = {}
 var missions_doc: Dictionary = {}     # (v0.11) misiones diarias y logros
 var career_doc: Dictionary = {}
 var drills_doc: Dictionary = {}
+var economy: Dictionary = {}         # (v0.13) gemas, fichajes, grados, objetos, premio diario
 
 func _ready() -> void:
 	_font_fallbacks()
@@ -35,6 +36,7 @@ func _ready() -> void:
 	missions_doc = _json("res://data/missions.json")
 	career_doc = _json("res://data/career.json")
 	drills_doc = _json("res://data/drills.json")
+	economy = _json("res://data/economy.json")
 	_setup_input()
 
 func _json(path: String) -> Dictionary:

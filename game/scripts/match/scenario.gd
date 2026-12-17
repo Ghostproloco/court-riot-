@@ -210,6 +210,9 @@ func reward_for() -> Dictionary:
 	var r: Dictionary = def.get("reward", {}).duplicate()
 	var cid: String = human().cid
 	var out := {"coins": int(r.get("coins", 0)), "xp": int(r.get("xp", 0)), "char": cid, "char_xp": int(r.get("char_xp", 0)), "items": []}
+	if kind == "career":
+		# (v0.13) superar un desafío por primera vez da gemas (la recompensa se entrega una sola vez)
+		out["gems"] = int(r.get("gems", Db.economy.get("gems_rewards", {}).get("career_first", 0)))
 	if r.has("item_slot"):
 		out["items"].append(Db.item_id(cid, str(r["item_slot"]), "alt"))
 	return out

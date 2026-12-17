@@ -21,6 +21,11 @@ func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--sims="):
 			sims = int(a.split("=")[1])
+	if "--solo-v13" in OS.get_cmdline_user_args():
+		await _v13()
+		print("RESULTADO: %d bien, %d fallos" % [passes, fails])
+		get_tree().quit(1 if fails > 0 else 0)
+		return
 	if "--solo-v12" in OS.get_cmdline_user_args():
 		await _v12()
 		print("RESULTADO: %d bien, %d fallos" % [passes, fails])
@@ -95,8 +100,15 @@ func _ready() -> void:
 	await _v10()
 	await _v11()
 	await _v12()
+	await _v13()
 	print("RESULTADO: %d bien, %d fallos" % [passes, fails])
 	get_tree().quit(1 if fails > 0 else 0)
+
+func _v13() -> void:
+	var t13 = load("res://tests/tests_v13.gd").new()
+	add_child(t13)
+	await t13.run(self)
+	t13.queue_free()
 
 func _v12() -> void:
 	var t12 = load("res://tests/tests_v12.gd").new()
@@ -677,6 +689,10 @@ func test_progress() -> void:
 	var v1 := Save._migrate({"schema": 1, "unlocked": ["kai", "rocco", "nova"]})
 	ok("ghost" in v1["unlocked"] and "brick" in v1["unlocked"] and v1["schema"] == Save.SCHEMA, "migración v1 -> actual añade GHOST y BRICK")
 	Save.data = Save._sanitize(Save._merge(Save.defaults(), {}))
+	# (v0.13) una partida nueva empieza con 500 monedas y el nivel de personaje lo limita el de cuenta:
+	# aquí se prueba la compra sin monedas y la subida de nivel, así que se parte de 0 y de cuenta nivel 10
+	Save.data["coins"] = 0
+	Save.data["profile"]["level"] = 10
 	ok(Save.skill_level("pg_relampago") == 1 and Save.skill_level("pg_lectura") == 0, "gratis desbloqueada, de pago bloqueada")
 	ok(not Save.buy_skill("pg_lectura"), "sin monedas no se compra")
 	Save.add_coins(1000)

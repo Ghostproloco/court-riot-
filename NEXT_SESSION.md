@@ -1,7 +1,14 @@
 # Para la próxima sesión (continuar exactamente desde aquí)
 
 ## Estado
-- Rama `claude/court-riot-v0-1` del repositorio `Ghostproloco/court-riot-`. Última versión: **v0.12**: bote de verdad
+- Rama `claude/court-riot-v0-1` del repositorio `Ghostproloco/court-riot-`. Última versión: **v0.13**:
+  - **economía al estilo de la referencia, con números propios** (`data/economy.json`, `docs/ECONOMY.md`):
+    FICHAR (se empieza con KAI), gemas solo jugando, TIENDA, premio diario, grado C→B→A→S con balones, bebidas de
+    XP y el nivel de personaje limitado por el de cuenta. Guardado de esquema 4;
+  - **personajes más anime**: ROCCO con pelo generado (`make_spikes`), GHOST con los ojos visibles, ojos con
+    contorno oscuro y piel sin quemar (`character.gdshader`: `diffuse_k`, `ambient_k` y `face_flat`).
+
+  Antes, **v0.12**: bote de verdad
   (palma abajo, empuje, bote y vuelta a la palma), regates que botan pegados al cuerpo, **enfriamiento por regate**
   (`dribbles.json` → `cd`; botón REGATE con cuenta atrás), cinco dedos por mano (62 huesos), cuerpos más atléticos,
   camiseta metida, y arreglos encontrados con `tools/soak.tscn` (resultados, ejercicio de rebote). Antes, v0.11: misiones del día
@@ -24,7 +31,12 @@
 - Última petición (v0.12): más realismo (codos, dedos), que el bote se vea, enfriamiento en el regate, arreglar
   errores, «como Dunk Nation». Hecho en la v0.12; ver WORKLOG. Pendiente de esa petición: más animaciones de cuerpo
   (tiro, mates) revisadas de cerca con dedos; que alguien juegue y ajuste los enfriamientos.
-- **Siguiente propuesto:** lo que queda de la Entrega 4 (vestuario con más ranuras: gorra/cinta, muñequeras, rodilleras,
+- Petición v0.13: «más anime, uno muy feo; investiga cómo se conseguían los jugadores y las gemas en Dunk Nation y
+  hazlo igualito; personajes igual que los suyos». Hecho con estructura de economía y aspecto propio (no se copian
+  sus personajes). También se entregó un prompt para ChatGPT (estado del juego y qué pedirle).
+- **Siguiente propuesto (tras v0.13):** más personajes para fichar (hay 6 bases CC0 y el generador de pelo de
+  ROCCO sirve para más peinados), ver la ventana del premio diario en una captura, ajustar precios jugando.
+- **Siguiente propuesto (antes):** lo que queda de la Entrega 4 (vestuario con más ranuras: gorra/cinta, muñequeras, rodilleras,
   como cosméticos sin pagos), después Entrega 5 (más personajes y canchas). Más variedad de caras y peinados (hay 6
   bases CC0), retocar las axilas de la camiseta y el tiro a una pierna. Que alguien juegue el capítulo 2 con las manos
   para ajustar la dificultad.

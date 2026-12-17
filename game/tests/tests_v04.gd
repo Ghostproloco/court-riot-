@@ -26,6 +26,9 @@ func run(host) -> void:
 
 func _fresh() -> void:
 	Save.data = Save._sanitize(Save._merge(Save.defaults(), {}))
+	# (v0.13) estas pruebas son de antes de las monedas de inicio y del tope de nivel por la cuenta
+	Save.data["coins"] = 0
+	Save.data["profile"]["level"] = 10
 
 # ------------------------------------------------------------------ guardado
 
@@ -33,8 +36,8 @@ func test_save_v3() -> void:
 	var v2 := Save._migrate({"schema": 2, "coins": 500, "unlocked": ["kai", "rocco", "nova", "ghost", "brick"],
 		"skills": {"pg_relampago": 2}})
 	v2 = Save._sanitize(Save._merge(Save.defaults(), v2))
-	h.ok(v2["schema"] == 3 and v2["coins"] == 500 and v2["outfits"] is Dictionary and v2["owned"] is Array and v2["granted"] is Array,
-		"migración v2 -> v3 conserva monedas y añade vestuario, talentos y recompensas")
+	h.ok(v2["schema"] == Save.SCHEMA and v2["coins"] == 500 and v2["outfits"] is Dictionary and v2["owned"] is Array and v2["granted"] is Array,
+		"migración v2 -> actual conserva monedas y añade vestuario, talentos y recompensas")
 	h.ok(int(v2["skills"].get("pg_relampago", 0)) == 2, "migración conserva las habilidades")
 	_fresh()
 	# vestuario

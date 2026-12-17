@@ -1412,7 +1412,7 @@
    "parts": {
     "acc_alt": 725,
     "acc_base": 369,
-    "body": 17384,
+    "body": 16565,
     "bottom_alt": 1554,
     "bottom_base": 992,
     "shoes_alt": 5892,
@@ -1421,8 +1421,8 @@
     "top_base": 863
    },
    "style": "anime",
-   "tris": 25456,
-   "verts": 12966
+   "tris": 24637,
+   "verts": 12349
   }
  },
  "kai": {
@@ -3551,7 +3551,7 @@
    "parts": {
     "acc_alt": 702,
     "acc_base": 326,
-    "body": 8217,
+    "body": 9409,
     "bottom_alt": 1520,
     "bottom_base": 940,
     "shoes_alt": 5896,
@@ -3560,8 +3560,8 @@
     "top_base": 910
    },
    "style": "anime",
-   "tris": 16261,
-   "verts": 5249
+   "tris": 17453,
+   "verts": 6009
   }
  }
 }

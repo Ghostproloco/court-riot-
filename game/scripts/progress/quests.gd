@@ -87,7 +87,9 @@ static func claim_mission(id: String) -> Dictionary:
 		return {"granted": false}
 	ms["claimed"].append(id)
 	Save.data["stats"]["missions_done"] = int(Save.data["stats"].get("missions_done", 0)) + 1
-	return _pay(d.get("reward", {}))
+	var rw: Dictionary = d.get("reward", {}).duplicate()
+	rw["gems"] = int(rw.get("gems", Db.economy.get("gems_rewards", {}).get("mission", 0)))
+	return _pay(rw)
 
 ## Niveles de un logro alcanzados (0-3) y ya recogidos.
 static func achievement_state(id: String) -> Dictionary:
@@ -109,7 +111,11 @@ static func claim_achievement(id: String) -> Dictionary:
 	var tier := int(s["claimed"])
 	Save.data["achievements"][id] = tier + 1
 	var rw: Array = Db.missions_doc.get("tier_rewards", [])
-	return _pay(rw[mini(tier, rw.size() - 1)] if not rw.is_empty() else {})
+	var r: Dictionary = (rw[mini(tier, rw.size() - 1)] if not rw.is_empty() else {}).duplicate()
+	var gt: Array = Db.economy.get("gems_rewards", {}).get("achievement_tiers", [])
+	if not gt.is_empty():
+		r["gems"] = int(r.get("gems", gt[mini(tier, gt.size() - 1)]))
+	return _pay(r)
 
 ## Recompensas por recoger (misiones cumplidas + niveles de logro), para el aviso de la portada.
 static func pending() -> int:
@@ -123,8 +129,9 @@ static func pending() -> int:
 	return n
 
 static func _pay(r: Dictionary) -> Dictionary:
-	var out := {"granted": true, "coins": int(r.get("coins", 0)), "xp": int(r.get("xp", 0))}
+	var out := {"granted": true, "coins": int(r.get("coins", 0)), "xp": int(r.get("xp", 0)), "gems": int(r.get("gems", 0))}
 	Save.data["coins"] = int(Save.data["coins"]) + out["coins"]
+	Save.data["gems"] = int(Save.data["gems"]) + out["gems"]
 	if out["xp"] > 0:
 		out["account"] = Save.add_xp(out["xp"])
 	Save.save_game()

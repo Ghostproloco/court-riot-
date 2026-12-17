@@ -78,6 +78,21 @@ static func draw_glyph(ci: CanvasItem, kind: String, c: Vector2, r: float, col: 
 			ci.draw_colored_polygon(PackedVector2Array([c + Vector2(-r * 0.3, -r * 0.45), c + Vector2(r * 0.15, -r * 0.45), c + Vector2(r * 0.3, -r * 0.1),
 				c + Vector2(-r * 0.05, r * 0.05), c + Vector2(r * 0.3, r * 0.45), c + Vector2(r * 0.05, r * 0.45), c + Vector2(-r * 0.12, r * 0.1),
 				c + Vector2(-r * 0.12, r * 0.45), c + Vector2(-r * 0.3, r * 0.45)]), Color("#b0650f"))
+		"gem":     # (v0.13) gema: diamante tallado de diseño propio
+			var top := PackedVector2Array([c + Vector2(-r * 0.9, -r * 0.25), c + Vector2(-r * 0.45, -r * 0.8), c + Vector2(r * 0.45, -r * 0.8), c + Vector2(r * 0.9, -r * 0.25)])
+			ci.draw_colored_polygon(PackedVector2Array([top[0], top[1], top[2], top[3], c + Vector2(0, r * 0.95)]), Color("#2fd6ff"))
+			ci.draw_colored_polygon(PackedVector2Array([top[1], top[2], c + Vector2(r * 0.25, -r * 0.25), c + Vector2(-r * 0.25, -r * 0.25)]), Color("#b9f3ff"))
+			ci.draw_colored_polygon(PackedVector2Array([c + Vector2(-r * 0.25, -r * 0.25), c + Vector2(r * 0.25, -r * 0.25), c + Vector2(0, r * 0.95)]), Color("#7fe6ff"))
+			ci.draw_polyline(PackedVector2Array([top[0], top[1], top[2], top[3], c + Vector2(0, r * 0.95), top[0]]), Color("#0b6e8c"), maxf(1.5, r * 0.09))
+		"pen":     # (v0.13) FICHAR: contrato con pluma
+			ci.draw_rect(Rect2(c + Vector2(-r * 0.6, -r * 0.8), Vector2(r * 1.05, r * 1.5)), col)
+			for i in 3:
+				ci.draw_line(c + Vector2(-r * 0.45, -r * 0.45 + i * r * 0.32), c + Vector2(r * 0.25, -r * 0.45 + i * r * 0.32), Color(INK, 0.7), w * 0.7)
+			ci.draw_line(c + Vector2(r * 0.85, -r * 0.55), c + Vector2(-r * 0.05, r * 0.65), Color("#ffb21a"), w * 1.6)
+		"cart":    # (v0.13) TIENDA
+			ci.draw_polyline(PackedVector2Array([c + Vector2(-r * 0.95, -r * 0.6), c + Vector2(-r * 0.6, -r * 0.6), c + Vector2(-r * 0.35, r * 0.35), c + Vector2(r * 0.7, r * 0.35), c + Vector2(r * 0.9, -r * 0.35), c + Vector2(-r * 0.5, -r * 0.35)]), col, w)
+			ci.draw_circle(c + Vector2(-r * 0.2, r * 0.7), r * 0.16, col)
+			ci.draw_circle(c + Vector2(r * 0.55, r * 0.7), r * 0.16, col)
 		"arrow_l":
 			ci.draw_colored_polygon(PackedVector2Array([c + Vector2(r * 0.35, -r * 0.6), c + Vector2(-r * 0.35, 0), c + Vector2(r * 0.35, r * 0.6)]), col)
 		"arrow_r":

@@ -1,5 +1,39 @@
 # Cambios
 
+## v0.13 · 2026-12-17 · Fichajes, gemas, grado, tienda y personajes más anime
+- **FICHAR** (botón azul nuevo abajo): una partida nueva empieza solo con KAI. El resto se ficha con monedas o
+  gemas: NOVA 2.000 monedas u 80 gemas; GHOST, BRICK y ROCCO 3.500 monedas o 120 gemas. Al fichar regalan 1 bebida
+  y 1 balón. En PERSONAJES, los que no tienes salen como «SIN FICHAR» con su botón FICHAR. Quien ya jugaba conserva
+  a los 5.
+- **Gemas** (arriba, junto a las monedas): **solo se ganan jugando**. Salen de:
+  - subir de nivel de cuenta: +10;
+  - cada misión del día: +3;
+  - los logros: +5, +10 y +20;
+  - el primer desafío de carrera superado: +15;
+  - el premio diario.
+
+  No hay compras con dinero real.
+- **TIENDA** (botón rosa abajo):
+  - el **premio diario** (ciclo de 7 días; si faltas un día no pierdes el paso; al entrar sale una ventana con lo
+    que te toca);
+  - bebidas de XP (pequeña +150, grande +500) y balones de entrenamiento, con monedas o gemas;
+  - un cambio de 10 gemas → 500 monedas.
+- **Grado C→B→A→S** (PROGRESIÓN → ENTRENAR):
+  - requisitos: nivel de personaje 4, 7 o 10, más balones de entrenamiento y monedas;
+  - efecto: +1, +2 o +4 a todos los atributos en el partido, nunca más de 99.
+- **El nivel de personaje no pasa del nivel de cuenta** (la XP de más se guarda y sube sola al subir la cuenta).
+  Las bebidas se usan en PROGRESIÓN.
+- **Personajes más anime**:
+  - **ROCCO** tenía el pelo rapado «pintado» y parecía un casco. Ahora lleva un peinado propio generado en
+    Blender: volumen arriba, mechones en punta y lados rapados. También se le veían los ojos por detrás de la
+    cabeza (le faltaba la nuca), y eso está arreglado;
+  - **GHOST**: el flequillo le tapaba los ojos; ahora está recortado y el pelo blanco tiene algo de volumen;
+  - en todos, el contorno y las pestañas de los ojos son casi negros (en piel oscura salía un anillo blanco);
+  - en todos, la piel ya no sale quemada en blanco: la luz de los personajes estaba sumada tres veces;
+  - en todos, la cara se sombrea más plana y sin brillo de contorno, como en el anime;
+  - los retratos de la portada y de la lista de PERSONAJES están rehechos con los modelos nuevos.
+- Documentación nueva: `docs/ECONOMY.md` (qué se ha tomado de la referencia y qué números son propios).
+
 ## v0.12 · 2026-12-17 · Bote de verdad, enfriamiento de regates, cuerpos con cinco dedos y arreglos
 - **Bote de verdad**: la mano recibe el balón arriba con la palma hacia abajo, lo empuja hasta soltarlo (el cuerpo
   acompaña el empuje), el balón cae acelerando, bota y sube frenando hasta la palma. Antes la palma miraba hacia

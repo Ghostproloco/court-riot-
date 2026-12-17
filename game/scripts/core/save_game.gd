@@ -2,7 +2,7 @@
 ## empieza con valores por defecto. NO es a prueba de manipulación: es un archivo JSON en user://.
 extends Node
 
-const SCHEMA := 3
+const SCHEMA := 4
 const PATH := "user://save.json"
 const TMP := "user://save.tmp"
 
@@ -18,8 +18,13 @@ func defaults() -> Dictionary:
 		"profile": {"name": "JUGADOR", "xp": 0, "level": 1, "games": 0, "wins": 0,
 			"points": 0, "assists": 0, "rebounds": 0, "steals": 0, "blocks": 0, "fgm": 0, "fga": 0},
 		"selected": "kai",
-		"unlocked": ["kai", "nova", "ghost", "brick", "rocco"],
-		"coins": 0,
+		# (v0.13) se empieza solo con KAI; el resto se ficha (FICHAR) con monedas o gemas
+		"unlocked": (Db.economy.get("start", {}).get("unlocked", ["kai"]) as Array).duplicate(),
+		"coins": int(Db.economy.get("start", {}).get("coins", 0)),
+		"gems": int(Db.economy.get("start", {}).get("gems", 0)),           # (v0.13) solo se ganan jugando
+		"bag": (Db.economy.get("start", {}).get("bag", {}) as Dictionary).duplicate(),   # objetos: bebidas y balones
+		"grades": {},          # (v0.13) personaje -> grado 0..3 (C, B, A, S)
+		"login": {"day": "", "index": 0},   # (v0.13) premio por entrar: último día recogido y paso del ciclo
 		"skills": {},          # id -> {"level": n}  (solo las desbloqueadas)
 		"loadout": {},         # personaje -> [ids de habilidades equipadas]
 		"cosmetic": {},        # (v0.9) personaje -> id de la habilidad estética elegida ("" = celebración normal)
@@ -92,6 +97,12 @@ func _migrate(d: Dictionary) -> Dictionary:
 	# (habilidades, monedas, niveles): _merge añade los campos nuevos vacíos.
 	if int(d.get("schema", 2)) < 3:
 		d["schema"] = 3
+	# schema 3 -> 4 (v0.13): gemas, objetos, grados y premio diario. Quien ya jugaba conserva a todos sus
+	# personajes (antes venían todos desbloqueados) y empieza con las gemas y objetos de inicio.
+	if int(d.get("schema", 3)) < 4:
+		if not d.has("unlocked"):
+			d["unlocked"] = ["kai", "nova", "ghost", "brick", "rocco"]
+		d["schema"] = 4
 	return d
 
 ## Mezcla recursiva: conserva lo guardado y rellena lo que falte con los valores por defecto.
@@ -131,6 +142,21 @@ func _sanitize(d: Dictionary) -> Dictionary:
 		s["control"] = "single"
 	s["format"] = clampi(int(s["format"]), 1, 3)
 	d["coins"] = maxi(0, int(d["coins"]))
+	d["gems"] = maxi(0, int(d["gems"])) if _is_num(d.get("gems")) else 0
+	if not (d.get("bag") is Dictionary):
+		d["bag"] = {}
+	for k in d["bag"].keys():
+		if not Db.economy.get("items", {}).has(k) or not _is_num(d["bag"][k]):
+			d["bag"].erase(k)
+		else:
+			d["bag"][k] = maxi(0, int(d["bag"][k]))
+	if not (d.get("grades") is Dictionary):
+		d["grades"] = {}
+	for k in d["grades"].keys():
+		d["grades"][k] = clampi(int(d["grades"][k]) if _is_num(d["grades"][k]) else 0, 0, 3)
+	var lg = d.get("login")
+	if not (lg is Dictionary) or not _is_num(lg.get("index", 0)):
+		d["login"] = {"day": "", "index": 0}
 	if not d.has("cosmetic"):
 		d["cosmetic"] = {}
 	for k in ["skills", "loadout", "cosmetic", "char_xp", "outfits", "talents", "career", "drills", "stats", "achievements"]:
@@ -151,13 +177,14 @@ func _sanitize(d: Dictionary) -> Dictionary:
 		if k != "name":
 			p[k] = maxi(0, int(p[k]))
 	p["level"] = maxi(1, int(p["level"]))
-	if not (d["unlocked"] is Array):
-		d["unlocked"] = ["kai", "nova", "ghost", "brick", "rocco"]
+	if not (d["unlocked"] is Array) or (d["unlocked"] as Array).is_empty():
+		d["unlocked"] = ["kai"]
 	if not str(d["selected"]) in d["unlocked"]:
 		d["selected"] = "kai"
 	return d
 
 ## Experiencia: nivel n requiere 400 + 150*(n-1) XP acumulables desde el anterior.
+## (v0.13) Cada nivel de cuenta da gemas y libera los niveles de personaje que esperaban.
 func add_xp(amount: int) -> Dictionary:
 	var p: Dictionary = data["profile"]
 	var before: int = p["level"]
@@ -165,6 +192,10 @@ func add_xp(amount: int) -> Dictionary:
 	while p["xp"] >= xp_for_next(p["level"]):
 		p["xp"] -= xp_for_next(p["level"])
 		p["level"] += 1
+	if int(p["level"]) > before:
+		data["gems"] = int(data["gems"]) + (int(p["level"]) - before) * int(Db.economy.get("gems_rewards", {}).get("account_level", 0))
+		for cid in data["char_xp"].keys():
+			add_char_xp(cid, 0)
 	save_game()
 	return {"level_before": before, "level": p["level"], "xp": p["xp"], "next": xp_for_next(p["level"])}
 
@@ -247,7 +278,9 @@ func add_char_xp(cid: String, amount: int) -> Dictionary:
 		e = {"level": 1, "xp": 0}
 	var before: int = int(e["level"])
 	e["xp"] = int(e["xp"]) + amount
-	while int(e["level"]) < 10 and int(e["xp"]) >= 300 + 100 * (int(e["level"]) - 1):
+	# (v0.13) como en la referencia: el nivel de un personaje no puede pasar del nivel de cuenta (la XP
+	# sobrante se guarda y sube en cuanto sube la cuenta, ver add_xp)
+	while int(e["level"]) < mini(10, char_level_cap()) and int(e["xp"]) >= 300 + 100 * (int(e["level"]) - 1):
 		e["xp"] = int(e["xp"]) - (300 + 100 * (int(e["level"]) - 1))
 		e["level"] = int(e["level"]) + 1
 	data["char_xp"][cid] = e
@@ -376,8 +409,11 @@ func grant(key: String, rewards: Dictionary) -> Dictionary:
 			if str(data["granted"][i]).begins_with("match:"):
 				data["granted"].remove_at(i)
 				break
-	var out := {"granted": true, "coins": int(rewards.get("coins", 0)), "items": []}
+	var out := {"granted": true, "coins": int(rewards.get("coins", 0)), "items": [], "gems": int(rewards.get("gems", 0))}
 	data["coins"] = int(data["coins"]) + out["coins"]
+	data["gems"] = int(data["gems"]) + out["gems"]
+	for k in rewards.get("bag", {}).keys():
+		add_bag(str(k), int(rewards["bag"][k]))
 	for it in rewards.get("items", []):
 		if Db.items.has(it) and not owns(it):
 			data["owned"].append(it)
@@ -388,3 +424,161 @@ func grant(key: String, rewards: Dictionary) -> Dictionary:
 		out["char"] = add_char_xp(str(rewards["char"]), int(rewards["char_xp"]))
 	save_game()
 	return out
+
+# ------------------------------------------------------------------ (v0.13) gemas, fichajes, grados, objetos
+# Estructura inspirada en Dunk Nation 3X3; números propios en data/economy.json. Economía LOCAL: no hay pagos
+# con dinero real y todo se puede manipular editando el guardado.
+
+func gems() -> int:
+	return int(data.get("gems", 0))
+
+func add_gems(n: int) -> void:
+	data["gems"] = maxi(0, gems() + n)
+	save_game()
+
+func is_unlocked(cid: String) -> bool:
+	return cid in data["unlocked"]
+
+## Precio de fichaje: {"coins": n, "gems": n}.
+func sign_price(cid: String) -> Dictionary:
+	var s: Dictionary = Db.economy.get("sign", {})
+	return s.get(cid, {"coins": 3500, "gems": 120})
+
+## Fichar con "coins" o "gems". Idempotente: si ya está fichado no cobra nada y devuelve false.
+func sign_char(cid: String, currency: String) -> bool:
+	if not Db.chars.has(cid) or is_unlocked(cid) or not currency in ["coins", "gems"]:
+		return false
+	var price := int(sign_price(cid).get(currency, 999999))
+	if int(data[currency]) < price:
+		return false
+	data[currency] = int(data[currency]) - price
+	data["unlocked"].append(cid)
+	for k in Db.economy.get("sign", {}).get("gift", {}).keys():
+		add_bag(k, int(Db.economy["sign"]["gift"][k]), false)
+	save_game()
+	return true
+
+func bag_count(item: String) -> int:
+	return int(data["bag"].get(item, 0))
+
+func add_bag(item: String, n: int, save := true) -> void:
+	if not Db.economy.get("items", {}).has(item):
+		return
+	data["bag"][item] = maxi(0, bag_count(item) + n)
+	if save:
+		save_game()
+
+## Usar una bebida en un personaje: suma su XP (respeta el tope del nivel de cuenta).
+func use_drink(item: String, cid: String) -> Dictionary:
+	var it: Dictionary = Db.economy.get("items", {}).get(item, {})
+	if not it.has("char_xp") or bag_count(item) <= 0 or not is_unlocked(cid):
+		return {}
+	if char_level(cid) >= mini(10, char_level_cap()):
+		return {}
+	data["bag"][item] = bag_count(item) - 1
+	return add_char_xp(cid, int(it["char_xp"]))
+
+## Tope del nivel de personaje: el nivel de cuenta (como en la referencia, el «nivel de equipo»).
+func char_level_cap() -> int:
+	return maxi(1, int(data["profile"]["level"]))
+
+func grade(cid: String) -> int:
+	return clampi(int(data["grades"].get(cid, 0)), 0, 3)
+
+func grade_name(cid: String) -> String:
+	return str(Db.economy.get("grades", {}).get("names", ["C", "B", "A", "S"])[grade(cid)])
+
+## Qué falta para entrenar al siguiente grado: {"ok": bool, "level", "balls", "coins", "why"}.
+func train_need(cid: String) -> Dictionary:
+	var g := grade(cid)
+	var G: Dictionary = Db.economy.get("grades", {})
+	if g >= 3:
+		return {"ok": false, "why": "grado máximo"}
+	var lv := int(G["need_level"][g + 1])
+	var balls := int(G["balls"][g + 1])
+	var coins := int(G["coins"][g + 1])
+	var why := ""
+	if not is_unlocked(cid):
+		why = "sin fichar"
+	elif char_level(cid) < lv:
+		why = "necesita nivel %d" % lv
+	elif bag_count("ball") < balls:
+		why = "faltan balones (%d/%d)" % [bag_count("ball"), balls]
+	elif int(data["coins"]) < coins:
+		why = "faltan monedas"
+	return {"ok": why == "", "level": lv, "balls": balls, "coins": coins, "why": why}
+
+func train_grade(cid: String) -> bool:
+	var n := train_need(cid)
+	if not n["ok"]:
+		return false
+	data["bag"]["ball"] = bag_count("ball") - int(n["balls"])
+	data["coins"] = int(data["coins"]) - int(n["coins"])
+	data["grades"][cid] = grade(cid) + 1
+	save_game()
+	return true
+
+## Suma por grado a todos los atributos (nunca más de 99).
+func grade_bonus(cid: String) -> Dictionary:
+	var b := int(Db.economy.get("grades", {}).get("bonus", [0, 1, 2, 4])[grade(cid)])
+	var out := {}
+	if b <= 0 or not Db.chars.has(cid):
+		return out
+	for k in Db.chars[cid]["attr"].keys():
+		out[k] = clampi(b, 0, 99 - int(Db.chars[cid]["attr"][k]))
+	return out
+
+## Talentos + grado: lo que se suma a los atributos del humano en el partido.
+func attr_bonus(cid: String) -> Dictionary:
+	var out := talent_bonus(cid)
+	var g := grade_bonus(cid)
+	for k in g.keys():
+		var base := int(Db.chars[cid]["attr"].get(k, 50))
+		out[k] = clampi(int(out.get(k, 0)) + int(g[k]), 0, 99 - base)
+	return out
+
+## Tienda: comprar un objeto con "coins" o "gems".
+func shop_buy(item: String, currency: String) -> bool:
+	var it: Dictionary = Db.economy.get("items", {}).get(item, {})
+	var key := "shop_" + currency
+	if not it.has(key) or not currency in ["coins", "gems"] or int(data[currency]) < int(it[key]):
+		return false
+	data[currency] = int(data[currency]) - int(it[key])
+	add_bag(item, 1, false)
+	save_game()
+	return true
+
+## Cambiar gemas por monedas (bloques fijos). Devuelve false si no hay gemas suficientes.
+func exchange_gems() -> bool:
+	var ex: Dictionary = Db.economy.get("exchange", {})
+	if gems() < int(ex.get("gems", 10)):
+		return false
+	data["gems"] = gems() - int(ex.get("gems", 10))
+	data["coins"] = int(data["coins"]) + int(ex.get("coins", 500))
+	save_game()
+	return true
+
+## Premio por entrar: {"can": bool, "index": paso del ciclo (0-6), "reward": {...}}. today = "AAAA-MM-DD".
+func login_state(today := "") -> Dictionary:
+	if today == "":
+		today = Time.get_date_string_from_system()
+	var days: Array = Db.economy.get("login", {}).get("days", [])
+	var lg: Dictionary = data["login"]
+	var idx := int(lg.get("index", 0)) % maxi(1, days.size())
+	return {"can": str(lg.get("day", "")) != today and not days.is_empty(), "index": idx,
+		"reward": days[idx] if not days.is_empty() else {}, "days": days}
+
+func claim_login(today := "") -> Dictionary:
+	if today == "":
+		today = Time.get_date_string_from_system()
+	var st := login_state(today)
+	if not st["can"]:
+		return {"granted": false}
+	var r: Dictionary = st["reward"]
+	data["login"] = {"day": today, "index": (int(st["index"]) + 1) % maxi(1, (st["days"] as Array).size())}
+	data["coins"] = int(data["coins"]) + int(r.get("coins", 0))
+	data["gems"] = gems() + int(r.get("gems", 0))
+	for k in r.get("bag", {}).keys():
+		add_bag(str(k), int(r["bag"][k]), false)
+	save_game()
+	return {"granted": true, "reward": r, "index": st["index"]}

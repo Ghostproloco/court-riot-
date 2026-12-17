@@ -630,6 +630,8 @@ func show_scenario_result(sc) -> void:
 			var r: Dictionary = sc.reward_for()
 			if int(r.get("xp", 0)) > 0:
 				parts.append("+%d XP" % int(r["xp"]))
+			if int(g.get("gems", 0)) > 0:
+				parts.append("+%d GEMAS" % int(g["gems"]))
 			for it in g.get("items", []):
 				parts.append("PRENDA NUEVA: " + str(Db.items[it]["name"]).to_upper())
 			rw = "RECOMPENSA  ·  " + "   ·   ".join(parts)

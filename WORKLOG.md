@@ -388,3 +388,85 @@ igual a Dunk Nation». Se acerca la jugabilidad; el aspecto, los nombres y la in
 - **Nada en un móvil real:** tamaño de la rueda, del indicador y de los textos; rendimiento.
 - El equilibrio con personas jugando.
 - Que el esquema de control se parezca al de la referencia (no verificable desde aquí).
+
+
+## 2026-12-17 · v0.13 · Fichajes, gemas, grado, tienda y personajes más anime
+
+**Petición:** jugadores más anime («hay uno muy feo»), investigar cómo se conseguían los jugadores en Dunk Nation,
+las gemas y todo lo demás, y hacerlo «igualito»; además, un prompt para ChatGPT con el estado del juego.
+
+**Límite que se mantiene:** se copia la **estructura** de la economía de la referencia (fichar por posición con dos
+monedas, tope de nivel, entrenar el grado, bebidas y balones, premios diarios). **No** se copian sus personajes, su
+arte, sus nombres ni su interfaz, aunque la persona dijo que no pasaría nada con el copyright. Los números son propios.
+No hay pagos con dinero real.
+
+### Investigación
+- Con el buscador: FAQ oficial (dn3x3.com) y guías de LevelWinner, GameSkinny, Touch Tap Play y Gamezebo.
+  Las páginas no se abren desde aquí (DNS bloqueado; un agente lo intentó con las 5 y fallaron todas): solo se
+  usan los resúmenes. Lo encontrado está en `docs/ECONOMY.md`, tabla «de la referencia / en COURT RIOT».
+- No se encontró nada fiable sobre fragmentos de jugador, loterías, rangos de la clasificatoria ni VIP.
+
+### Personajes
+- Se revisaron las 5 caras con el motor del juego (`tools/portraits.tscn`), no solo con Blender.
+  - ROCCO era el peor: rapado pintado, con forma de casco.
+  - A GHOST el flequillo le tapaba los ojos.
+  - A KAI y BRICK la piel les salía casi blanca.
+- **ROCCO, pelo nuevo** (`build_vroid.py` → `make_spikes`, parámetros en `vroid_cast.py` → `spikes`):
+  - el pelo es generado, no sale de ninguna muestra: volumen arriba (`cap`) y 33 mechones en punta de 6 lados,
+    con raíz oscura y punta clara;
+  - se probaron 5 versiones. Mechones finos parecían un erizo; peinados hacia atrás, una piña; con volumen y
+    hacia arriba, la versión actual.
+- **Nuca de ROCCO**: desde atrás se le veían los ojos. La cara de VRoid no tiene nuca y la capa del cráneo del
+  cuerpo se recorta. Se añade `buzz2`, el cuero cabelludo de la nuca a partir del cuerpo.
+- **GHOST**: `bangs_cut` quita las caras del pelo delante de los ojos (819 caras). El pelo pasa de `#e4e8f0` a
+  `#c4ccdc` para que se note la sombra.
+- **Ojos**:
+  - el contorno y las pestañas usaban la textura clara sin teñir, y en la piel oscura salía un anillo blanco;
+  - ahora se tiñen de `#1c1416` (`lash`) en los 5;
+  - `eye_white` (encoger el blanco del ojo) también está, pero no era la causa.
+- **Luz** (`shaders/character.gdshader`):
+  - el sol (1,45), el relleno (0,5), la luz de jugadores (0,6) y el cielo se sumaban sobre el sombreado de dos
+    tonos; la mejilla de KAI medía (255, 243, 212) y la piel #e8b48c salía blanca;
+  - `diffuse_k = 0,5` y `ambient_k = 0,6`, solo en los personajes anime (`player_visual.gd`); ahora mide (251, 207, 178);
+  - la cara, que es lo que usa el atlas, se sombrea más plana y sin brillo de contorno (`face_flat`).
+- Los 5 regenerados (62 huesos, 54 animaciones):
+
+  | Personaje | Triángulos |
+  |---|---|
+  | KAI | 25 841 |
+  | NOVA | 26 002 |
+  | GHOST | 24 637 |
+  | BRICK | 25 706 |
+  | ROCCO | 17 453 |
+
+  Los retratos de `assets/ui/` están rehechos.
+
+### Economía
+- `data/economy.json`, `save_game.gd` (esquema 4), `quests.gd` (gemas de misiones y logros), `scenario.gd` (gemas
+  de la carrera), `match.gd` (`attr_bonus` = talentos + grado) y `menu.gd`:
+  - páginas FICHAR y TIENDA;
+  - ventana del premio diario;
+  - gemas en la portada;
+  - grado y bebidas en PROGRESIÓN;
+  - «SIN FICHAR» en PERSONAJES.
+- Iconos nuevos dibujados en código: gema, contrato y carrito.
+- VEX (sin modelo, «próximamente») no sale en FICHAR.
+
+### Cómo se comprobó
+- `check`: 0 errores.
+- Suite completa con `--sims=6`: **561 bien, 0 fallos**. Incluye `tests_v13.gd` (56 pruebas): inicio, migración
+  v3→4, guardado manipulado, fichar (y no cobrar dos veces), tope de nivel, bebidas, grado (requisitos, coste,
+  bonus, máx. 99), tienda, cambio, premio diario de 7 días, fuentes de gemas, el grado en el partido y que la IA
+  no lo tenga, y las páginas del menú.
+- 11 pruebas antiguas suponían 0 monedas al empezar y ningún tope de nivel. Ahora parten de 0 monedas y cuenta de
+  nivel 10 de forma explícita (`tests.gd` → `test_progress` y `tests_v04.gd` → `_fresh`).
+- `tools/soak.tscn`: 30 partidos de IA sin problemas, y una tanda con pulsaciones al azar (10 partidos, más los
+  desafíos y ejercicios) sin problemas.
+- Capturas reales (render por software) en `docs/media/v0.13/`: caras antes/después, ROCCO antes/después,
+  FICHAR, TIENDA, PROGRESIÓN, PERSONAJES, portada y partido.
+
+### No comprobado
+- **En un iPhone**: nada (ni el aspecto de las caras con la pantalla del móvil, ni el rendimiento).
+- El ritmo de la economía con personas (cuántos días cuesta fichar): son cálculos.
+- La ventana del premio diario solo se ha visto en la prueba del menú, no en una captura.
+- No hay vídeo de esta versión: los cambios son de menú y de aspecto, y van en capturas.

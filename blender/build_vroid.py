@@ -902,11 +902,157 @@ class VroidBuilder(BC.Builder):
             line = hz + (top - hz) * (0.12 + (0.52 if self.C["hair"] == "buzz" else 0.4) * front ** 1.6)
             return c.z > line
         off = 0.006 if self.C["hair"] == "buzz" else 0.004
-        ob = self.skin_region("buzz", pred, lambda co, n, w: off * k, self.m_trim, src=self.face_src)
+        cap = (self.C.get("spikes") or {}).get("cap", 0.0)
+
+        def thick(co, n, w):
+            # (v0.13) con mechones: volumen arriba (cap) que baja a rapado en los lados (degradado)
+            if cap <= 0:
+                return off * k
+            rel = (co.z - hz) / (top - hz)
+            return (off + cap * min(1.0, max(0.0, (rel - 0.45) / 0.35)) ** 1.5) * k
+        ob = self.skin_region("buzz", pred, thick, self.m_trim, src=self.face_src)
         self.groups["body"].remove(ob)
         ob.data.materials.clear()
         self.buzz = ob
+        if self.C["hair"] == "buzz":
+            # (v0.13) la cara de VRoid no tiene nuca (la pone la capa del cráneo del cuerpo, que luego se
+            # recorta): sin esto, desde atrás se veían los ojos a través de la cabeza
+            nape = self.skin_region("buzz2", lambda c, w, n: self._sumw(w, ("Head",)) > 0.5 and c.y > hy - 0.01 * k
+                                    and c.z > hz + 0.015 * k,
+                                    lambda co, n, w: (off + 0.002) * k, self.m_trim)
+            self.groups["body"].remove(nape)
+            nape.data.materials.clear()
+            self.buzz2 = nape
         return ob
+
+    # ------------------------------------------------------------------ (v0.13) pelo de mechones propio
+    def make_spikes(self):
+        """Pelo anime generado (no sale de ninguna muestra): mechones en punta sobre la coronilla, peinados
+        hacia arriba y atrás, encima del rapado (que hace de degradado en los lados). C["spikes"]:
+        n (máximo), gap (separación), r (grosor de la raíz), len (largo), up/back (hacia dónde), line (dónde
+        empieza el pelo: 0 nuca … 1 coronilla), seed. Todo pesa en la cabeza."""
+        S = self.C.get("spikes")
+        if not S:
+            return None
+        import random
+        J, k = self.J, self.k
+        hz, top, hy = J["head"].z, self.H, J["head"].y
+        rng = random.Random(S.get("seed", 7))
+        cand = []
+        for bz in [o for o in (self.buzz, getattr(self, "buzz2", None)) if o is not None]:
+            mw = bz.matrix_world
+            m3 = mw.to_3x3()
+            for v in bz.data.vertices:
+                co = mw @ v.co
+                n = (m3 @ v.normal).normalized()
+                rel = (co.z - hz) / (top - hz)
+                a = math.atan2(co.x, -(co.y - hy))
+                front = (1 + math.cos(a)) / 2
+                if rel > S.get("line", 0.42) + 0.2 * front ** 2 and n.z > -0.2:
+                    cand.append((co, n, rel, front))
+        print("candidatos de mechón:", len(cand))
+        rng.shuffle(cand)
+        cand.sort(key=lambda c: -c[2])          # primero la coronilla
+        gap = S.get("gap", 0.024) * k
+        pts = []
+        for c in cand:
+            if all((c[0] - q[0]).length > gap for q in pts):
+                pts.append(c)
+            if len(pts) >= S.get("n", 60):
+                break
+        verts, faces, fac = [], [], []
+        sides = 6
+        up = Vector((0, 0, 1))
+        back = Vector((0, 1, 0))
+        for co, n, rel, front in pts:
+            ln = S.get("len", 0.07) * k * rng.uniform(0.8, 1.2) * (0.75 + 0.35 * rel)
+            r0 = S.get("r", 0.017) * k * rng.uniform(0.85, 1.15)
+            d = (n + up * S.get("up", 0.7) + back * S.get("back", 0.35) * (0.4 + front)).normalized()
+            side = n.cross(d)
+            if side.length < 1e-4:
+                side = Vector((1, 0, 0))
+            side.normalize()
+            flat = d.cross(side).normalized()
+            bend = (back * 0.6 - up * 0.2) * ln * 0.25
+            base = co - n * 0.006 * k
+            rings = [(0.0, 1.0), (0.35, 0.78), (0.7, 0.45)]
+            i0 = len(verts)
+            for t, rk in rings:
+                c = base + d * ln * t + bend * t * t
+                for j in range(sides):
+                    a = 2 * math.pi * j / sides
+                    verts.append(c + (side * math.cos(a) + flat * 0.55 * math.sin(a)) * r0 * rk)
+                    fac.append(0.62 + 0.38 * t)
+            tip = base + d * ln + bend
+            verts.append(tip)
+            fac.append(1.12)
+            for ri in range(len(rings) - 1):
+                for j in range(sides):
+                    a0 = i0 + ri * sides + j
+                    a1 = i0 + ri * sides + (j + 1) % sides
+                    faces.append((a0, a1, a1 + sides, a0 + sides))
+            last = i0 + (len(rings) - 1) * sides
+            for j in range(sides):
+                faces.append((last + j, last + (j + 1) % sides, len(verts) - 1))
+        me = bpy.data.meshes.new("spikes")
+        me.from_pydata([tuple(v) for v in verts], [], faces)
+        me.update()
+        for p in me.polygons:
+            p.use_smooth = True
+        me.uv_layers.new(name="UVMap")
+        ob = bpy.data.objects.new("spikes", me)
+        g = ob.vertex_groups.new(name="Head")
+        g.add(list(range(len(verts))), 1.0, 'REPLACE')
+        self.spikes = ob
+        self._spike_f = fac
+        print("mechones:", len(pts), "triángulos:", sum(len(f) - 2 for f in faces))
+        return ob
+
+    def shrink_eye_white(self):
+        """(v0.13) En pieles oscuras el blanco del ojo asoma por fuera del contorno y se ve un anillo blanco:
+        se encoge cada ojo hacia su centro (C["eye_white"], p. ej. 0.9)."""
+        kf = self.C.get("eye_white")
+        if not kf:
+            return
+        me = self.face_src.data
+        mats = [m.name if m else "" for m in me.materials]
+        ids = {0: set(), 1: set()}
+        for p in me.polygons:
+            if "EyeWhite" in mats[p.material_index]:
+                for i in p.vertices:
+                    ids[0 if me.vertices[i].co.x > 0 else 1].add(i)
+        for side in ids.values():
+            if not side:
+                continue
+            c = sum((me.vertices[i].co for i in side), Vector()) / len(side)
+            for i in side:
+                v = me.vertices[i]
+                d = v.co - c
+                v.co = c + Vector((d.x * kf, d.y, d.z * kf))
+
+    def cut_bangs(self):
+        """(v0.13) Recorta el flequillo que tapa los ojos (C["bangs_cut"] = margen sobre los ojos, en m):
+        borra las caras del pelo delante de la cara, por debajo de los ojos más el margen."""
+        mg = self.C.get("bangs_cut")
+        if mg is None or self.hair_src is None:
+            return
+        me = self.face_src.data
+        mats = [m.name if m else "" for m in me.materials]
+        mw = self.face_src.matrix_world
+        ez = []
+        for p in me.polygons:
+            if "EyeWhite" in mats[p.material_index]:
+                ez += [(mw @ me.vertices[i].co) for i in p.vertices]
+        if not ez:
+            return
+        etop = max(v.z for v in ez) + mg * self.k
+        ey = min(v.y for v in ez)
+        ex = max(abs(v.x) for v in ez) + 0.012 * self.k
+        hw = self.hair_src.matrix_world
+        n0 = len(self.hair_src.data.polygons)
+        delete_faces(self.hair_src, lambda mn, f: (lambda c: c.z < etop and c.y < ey + 0.02 * self.k
+                                                   and abs(c.x) < ex)(hw @ f.calc_center_median()))
+        print("flequillo: caras quitadas", n0 - len(self.hair_src.data.polygons))
 
     def _snap_skin(self):
         me = self.skin.data
@@ -997,6 +1143,7 @@ class VroidBuilder(BC.Builder):
         hair = np.array(L.srgb(C["hair_col"]))
         iris = np.array(L.srgb(C["iris"]))
         brow = np.array(L.srgb(C["brow"]))
+        lash = np.array(L.srgb(C.get("lash", "#1c1416")))
         A = np.ones((ATLAS, ATLAS, 4), np.float32)
         face = self.face_src
         rect = {}
@@ -1059,13 +1206,18 @@ class VroidBuilder(BC.Builder):
                             x0, y0, rw, rh, key = r
                             u, v = np.clip(uvs[li], 0, 1)
                             new_uv[li] = ((x0 + u * rw) / ATLAS, (y0 + v * rh) / ATLAS)
-                            c = {"Face_00_SKIN": tint_face, "EyeIris": iris, "FaceBrow": brow}.get(key, np.ones(3))
+                            # (v0.13) contorno y pestañas casi negros: su textura es clara y sin teñir se veía un
+                            # anillo blanco alrededor del ojo en las pieles oscuras
+                            c = {"Face_00_SKIN": tint_face, "EyeIris": iris, "FaceBrow": brow,
+                                 "FaceEyeline": lash, "FaceEyelash": lash}.get(key, np.ones(3))
                             cols[li, :3] = c
                         else:
                             cols[li, :3] = skin
                     elif ob is self.skin and not (m is not None and "HAIR" in m.name):
                         cols[li, :3] = skin
-                    elif ob is self.hair_src or ob is getattr(self, "buzz", None) or (m is not None and "HAIR" in m.name):
+                    elif ob is getattr(self, "spikes", None):
+                        cols[li, :3] = np.clip(hair * self._spike_f[vi], 0, 1)
+                    elif ob is self.hair_src or ob is getattr(self, "buzz", None) or ob is getattr(self, "buzz2", None) or (m is not None and "HAIR" in m.name):
                         hair_l.append(li)
                         cols[li, :3] = hair
                     else:
@@ -1122,6 +1274,8 @@ class VroidBuilder(BC.Builder):
         self.shape_body()
         self.compute_joints()
         self.k = self.H / 1.85
+        self.cut_bangs()
+        self.shrink_eye_white()
         for o in self.vobjs:
             self.remap_weights(o, is_hair=(o is self.hair_src))
         self.skin = self.body_src
@@ -1130,6 +1284,10 @@ class VroidBuilder(BC.Builder):
         # la piel entre mechones ni en la coronilla)
         self.make_buzz()
         self.groups["body"].append(self.buzz)
+        if getattr(self, "buzz2", None) is not None:
+            self.groups["body"].append(self.buzz2)
+        if self.make_spikes() is not None:
+            self.groups["body"].append(self.spikes)
         self._snap_skin()
         self.clothes()
         for objs in self.groups.values():

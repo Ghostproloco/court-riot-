@@ -21,6 +21,8 @@ var model: Node3D
 var ap: AnimationPlayer
 var skel: Skeleton3D
 var mat: ShaderMaterial
+const ANIME_DIFFUSE := 0.5
+const ANIME_AMBIENT := 0.6
 var ring: MeshInstance3D
 var cur := ""
 var bones := {}
@@ -75,6 +77,10 @@ func setup(player) -> void:
 		mat.set_shader_parameter("atlas", tex)
 		mat.set_shader_parameter("toon", 1.0)
 		mat.set_shader_parameter("rim_amount", 0.5)
+		# (v0.13) sin quemar la piel clara y con la cara plana de anime (ver character.gdshader)
+		mat.set_shader_parameter("diffuse_k", ANIME_DIFFUSE)
+		mat.set_shader_parameter("ambient_k", ANIME_AMBIENT)
+		mat.set_shader_parameter("face_flat", 1.0)
 		if Save.setting("quality") != "low":
 			var ol := ShaderMaterial.new()
 			ol.shader = load("res://shaders/outline.gdshader")

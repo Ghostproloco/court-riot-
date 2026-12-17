@@ -1,0 +1,46 @@
+{
+ "_nota": "(v0.13) Economía local inspirada en la estructura de Dunk Nation 3X3 (fichar por posición con monedas o gemas, nivel de personaje limitado por el nivel de cuenta, entrenar el grado, bebidas de XP y balones de entrenamiento, premios por entrar). Los números son propios. Las gemas SOLO se ganan jugando: no hay compras con dinero real. Todo vive en el guardado del dispositivo. Ver docs/ECONOMY.md.",
+ "start": {"coins": 500, "gems": 100, "unlocked": ["kai"], "bag": {"drink_s": 2, "ball": 1}},
+ "sign": {
+  "_nota": "Precio de fichaje por personaje: monedas O gemas. Al fichar recibes un regalo de bienvenida.",
+  "nova": {"coins": 2000, "gems": 80},
+  "ghost": {"coins": 3500, "gems": 120},
+  "brick": {"coins": 3500, "gems": 120},
+  "rocco": {"coins": 3500, "gems": 120},
+  "kai": {"coins": 2000, "gems": 80},
+  "gift": {"drink_s": 1, "ball": 1}
+ },
+ "grades": {
+  "_nota": "Grado del personaje: C (de serie) → B → A → S. Se entrena con balones de entrenamiento y monedas cuando el personaje llega al nivel pedido. Cada grado suma a TODOS los atributos (nunca más de 99). La IA no tiene grado.",
+  "names": ["C", "B", "A", "S"],
+  "bonus": [0, 1, 2, 4],
+  "need_level": [0, 4, 7, 10],
+  "balls": [0, 3, 6, 10],
+  "coins": [0, 1000, 2500, 5000]
+ },
+ "items": {
+  "drink_s": {"name": "BEBIDA PEQUEÑA", "text": "+150 XP para un personaje", "char_xp": 150, "shop_coins": 400, "shop_gems": 8},
+  "drink_l": {"name": "BEBIDA GRANDE", "text": "+500 XP para un personaje", "char_xp": 500, "shop_coins": 1200, "shop_gems": 22},
+  "ball": {"name": "BALÓN DE ENTRENAMIENTO", "text": "Sirve para entrenar el grado (C→B→A→S)", "shop_coins": 600, "shop_gems": 12}
+ },
+ "exchange": {"_nota": "Cambiar gemas por monedas (como en la referencia). No hay cambio al revés.", "gems": 10, "coins": 500},
+ "login": {
+  "_nota": "Premio por entrar, uno al día en un ciclo de 7 días. Si un día no entras, el ciclo sigue donde lo dejaste (no se pierde). Usa la fecha del dispositivo.",
+  "days": [
+   {"coins": 300},
+   {"bag": {"drink_s": 1}},
+   {"gems": 10},
+   {"bag": {"ball": 2}},
+   {"coins": 500},
+   {"bag": {"drink_l": 1}},
+   {"gems": 30}
+  ]
+ },
+ "gems_rewards": {
+  "_nota": "De dónde salen las gemas (todas jugando).",
+  "account_level": 10,
+  "career_first": 15,
+  "mission": 3,
+  "achievement_tiers": [5, 10, 20]
+ }
+}

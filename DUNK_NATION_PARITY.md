@@ -162,3 +162,22 @@ La persona pidió que el menú, los regates y todo lo demás sean iguales a Dunk
 | Logros | No verificado en detalle | ? / P | ✅ v0.11 (15, con 3 niveles) | Nombres y metas propios |
 | Carrera por capítulos | Partidos contra la CPU en progresión | V | ✅ capítulos 1 y 2 (10 desafíos) | Historia, personajes y objetivos propios |
 
+
+## v0.13: economía (fichar, gemas, grado, objetos)
+
+Investigado el 2026-12-17 con el buscador. Las páginas no se abren desde este entorno: solo hay resúmenes, de
+guías de 2017–2019. Los detalles están en `docs/ECONOMY.md`.
+
+| Sistema | Referencia | Tipo | Estado | Diferencia |
+|---|---|---|---|---|
+| Dos monedas (gemas y oro) | FAQ oficial: gemas de logros o compradas; oro de eventos o cambiando gemas | V | ✅ gemas y monedas | Gemas solo jugando; sin compras |
+| Fichar por posición con oro o gemas | Guías y FAQ: menú Sign, por posición | V | ✅ FICHAR | Precios propios; se empieza con KAI |
+| Nivel de personaje ≤ nivel de equipo | Guía | V | ✅ (nivel de cuenta) | — |
+| Bebida de XP / pociones | Guía y página de eventos | V | ✅ bebida pequeña y grande | Valores propios |
+| Entrenar el grado (letra) en el nivel 10 | Guía | V | ✅ C→B→A→S en los niveles 4, 7 y 10 | Niveles intermedios propios (con el máximo en 10 no había nada que hacer hasta el final) |
+| Balones de entrenamiento | Página de eventos | V | ✅ | — |
+| Premios por entrar y eventos | Guías | V | ✅ premio diario de 7 días | No hay eventos semanales |
+| Tarjeta mensual, gastar gemas, VIP | FAQ y eventos | V | ⛔ no se hace | Son pagos con dinero real |
+| Paquetes de la clasificatoria | FAQ | V | ⛔ | Necesita servidor |
+| Fragmentos, lotería | No encontrado | ? | — | — |
+| Aspecto de sus personajes | — | — | ⛔ no se copia | La persona pidió personajes «igual que los de ellos»; se mantiene un aspecto propio |
