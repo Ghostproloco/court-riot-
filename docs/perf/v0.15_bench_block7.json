@@ -1,0 +1,115 @@
+{
+  "calidad": "medium",
+  "cancha": "block7",
+  "dibujo": {
+    "completo": {
+      "draw_calls": 194.0,
+      "frame_ms": 207.5014,
+      "frame_ms_p95": 227.213,
+      "objetos": 259.0,
+      "primitivas": 181611.466666667,
+      "render_cpu_ms": 200.659833102756,
+      "render_gpu_ms": 195.598511928982
+    },
+    "lod_umbral_2": {
+      "draw_calls": 194.0,
+      "frame_ms": 215.177577777778,
+      "frame_ms_p95": 246.465,
+      "objetos": 259.0,
+      "primitivas": 181446.577777778,
+      "render_cpu_ms": 207.080778164334,
+      "render_gpu_ms": 201.446143934462
+    },
+    "lod_umbral_4": {
+      "draw_calls": 194.0,
+      "frame_ms": 196.101844444444,
+      "frame_ms_p95": 217.661,
+      "objetos": 259.0,
+      "primitivas": 135548.0,
+      "render_cpu_ms": 188.995967610677,
+      "render_gpu_ms": 183.157378472222
+    },
+    "sin_animaciones": {
+      "draw_calls": 194.0,
+      "frame_ms": 213.638233333333,
+      "frame_ms_p95": 246.573,
+      "objetos": 259.0,
+      "primitivas": 181710.4,
+      "render_cpu_ms": 205.31743367513,
+      "render_gpu_ms": 199.77298956977
+    },
+    "sin_cancha": {
+      "draw_calls": 156.0,
+      "frame_ms": 131.141922222222,
+      "frame_ms_p95": 145.702,
+      "objetos": 221.0,
+      "primitivas": 176431.511111111,
+      "render_cpu_ms": 124.083777618408,
+      "render_gpu_ms": 118.65418870714
+    },
+    "sin_efectos": {
+      "draw_calls": 194.0,
+      "frame_ms": 198.969344444444,
+      "frame_ms_p95": 224.751,
+      "objetos": 259.0,
+      "primitivas": 181479.555555556,
+      "render_cpu_ms": 191.069599914551,
+      "render_gpu_ms": 185.486834377713
+    },
+    "sin_hud": {
+      "draw_calls": 164.0,
+      "frame_ms": 214.6686,
+      "frame_ms_p95": 244.572,
+      "objetos": 164.0,
+      "primitivas": 179792.577777778,
+      "render_cpu_ms": 207.605399237739,
+      "render_gpu_ms": 201.045756022135
+    },
+    "sin_personajes": {
+      "draw_calls": 70.0,
+      "frame_ms": 130.550677777778,
+      "frame_ms_p95": 150.905,
+      "objetos": 135.0,
+      "primitivas": 13724.0,
+      "render_cpu_ms": 122.752833472358,
+      "render_gpu_ms": 123.359444597032
+    },
+    "sin_publico": {
+      "draw_calls": 193.0,
+      "frame_ms": 222.975744444444,
+      "frame_ms_p95": 270.801,
+      "objetos": 258.0,
+      "primitivas": 174461.6,
+      "render_cpu_ms": 217.420888434516,
+      "render_gpu_ms": 211.404455735948
+    },
+    "sin_sombras": {
+      "draw_calls": 113.0,
+      "frame_ms": 182.5012,
+      "frame_ms_p95": 201.257,
+      "objetos": 178.0,
+      "primitivas": 94998.2666666667,
+      "render_cpu_ms": 175.449422030979,
+      "render_gpu_ms": 169.92856648763
+    },
+    "sombra_1024": {
+      "draw_calls": 194.0,
+      "frame_ms": 212.499633333333,
+      "frame_ms_p95": 237.208,
+      "objetos": 259.0,
+      "primitivas": 181314.666666667,
+      "render_cpu_ms": 206.657278272841,
+      "render_gpu_ms": 200.997755432129
+    }
+  },
+  "lod_umbral": 2.0,
+  "logica_ms_media": 0.156,
+  "logica_ms_p95": 0.249,
+  "renderer": "llvmpipe (LLVM 20.1.2, 256 bits) / Mesa",
+  "resolucion": "(1556.0, 720.0)",
+  "tag": "v15",
+  "triangulos_cancha": 4338,
+  "triangulos_personajes": 194034,
+  "triangulos_publico": 6952,
+  "visual_update_ms_media": 0.357933333333333
+}

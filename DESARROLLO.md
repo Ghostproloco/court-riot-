@@ -79,11 +79,9 @@ Otros hallazgos, sin cifra:
 - Partir `match.gd`.
 - Medir en móvil.
 
-**Fase 2 (v0.15, visual):**
-- Rediseño de caras y pelo de los 5.
-- Canchas nuevas con una arquitectura de canchas reutilizable.
-- Cámaras configurables.
-- Efectos con ajuste de intensidad.
+**Fase 2 (v0.15, visual):** hecho: canchas reutilizables, PIER 9 y SKYLINE, cámaras configurables y efectos
+con intensidad (ver sección 8).
+- Pendiente: rediseño de caras, pelo y materiales de los 5; animaciones; más canchas (el encargo habla de 6).
 
 **Fase 3 (v0.16):**
 - STREET RECRUITMENT con modelo 3D y prueba gratis.
@@ -107,7 +105,7 @@ eventos semanales y más misiones y logros.
 
 ## 5. En progreso
 
-Nada a medias. La v0.14 está cerrada; lo siguiente está en `NEXT_SESSION.md`.
+Nada a medias. La v0.15 está cerrada; lo siguiente está en `NEXT_SESSION.md`.
 
 ## 6. Terminado y verificado (v0.14)
 
@@ -142,3 +140,20 @@ AUTOMÁTICAMENTE desde la v0.4.
 - El tiro de dos entra un 65 %, por los mates (278 en 60 partidos) y los ganchos.
 - `match.gd`, `menu.gd` y `player.gd` son demasiado grandes.
 - Nada probado en un móvil real: controles, rendimiento, vibración, zonas seguras.
+
+## 8. Fase 2 (v0.15, visual): terminado y verificado
+
+Antes de empezarla se comprobó lo que la fase 1 exige: 12 partidos por formato (1v1, 2v2, 3v3), todos terminados.
+Así apareció un fallo de la herramienta, que leía `--format=1v1` como 3x3; está arreglado.
+
+| Qué | Estado |
+|---|---|
+| Canchas reutilizables: medidas, aro y colisiones comunes; decorado, pintura y luz por cancha (`courts.json`) | VERIFICADO AUTOMÁTICAMENTE (el script de Blender compara las medidas; pruebas de datos, modelos y focos) |
+| PIER 9 (muelle de noche, 4 focos sin sombra, sin focos en calidad baja) | VERIFICADO AUTOMÁTICAMENTE y en capturas. PENDIENTE DE IPHONE REAL (rendimiento de los focos) |
+| SKYLINE (azotea de día entre rascacielos) | VERIFICADO AUTOMÁTICAMENTE y en capturas. PENDIENTE DE IPHONE REAL (cuesta más de dibujar que Block 7 en software) |
+| Selector CANCHA en PARTIDO; el fondo del menú cambia; EMPEZAR abajo a la derecha | VERIFICADO EN NAVEGADOR DE ESCRITORIO y CON TOQUES EMULADOS (ver informe de la web) |
+| Efectos de jugada (mate, triple, perfecto, tapón, robo) con EFECTOS BAJOS/NORMALES/ALTOS | VERIFICADO AUTOMÁTICAMENTE (número de chispas, anillo, tope, borrado) y en captura. PENDIENTE DE IPHONE REAL (cómo se ven en pequeño) |
+| CÁMARA CERCA/NORMAL/LEJOS | VERIFICADO AUTOMÁTICAMENTE (cerca < normal < lejos, ±15 %) y en capturas |
+| Misma semilla en distinta cancha → mismo partido (la cancha no cambia el juego) | VERIFICADO AUTOMÁTICAMENTE |
+| Caras, pelo, materiales y animaciones de los personajes | PENDIENTE |
+| Rendimiento en móvil | PENDIENTE DE IPHONE REAL · PENDIENTE DE ANDROID REAL |

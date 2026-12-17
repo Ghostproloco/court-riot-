@@ -98,6 +98,12 @@ Leyenda: ✅ hecho y probado · 🟡 hecho sin probar del todo · ⬜ pendiente 
 - ⬜ IA que gestione la energía · ⬜ órdenes a compañeros · ⬜ más regates (7 → 24) · ⬜ partir `match.gd`
 - Fases siguientes (ver `DESARROLLO.md`): v0.15 visual · v0.16 fichajes y progresión · v0.17 modos · v0.18 extras · v0.20 beta móvil
 
+## v0.15 · Fase 2 del encargo integral (visual)
+- ✅ Canchas reutilizables (medidas comunes, decorado y luz por cancha) · ✅ PIER 9 (noche) · ✅ SKYLINE (azotea)
+- ✅ Efectos de jugada con intensidad · ✅ cámara CERCA/NORMAL/LEJOS · ✅ selector de cancha en PARTIDO
+- 🟡 Rendimiento de las canchas nuevas: medido solo con render por software
+- ⬜ Caras, pelo y materiales de los 5 personajes · ⬜ animaciones · ⬜ más canchas (el encargo habla de 6)
+
 ## Hito 5 · Multijugador
 - ⬜ Servidor autoritativo (la lógica ya está separada del dibujo y es determinista por semilla)
 - ⬜ Antes de usar cualquier servicio externo se explicarán los requisitos de alojamiento y su coste

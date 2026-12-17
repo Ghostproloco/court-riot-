@@ -54,6 +54,13 @@
 - Las animaciones están generadas por código, no capturadas: correctas pero rígidas en algunos momentos.
 
 ## Juego
+- **v0.15:**
+  - Pier 9: bajo los focos el naranja de tu equipo se ve algo amarillo;
+  - Skyline cuesta más de dibujar que Block 7 (render por software: unos +25–40 % de tiempo de fotograma; lo que
+    más pesa es el suelo grande de la azotea y las torres de cristal). Sin medir en un móvil;
+  - Pier 9 añade 4 focos (no en calidad BAJA). Sin medir en un móvil;
+  - los efectos de jugada se ven pequeños con la cámara LEJOS;
+  - el marcador tapa el rótulo de neón de Pier 9 y el mural de Skyline durante el partido (se ven en el menú).
 - **v0.14:**
   - la IA casi no esprinta ni gestiona la energía (energía media 0,98 en partidos de IA);
   - unos 3 de cada 80 triples buenos los coge alguien por debajo del aro sin que hayan tocado el hierro (sin

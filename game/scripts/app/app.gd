@@ -32,7 +32,7 @@ func show_menu(page := "main") -> void:
 func start_match(cfg: Dictionary) -> void:
 	Save.save_game()
 	var c := cfg.duplicate()
-	for k in ["difficulty", "minutes", "target", "control", "format", "meter"]:
+	for k in ["difficulty", "minutes", "target", "control", "format", "meter", "court"]:
 		if not c.has(k):
 			c[k] = Save.setting(k)
 	if not c.has("human"):

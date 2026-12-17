@@ -100,3 +100,25 @@ y primitivas).
 Qué falta: en GPU de móvil 134 llamadas no deberían ser un problema, pero **no está medido en un iPhone**. Si lo
 fuera, el siguiente paso es unir en una sola malla las piezas visibles de cada jugador al equiparlas (mismo
 esqueleto y mismo material), conservando el detalle por distancia.
+
+
+## v0.15 · coste de las canchas nuevas
+
+Misma jugada (semilla 11, 3 contra 3, `tools/bench.tscn -- --court=<id>`), render por software, 1280×592, calidad
+media. Datos en `docs/perf/v0.15_bench_*.json`.
+
+| Cancha | Triángulos del decorado | Llamadas de dibujo | Primitivas | ms/fotograma (software) | completo ÷ sin cancha |
+|---|---|---|---|---|---|
+| Block 7 | 4 338 | 194 | 181 611 | 207,5 | 1,58 |
+| Pier 9 | 8 294 | 218 | 189 361 | 227,3 | 1,48 |
+| Skyline | 5 874 | 208 | 184 106 | 290,8 (258,1 en otra pasada) | 1,98 |
+
+- Las llamadas y las primitivas son deterministas: Pier 9 añade 24 llamadas y Skyline 14.
+- Los milisegundos dependen de lo cargada que esté la máquina: hay que compararlos dentro de la misma pasada.
+- Skyline cuesta más de rellenar. `tools/court_cost.tscn` esconde cada pieza por turno: lo que más pesa es el
+  suelo de la azotea (~18 ms de 213) y, entre todas, las torres de cristal (~15 ms).
+- Las fachadas pasaron a dibujar solo la cara de fuera (antes, las dos). La mejora quedó dentro del ruido de la
+  medición.
+- **No es una predicción para el iPhone.** Si en un móvil Skyline va peor que las otras, el siguiente paso es
+  recortar las torres lejanas (menos altura bajo la azotea, una sola cara visible) y bajar el tamaño de la
+  textura del suelo.

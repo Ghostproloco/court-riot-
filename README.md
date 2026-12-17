@@ -89,8 +89,8 @@ puntos de los jugadores cuadran con el marcador y que la misma semilla da el mis
 Necesita Blender 5.x como módulo de Python (`pip install bpy`, Python 3.13) y Pillow.
 
 ```
-python blender/textures.py              # texturas de la cancha
-python blender/build_court.py           # cancha  -> game/assets/court/court_block7.glb + game/data/court.json
+python blender/textures.py [block7 pier9 skyline]     # texturas de las canchas (sin nombres: todas)
+python blender/build_court.py [block7 pier9 skyline]  # canchas -> game/assets/court/court_<id>.glb (+ court.json desde block7)
 python blender/build_character.py       # KAI, ROCCO, NOVA, GHOST y BRICK -> game/assets/characters/*.glb (+ ghost brick para solo esos)
 python blender/render_review.py kai     # imágenes de revisión en blender/review/
 python blender/render_review.py kai --ropa=alt   # ropa alternativa en 18 poses (también --ropa=base)

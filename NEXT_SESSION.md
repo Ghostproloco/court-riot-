@@ -1,16 +1,31 @@
 # Para la próxima sesión (continuar exactamente desde aquí)
 
 ## Estado
-- Rama `claude/court-riot-v0-1` del repositorio `Ghostproloco/court-riot-`. Última versión: **v0.14**, la fase 1 del
-  encargo integral de 54 puntos. **Lee primero `DESARROLLO.md`**: tiene la auditoría, los estados y las fases
-  pendientes.
-  - Herramienta de equilibrio: `godot --headless --path game res://tools/balance.tscn -- --n=30 [--json=…]`.
-  - Lo hecho: tapón con una tirada por salto, soltar a tiempo importa, tiros buenos que entran, interferencia,
-    bloqueo de rebote, gancho, estadísticas, valoración y MVP, veredicto y presión, zurdo, sensibilidad,
-    vibración y restaurar controles. Guardado de esquema 5.
-  - Pruebas: `-- --solo-v14` (34). Capturas: `tools/shots_v14.tscn -- --out=DIR` a 1280x592.
-  - **Siguiente (fase 1, resto):** IA que gestione la energía, órdenes a compañeros, más regates, partir
-    `match.gd`. Después, la fase 2 visual (v0.15).
+- Rama `claude/court-riot-v0-1` del repositorio `Ghostproloco/court-riot-`. Última versión: **v0.15**, la fase 2
+  (visual) del encargo integral de 54 puntos. **Lee primero `DESARROLLO.md`**: tiene la auditoría, los estados y
+  las fases pendientes.
+  - v0.15:
+    - canchas reutilizables: `blender/build_court.py <id>` + `data/courts.json` + `CourtWorld.new(id)`;
+    - canchas PIER 9 (noche) y SKYLINE (azotea);
+    - efectos de jugada (`scripts/fx/play_fx.gd`, ajuste EFECTOS) y ajuste CÁMARA;
+    - selector de cancha en PARTIDO.
+  - Pruebas: `-- --solo-v15` (64). Capturas: `tools/shots_v15.tscn -- --out=DIR [--what=courts,menu,camera,fx]`
+    a 1280x592.
+  - Rendimiento por cancha: `tools/bench.tscn -- --court=<id>` y `tools/court_cost.tscn -- --court=<id>`.
+  - **Siguiente:**
+    - resto de la fase 2: caras, pelo y materiales de los 5 personajes, animaciones y alguna cancha más;
+    - o la fase 3 (v0.16: STREET RECRUITMENT con modelo 3D, estrellas, inventario, probador, primeros
+      personajes nuevos).
+    - Para añadir una cancha: escribe `decor_<id>` en `build_court.py`, añade su tema en `THEMES` (y sus
+      texturas en `textures.py` → `make_theme`) y crea su entrada en `courts.json`.
+
+  Antes, **v0.14** (fase 1, gameplay):
+  - herramienta de equilibrio: `godot --headless --path game res://tools/balance.tscn -- --n=30 [--format=1v1]
+    [--json=…]`;
+  - tapón con una tirada por salto, soltar a tiempo importa, tiros buenos que entran, interferencia, bloqueo de
+    rebote, estadísticas, valoración y MVP, veredicto y presión, zurdo, sensibilidad, vibración y restaurar
+    controles;
+  - guardado de esquema 5 (la v0.15 no cambia el esquema: los ajustes nuevos llegan por los valores por defecto).
 
   Antes, **v0.13**:
   - **economía al estilo de la referencia, con números propios** (`data/economy.json`, `docs/ECONOMY.md`):

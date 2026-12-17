@@ -66,7 +66,7 @@ func build_visual() -> void:
 	sm.rings = 12
 	mesh.mesh = sm
 	var m := StandardMaterial3D.new()
-	m.albedo_texture = load("res://assets/court/tex/ball.png")
+	m.albedo_texture = load("res://assets/ball/ball.png")
 	m.roughness = 0.65
 	m.rim_enabled = true
 	m.rim = 0.3

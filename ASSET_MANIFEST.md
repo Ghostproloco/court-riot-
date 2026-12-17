@@ -30,6 +30,9 @@ VRoid Studio publicadas por pixiv (ver la primera fila). El resto sigue siendo p
 | Imágenes de revisión de articulaciones y plantilla (v0.6): antes/después de KAI, los 5 de frente | `blender/review/kai_detalle_antes.png`, `kai_detalle.png`, `plantilla_frente.png` | `blender/render_review.py <id> --detalle [--tag=X]`, `--views` | propia |
 | Tiempos de eventos de animación | `game/assets/characters/anim_events.json` | `blender/anims.py` | propia |
 | Cancha Block 7 | `game/assets/court/court_block7.glb` | `blender/build_court.py` | propia |
+| (v0.15) Canchas Pier 9 y Skyline: decorado, contenedores con navieras inventadas, rótulos de neón, rascacielos, mural | `game/assets/court/court_pier9.glb`, `court_skyline.glb` | `blender/build_court.py pier9 skyline` | propia |
+| (v0.15) Texturas de las canchas nuevas (pistas, hormigón, contenedores, agua, neón, grava, cristal, mural, carteles) | `game/assets/court/tex/` | `blender/textures.py pier9 skyline` (Pillow) | propia |
+| (v0.15) Luz y cielo de cada cancha | `game/data/courts.json` | escrito a mano | propia |
 | Posiciones y habilidades (datos) | `game/data/positions.json`, `skills.json` | escritos a mano | propia |
 | Geometría de colisión | `game/data/court.json` | `blender/build_court.py` | propia |
 | Texturas (asfalto, cancha, valla, red, grafiti, ventanas, carteles, balón) | `game/assets/court/tex/*.png` | `blender/textures.py` (Pillow) | propia |

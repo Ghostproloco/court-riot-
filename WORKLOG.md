@@ -536,3 +536,67 @@ fichajes, modos, extras, beta) quedan anotadas en `DESARROLLO.md`, sin empezar.
 - Nada en un iPhone ni en un Android: cómo se siente soltar a tiempo, el modo zurdo, la vibración y el
   rendimiento.
 - Las simulaciones son IA contra IA: no sustituyen a jugar con personas.
+
+
+## 2026-12-17 · v0.15 · Fase 2 del encargo integral (visual): canchas, efectos y cámara
+
+**Petición:** seguir con el encargo de 54 puntos («Sigue»). Antes de empezar la fase 2 se comprobó lo que la fase 1
+pide: que 1v1, 2v2 y 3v3 funcionan. Así apareció un fallo de la herramienta: `--format=1v1` se leía como 11 y
+jugaba 3x3. Arreglado. Con 12 partidos por formato, todos terminan:
+- 1v1: 54 % de campo, 34 % en triples;
+- 2v2: 47 % y 37 %;
+- 3v3: 52 % y 34 %.
+
+### Hecho
+- **Canchas reutilizables:** `blender/build_court.py <id>` genera cualquier cancha con la geometría de juego
+  común (pista, aro, tablero, red, poste, valla, gradas, bancos y focos) y un decorado propio (`decor_<id>`).
+  - Comprueba al exportar que las medidas son las de `court.json` (Block 7).
+  - Las texturas de Block 7 salen idénticas (mismo md5). Su `.glb` se dejó como estaba en git.
+- **PIER 9** (15 246 triángulos): contenedores con navieras inventadas, grúa, agua, ciudad al otro lado,
+  bolardos, guirnaldas, neón PIER 9 y NOODLE, y 4 focos.
+- **SKYLINE** (12 826 triángulos): caseta con mural, depósito, antena, aire acondicionado, jardineras, pretil y
+  14 rascacielos de cristal, con carteles RIOT CUP y AIR LAB.
+- **Godot:**
+  - `data/courts.json`: cielo, exposición, brillo, sol, relleno, luz de personajes, focos y brillo de los
+    emisivos, por cancha;
+  - `CourtWorld.new(id)` lee esos datos;
+  - ajuste `court`, que llega al partido desde `App.start_match`;
+  - selector CANCHA en PARTIDO, con el fondo del menú cambiando a la cancha elegida.
+- **Efectos de jugada** (`scripts/fx/play_fx.gd`): partículas por CPU y anillo con tween, en mate (más anillo en
+  el suelo), triple, perfecto, tapón y robo. Ajuste `fx` (low ×0,4 sin anillo, normal ×1, high ×1,6). Tope de 7
+  efectos a la vez y borrado automático.
+- **Cámara:** ajuste `camera`: near ×0,86, normal ×1, far ×1,15 sobre la distancia. El encuadre seguro actúa
+  encima.
+- PARTIDO: EMPEZAR fuera del panel, abajo a la derecha. AJUSTES: CÁMARA y EFECTOS. NOVEDADES y consejos v0.15.
+- Rendimiento: las fachadas (`glass_*`, `windows`) dibujan solo la cara de fuera. Herramientas nuevas:
+  `bench.tscn -- --court=` y `court_cost.tscn` (coste por pieza).
+
+### Cómo se comprobó
+- `check`: 0 errores.
+- Batería completa: **659 bien, 0 fallos** (64 nuevas en `tests_v15.gd`). Cubren:
+  - datos y modelos de las canchas, y focos según la calidad;
+  - saneado de los ajustes nuevos;
+  - cámara cerca < normal < lejos;
+  - número de chispas y anillos por intensidad, tope y borrado;
+  - un partido con pantalla en Skyline;
+  - misma semilla en dos canchas da el mismo partido.
+- `soak`: 30 partidos, 0 problemas. Mono (bases 600 y 700): 0 problemas.
+- Capturas con render por software (`docs/media/v0.15/`): las tres canchas en partido, portadas, PARTIDO con el
+  selector, cámara cerca y lejos, y efecto de mate.
+- Rendimiento con render por software, misma jugada (`docs/perf/v0.15_bench_*.json`): ver `docs/PERFORMANCE.md`.
+
+- **Web:** el primer paquete pesaba 41,2 MB. La mitad eran las texturas fuente de Blender (`assets/court/tex/`),
+  que se exportaban sin usarse; ahora se excluyen y el balón pasa a `assets/ball/`. Además, las pistas nuevas a
+  100 px/m y suelos de 512 px: queda en 24,6 MB (v0.14: 20,7). Probada en Chromium (844x390, toques emulados):
+  - portada;
+  - PARTIDO → CANCHA → PIER 9 (el fondo cambia);
+  - EMPEZAR abajo a la derecha;
+  - partido en Pier 9 con regate;
+  - sin errores en la consola.
+
+### No comprobado
+- Nada en un iPhone ni en un Android: ni el rendimiento de las canchas nuevas (sobre todo los 4 focos de Pier 9
+  y las torres de Skyline), ni cómo se ven los efectos en una pantalla pequeña.
+- En Pier 9 el naranja del equipo tira a amarillo bajo los focos. Se bajaron, pero no del todo.
+- No se tocaron caras, pelo, materiales ni animaciones de los personajes, que la fase 2 también pide. Quedan
+  pendientes.

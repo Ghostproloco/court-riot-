@@ -71,27 +71,29 @@ def asphalt():
     im.save(os.path.join(OUT, "asphalt.png"))
 
 
-def court():
-    """Pintura de la media pista con las líneas del juego (medidas tipo 3x3, reglas propias)."""
-    W, H = int(COURT_W * PX_PER_M), int(COURT_L * PX_PER_M)
-    n = noise(W, H, 90, 5)
-    base = np.array((36, 52, 66), np.float32)  # azul pizarra gastado
+def court(out="court", base_rgb=(36, 52, 66), key_rgb=(214, 92, 30), circle=(22, 198, 216, 200), text="COURT RIOT",
+          text_rgb=(29, 31, 36), wear_k=3.5, seed=5, px=PX_PER_M):
+    """Pintura de la media pista con las líneas del juego (medidas tipo 3x3, reglas propias).
+    Las líneas y medidas son las mismas en todas las canchas; cambian los colores y el texto del centro."""
+    W, H = int(COURT_W * px), int(COURT_L * px)
+    n = noise(W, H, 90, seed)
+    base = np.array(base_rgb, np.float32)  # Block 7: azul pizarra gastado
     img = (base * (0.82 + 0.3 * n)[..., None]).clip(0, 255).astype(np.uint8)
     im = Image.fromarray(img).convert("RGBA")
     d = ImageDraw.Draw(im, "RGBA")
 
     def P(x, y):  # x: metros (izq -7.5 .. 7.5), y: metros desde la línea de fondo
-        return (W / 2 + x * PX_PER_M, y * PX_PER_M)
+        return (W / 2 + x * px, y * px)
 
-    lw = int(0.06 * PX_PER_M)
+    lw = int(0.06 * px)
     rim = RIM_FROM_BASELINE
     # zona (pintura) naranja
     key_w, key_l = 4.9, 5.8
-    d.rectangle((*P(-key_w / 2, 0), *P(key_w / 2, key_l)), fill=(214, 92, 30, 255))
+    d.rectangle((*P(-key_w / 2, 0), *P(key_w / 2, key_l)), fill=(*key_rgb, 255))
     # círculo central de media pista (logo)
     cx, cy = P(0, COURT_L)
-    r = 1.8 * PX_PER_M
-    d.ellipse((cx - r, cy - r, cx + r, cy + r), fill=(22, 198, 216, 200))
+    r = 1.8 * px
+    d.ellipse((cx - r, cy - r, cx + r, cy + r), fill=circle)
     # triple: arco de 6.75 m y rectas en las esquinas a 0.9 m de la banda
     R3 = 6.75
     xs = COURT_W / 2 - 0.9
@@ -100,32 +102,32 @@ def court():
         d.line((*P(sx * xs, 0), *P(sx * xs, ycut)), fill=WHITE, width=lw)
     ang = math.degrees(math.asin(xs / R3))
     bx = P(0, rim)
-    rr = R3 * PX_PER_M
+    rr = R3 * px
     d.arc((bx[0] - rr, bx[1] - rr, bx[0] + rr, bx[1] + rr), 90 - ang, 90 + ang, fill=WHITE, width=lw)
     # zona
     d.rectangle((*P(-key_w / 2, 0), *P(key_w / 2, key_l)), outline=WHITE, width=lw)
     ft = P(0, key_l)
-    rf = 1.8 * PX_PER_M
+    rf = 1.8 * px
     d.arc((ft[0] - rf, ft[1] - rf, ft[0] + rf, ft[1] + rf), 0, 180, fill=WHITE, width=lw)
     for i in range(8):  # semicírculo discontinuo
         a0 = 180 + i * 22.5
         d.arc((ft[0] - rf, ft[1] - rf, ft[0] + rf, ft[1] + rf), a0, a0 + 11, fill=WHITE, width=lw)
     # semicírculo de no-carga
-    rr = 1.25 * PX_PER_M
+    rr = 1.25 * px
     d.arc((bx[0] - rr, bx[1] - rr, bx[0] + rr, bx[1] + rr), 0, 180, fill=WHITE, width=lw)
     # bordes
     d.rectangle((0, 0, W - 1, H - 1), outline=WHITE, width=lw)
     d.line((0, H - lw // 2, W, H - lw // 2), fill=WHITE, width=lw)
     d.ellipse((cx - r, cy - r, cx + r, cy + r), outline=WHITE, width=lw)
     # logo del juego en el círculo central (propio)
-    f = font(int(0.55 * PX_PER_M))
-    d.text((cx, cy - 0.85 * PX_PER_M), "COURT RIOT", fill=(29, 31, 36, 255), font=f, anchor="mm")
+    f = font(int(0.55 * px))
+    d.text((cx, cy - 0.85 * px), text, fill=(*text_rgb, 255), font=f, anchor="mm")
     # desgaste: rascar la pintura con ruido
     wear = noise(W, H, 40, 9, 5)
     arr = np.asarray(im).astype(np.float32)
-    k = np.clip((wear - 0.58) * 3.5, 0, 0.75)[..., None]
+    k = np.clip((wear - 0.58) * wear_k, 0, 0.75)[..., None]
     arr[..., :3] = arr[..., :3] * (1 - k) + np.array(ASPHALT) * k
-    Image.fromarray(arr.clip(0, 255).astype(np.uint8)).convert("RGB").save(os.path.join(OUT, "court.png"))
+    Image.fromarray(arr.clip(0, 255).astype(np.uint8)).convert("RGB").save(os.path.join(OUT, out + ".png"))
 
 
 def chainlink():
@@ -250,20 +252,181 @@ def ball():
     d.line(pts, fill=seam, width=5)
     pts = [(x, h / 2 - math.sin(x / w * 4 * math.pi) * h * 0.32) for x in range(0, w + 1, 4)]
     d.line(pts, fill=seam, width=5)
-    im.save(os.path.join(OUT, "ball.png"))
+    out = os.path.join(ROOT, "game", "assets", "ball")
+    os.makedirs(out, exist_ok=True)
+    im.save(os.path.join(out, "ball.png"))
+
+
+# ------------------------------------------------------------------ v0.15 · canchas nuevas
+# PIER 9 (muelle de carga, de noche) y SKYLINE (azotea, de día). Todo original y procedural.
+
+def concrete(out, base=(120, 122, 126), slab=3.0, seed=51, stripe=None, size=512):
+    """Hormigón en losas con juntas, manchas y (opcional) franja de seguridad en un borde."""
+    w = h = size
+    n = noise(w, h, 80, seed)
+    grain = np.random.default_rng(seed + 1).random((h, w)).astype(np.float32)
+    v = (0.8 + 0.3 * n + 0.12 * (grain - 0.5))[..., None]
+    im = Image.fromarray(np.clip(np.array(base, np.float32) * v, 0, 255).astype(np.uint8))
+    d = ImageDraw.Draw(im, "RGBA")
+    step = int(w / slab)
+    for i in range(0, w + 1, step):
+        d.line((i, 0, i, h), fill=(40, 40, 44, 200), width=4)
+        d.line((0, i, w, i), fill=(40, 40, 44, 200), width=4)
+    rnd = random.Random(seed)
+    for _ in range(18):
+        x, y, r = rnd.random() * w, rnd.random() * h, rnd.uniform(20, 90)
+        d.ellipse((x - r, y - r * 0.6, x + r, y + r * 0.6), fill=(30, 30, 34, rnd.randint(30, 70)))
+    if stripe:
+        for i in range(0, w, 64):
+            d.polygon([(i, 0), (i + 32, 0), (i + 32 + 40, 48), (i + 40, 48)], fill=stripe)
+    im.filter(ImageFilter.GaussianBlur(0.5)).save(os.path.join(OUT, out + ".png"))
+
+
+def container(out, rgb, label, seed):
+    """Lateral de contenedor: chapa ondulada vertical, óxido, rótulo de naviera inventada."""
+    w, h = 512, 256
+    x = np.arange(w, dtype=np.float32)
+    rib = (0.84 + 0.16 * np.sign(np.sin(x / w * 2 * math.pi * 24)))[None, :]
+    n = noise(w, h, 30, seed)
+    img = np.array(rgb, np.float32) * (rib * (0.85 + 0.25 * n))[..., None]
+    rust = np.clip((noise(w, h, 16, seed + 3) - 0.62) * 4, 0, 0.8)[..., None]
+    img = img * (1 - rust) + np.array((110, 58, 30), np.float32) * rust
+    im = Image.fromarray(img.clip(0, 255).astype(np.uint8))
+    d = ImageDraw.Draw(im, "RGBA")
+    d.rectangle((0, 0, w - 1, h - 1), outline=(30, 30, 32, 255), width=8)
+    d.text((w * 0.5, h * 0.45), label, fill=(242, 237, 228, 220), font=font(56), anchor="mm")
+    d.text((w * 0.5, h * 0.72), "RCXU %06d" % (seed * 7919 % 999999), fill=(242, 237, 228, 170), font=font(22), anchor="mm")
+    im.save(os.path.join(OUT, out + ".png"))
+
+
+def water():
+    """Agua nocturna: azul casi negro con reflejos alargados de luces (se dibuja como emisiva suave)."""
+    w = h = 512
+    n = noise(w, h, 24, 61, 3)
+    img = np.array((8, 16, 30), np.float32) * (0.7 + 0.6 * n)[..., None]
+    im = Image.fromarray(img.clip(0, 255).astype(np.uint8))
+    d = ImageDraw.Draw(im, "RGBA")
+    rnd = random.Random(62)
+    for _ in range(140):
+        x, y = rnd.random() * w, rnd.random() * h
+        c = rnd.choice(((255, 190, 110), (120, 220, 240), (255, 90, 170)))
+        ln = rnd.uniform(6, 26)
+        d.line((x - ln, y, x + ln, y), fill=(*c, rnd.randint(40, 120)), width=2)
+    im.save(os.path.join(OUT, "water.png"))
+
+
+def neon(out, title, sub, c1, c2):
+    """Rótulo de neón sobre panel oscuro (emisivo)."""
+    w, h = 512, 256
+    im = Image.new("RGB", (w, h), (14, 12, 20))
+    glow = Image.new("RGB", (w, h), (0, 0, 0))
+    d = ImageDraw.Draw(glow)
+    d.text((w / 2, h * 0.42), title, fill=c1, font=font(110), anchor="mm")
+    d.text((w / 2, h * 0.8), sub, fill=c2, font=font(34), anchor="mm")
+    d.rectangle((10, 10, w - 10, h - 10), outline=c2, width=5)
+    im = Image.fromarray(np.maximum(np.asarray(im), np.asarray(glow.filter(ImageFilter.GaussianBlur(7))) * 0.9).astype(np.uint8))
+    im = Image.fromarray(np.maximum(np.asarray(im), np.asarray(glow)).astype(np.uint8))
+    im.save(os.path.join(OUT, out + ".png"))
+
+
+def gravel():
+    """Cubierta de azotea: grava gris clara."""
+    w = h = 512
+    rng = np.random.default_rng(71)
+    g = rng.random((h, w)).astype(np.float32)
+    n = noise(w, h, 50, 72)
+    img = np.array((150, 150, 148), np.float32) * (0.72 + 0.22 * n + 0.22 * (g - 0.5))[..., None]
+    Image.fromarray(img.clip(0, 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(0.7)).save(os.path.join(OUT, "gravel.png"))
+
+
+def glass(out, tint, seed):
+    """Fachada de cristal de rascacielos de día: muro cortina con cielo reflejado y montantes."""
+    w, h = 512, 512
+    y = np.linspace(0, 1, h, dtype=np.float32)[:, None]
+    sky = np.array((150, 196, 236), np.float32) * (1 - y[..., None] * 0.35)
+    img = sky * 0.55 + np.array(tint, np.float32) * 0.45
+    n = noise(w, h, 60, seed)
+    img = img * (0.85 + 0.25 * n)[..., None]
+    im = Image.fromarray(np.broadcast_to(img, (h, w, 3)).clip(0, 255).astype(np.uint8))
+    d = ImageDraw.Draw(im, "RGBA")
+    rnd = random.Random(seed)
+    for c in range(0, w, 32):
+        d.line((c, 0, c, h), fill=(40, 48, 60, 255), width=3)
+    for r in range(0, h, 42):
+        d.line((0, r, w, r), fill=(40, 48, 60, 255), width=5)
+        for c in range(0, w, 32):
+            if rnd.random() < 0.18:
+                d.rectangle((c + 2, r + 3, c + 30, r + 40), fill=(255, 255, 255, 40))
+    im.save(os.path.join(OUT, out + ".png"))
+
+
+def mural():
+    """Mural de la caseta de la azotea: ciudad estilizada y SKYLINE (original)."""
+    w, h = 1024, 512
+    im = Image.new("RGB", (w, h), (236, 232, 222))
+    d = ImageDraw.Draw(im, "RGBA")
+    for i in range(h):
+        t = i / h
+        d.line((0, i, w, i), fill=(int(120 + 120 * t), int(80 + 60 * t), int(200 - 60 * t)))
+    rnd = random.Random(81)
+    x = 0
+    while x < w:
+        bw = rnd.randint(40, 110)
+        bh = rnd.randint(120, 330)
+        d.rectangle((x, h - bh, x + bw, h), fill=(40, 30, 70, 255))
+        for yy in range(h - bh + 12, h - 10, 22):
+            for xx in range(x + 8, x + bw - 10, 18):
+                if rnd.random() < 0.5:
+                    d.rectangle((xx, yy, xx + 8, yy + 10), fill=(255, 196, 90, 230))
+        x += bw + rnd.randint(4, 16)
+    d.ellipse((w * 0.72, 40, w * 0.72 + 120, 160), fill=(255, 220, 140, 255))
+    f = font(190)
+    for dx, col in ((12, (20, 20, 24, 255)), (0, (22, 198, 216, 255))):
+        d.text((w / 2 + dx, h * 0.42 + dx), "SKYLINE", fill=col, font=f, anchor="mm", stroke_width=8,
+               stroke_fill=(242, 237, 228, 255) if dx == 0 else (20, 20, 24, 255))
+    im.save(os.path.join(OUT, "mural_skyline.png"))
+
+
+THEMES = ("block7", "pier9", "skyline")
+
+
+def make_theme(theme):
+    if theme == "block7":
+        asphalt()
+        court()
+        chainlink()
+        net()
+        graffiti()
+        windows()
+        billboard("ad_soda", "FIZZ BOMB", "SODA DE BARRIO", (255, 106, 26), (242, 237, 228))
+        billboard("ad_league", "BLOCK 7", "LIGA DE VERANO · 3x3", (22, 198, 216), (29, 31, 36))
+        ball()
+    elif theme == "pier9":
+        court("court_pier9", (22, 64, 62), (236, 178, 38), (232, 62, 142, 210), "PIER 9", wear_k=2.6, seed=55, px=100)
+        concrete("dock", (66, 68, 74), 4.0, 51, stripe=(240, 190, 30, 230))
+        for i, (rgb, label) in enumerate((((178, 52, 40), "RIOT LINES"), ((30, 96, 150), "OCEANIA"), ((38, 120, 74), "KELP & CO"),
+                                          ((206, 140, 34), "HARBOR 9"), ((92, 92, 98), "NORD"))):
+            container("cont_%d" % i, rgb, label, 90 + i)
+        water()
+        neon("neon_pier9", "PIER 9", "NIGHT RUN · 3x3", (255, 80, 170), (90, 230, 255))
+        neon("neon_noodle", "NOODLE", "ABIERTO 24 H", (255, 200, 80), (255, 80, 120))
+    elif theme == "skyline":
+        court("court_skyline", (60, 44, 96), (22, 198, 216), (255, 106, 26, 210), "SKYLINE", wear_k=2.0, seed=57, px=100)
+        gravel()
+        concrete("roofdeck", (138, 134, 128), 2.5, 75)
+        for i, tint in enumerate(((60, 90, 130), (90, 110, 120), (40, 70, 90), (110, 120, 140))):
+            glass("glass_%d" % i, tint, 100 + i)
+        mural()
+        billboard("ad_cup", "RIOT CUP", "TORNEO DE AZOTEAS", (255, 106, 26), (242, 237, 228))
+        billboard("ad_air", "AIR LAB", "ZAPAS DE BARRIO", (232, 62, 142), (242, 237, 228))
 
 
 def main():
+    """Sin argumentos genera todas las canchas; con nombres (block7 pier9 skyline) solo esas."""
+    import sys
     os.makedirs(OUT, exist_ok=True)
-    asphalt()
-    court()
-    chainlink()
-    net()
-    graffiti()
-    windows()
-    billboard("ad_soda", "FIZZ BOMB", "SODA DE BARRIO", (255, 106, 26), (242, 237, 228))
-    billboard("ad_league", "BLOCK 7", "LIGA DE VERANO · 3x3", (22, 198, 216), (29, 31, 36))
-    ball()
+    for t in (sys.argv[1:] or THEMES):
+        make_theme(t)
     print("texturas ->", OUT)
 
 

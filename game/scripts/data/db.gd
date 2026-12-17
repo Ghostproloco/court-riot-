@@ -15,6 +15,7 @@ var missions_doc: Dictionary = {}     # (v0.11) misiones diarias y logros
 var career_doc: Dictionary = {}
 var drills_doc: Dictionary = {}
 var rating: Dictionary = {}          # (v0.14) valoración y MVP
+var courts: Dictionary = {}          # (v0.15) canchas: decorado, cielo y luz
 var economy: Dictionary = {}         # (v0.13) gemas, fichajes, grados, objetos, premio diario
 
 func _ready() -> void:
@@ -24,6 +25,7 @@ func _ready() -> void:
 	court = _json("res://data/court.json")
 	rules = _json("res://data/rules.json")
 	rating = _json("res://data/rating.json")
+	courts = _json("res://data/courts.json")
 	anims = _json("res://assets/characters/anim_events.json")
 	positions = _json("res://data/positions.json")
 	positions.erase("_nota")
@@ -227,3 +229,11 @@ func _font_fallbacks() -> void:
 		if f:
 			f.fallbacks = extra
 			ui_fonts.append(f)
+
+## (v0.15) Cancha por id (si no existe, Block 7). Todas comparten medidas: solo cambia el escenario.
+func court_def(id: String) -> Dictionary:
+	var cs: Dictionary = courts.get("courts", {})
+	return cs.get(id, cs.get("block7", {}))
+
+func court_ids() -> Array:
+	return courts.get("order", ["block7"])

@@ -1,5 +1,30 @@
 # Cambios
 
+## v0.15 · 2026-12-17 · Fase 2 del encargo integral (visual): canchas, efectos y cámara
+- **Canchas reutilizables:** todas comparten medidas, aro, tablero, líneas y colisiones (`data/court.json`); cada
+  una cambia el decorado, la pintura de la pista y la luz (`data/courts.json`). `blender/build_court.py` genera
+  cualquiera por nombre y comprueba que las medidas de juego son idénticas a las de Block 7.
+- **Dos canchas nuevas:**
+  - **PIER 9:** muelle de carga de noche. Contenedores apilados detrás de la canasta, grúa pórtico, agua con la
+    ciudad al otro lado, bolardos, guirnaldas de bombillas sobre la valla, rótulos de neón y 4 focos sobre la
+    pista (sin sombra; en calidad baja no hay focos y el sol sube para compensar).
+  - **SKYLINE:** azotea a mediodía. Caseta con mural, depósito de agua, antena, aire acondicionado, jardineras,
+    pretil con barandilla y rascacielos de cristal alrededor con carteles.
+  - Se eligen en **PARTIDO → CANCHA**. El fondo del menú muestra la elegida.
+- **Efectos de jugada** (`scripts/fx/play_fx.gd`): chispas y anillo en mates (también en el suelo), triples,
+  tiros perfectos, tapones y robos. **AJUSTES → EFECTOS**: BAJOS (menos de la mitad de chispas, sin anillos),
+  NORMALES o ALTOS. Como mucho 7 efectos a la vez; se borran solos.
+- **AJUSTES → CÁMARA:** CERCA, NORMAL o LEJOS (±14–15 % de distancia). El encuadre seguro sigue funcionando
+  encima: si el balón o tu jugador se salen, la cámara se aleja igual.
+- **PARTIDO:** EMPEZAR va grande abajo a la derecha (con la fila de cancha ya no cabía en el panel).
+- Fachadas de edificios con descarte de cara trasera (antes se dibujaban por las dos caras).
+- `tools/balance.tscn` acepta `--format=1v1` además de `--format=1` (antes «1v1» se leía como 11 y jugaba 3x3).
+- **Tamaño de la web:** las texturas fuente de Blender (`assets/court/tex/`) ya no se exportan (el juego usa las
+  copias de dentro de cada `.glb`; el balón pasa a `assets/ball/`). Las pistas nuevas van a 100 px/m y los suelos
+  repetidos a 512 px. Paquete: 20,7 MB (v0.14) → 24,6 MB con dos canchas más (sin estos recortes eran 41,2 MB).
+- Herramientas: `tools/shots_v15.tscn` (capturas), `tools/bench.tscn -- --court=` y `tools/court_cost.tscn`
+  (coste de dibujo por pieza).
+
 ## v0.14 · 2026-12-17 · Fase 1 del encargo integral: el partido, medido y arreglado
 Se midió el juego con una herramienta nueva que simula partidos de IA contra IA (`tools/balance.tscn`) y se
 arreglaron los fallos que salieron. Las cifras de antes y después están en `DESARROLLO.md` y

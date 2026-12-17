@@ -1,5 +1,5 @@
 ## Medición de rendimiento (no es parte del juego). Uso:
-##   xvfb-run godot --path game --resolution 1280x592 res://tools/bench.tscn -- --out=/ruta/bench.json [--tag=antes]
+##   xvfb-run godot --path game --resolution 1280x592 res://tools/bench.tscn -- --out=/ruta/bench.json [--tag=antes] [--court=pier9]
 ## Siempre la misma escena: partido con semilla fija, 3 contra 3, los cinco personajes.
 ##  A) Lógica: 600 pasos de simulación (10 s de juego) cronometrados uno a uno, sin dibujar.
 ##  B) Dibujo de los personajes: coste de PlayerVisual.update (animación + balón en la mano).
@@ -11,6 +11,7 @@ extends Node
 
 var out := ""
 var tag := "x"
+var court_id := "block7"    # (v0.15) cancha a medir
 var app
 var res := {}
 
@@ -20,12 +21,14 @@ func _ready() -> void:
 			out = a.substr(6)
 		elif a.begins_with("--tag="):
 			tag = a.substr(6)
+		elif a.begins_with("--court="):
+			court_id = a.substr(8)
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	Engine.max_fps = 0
 	app = load("res://scripts/app/app.gd").new()
 	add_child(app)
 	await _frames(10)
-	app.start_match({"mode": "match", "seed": 11, "human": "ghost", "lineup_seed": 1, "format": 3})
+	app.start_match({"mode": "match", "seed": 11, "human": "ghost", "lineup_seed": 1, "format": 3, "court": court_id})
 	await _frames(5)
 	var m = app.current
 	m.paused = true
@@ -118,6 +121,7 @@ func _ready() -> void:
 	res["calidad"] = Save.setting("quality")
 	res["resolucion"] = get_viewport().get_visible_rect().size
 	res["tag"] = tag
+	res["cancha"] = court_id
 	res["renderer"] = RenderingServer.get_video_adapter_name() + " / " + RenderingServer.get_video_adapter_vendor()
 	print("BENCH ", JSON.stringify(res))
 	if out != "":

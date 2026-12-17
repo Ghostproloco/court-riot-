@@ -19,7 +19,7 @@ func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--n="): n = int(a.substr(4))
 		elif a.begins_with("--minutes="): minutes = float(a.substr(10))
-		elif a.begins_with("--format="): fmt = a.substr(9)
+		elif a.begins_with("--format="): fmt = a.substr(9).get_slice("v", 0)  # acepta 3 o 3v3
 		elif a.begins_with("--difficulty="): diff = a.substr(13)
 		elif a.begins_with("--seed="): seed0 = int(a.substr(7))
 		elif a.begins_with("--json="): json_out = a.substr(7)

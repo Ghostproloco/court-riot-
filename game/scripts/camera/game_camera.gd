@@ -15,8 +15,12 @@ var pull_want := 1.0
 var pull_vel := 0.0
 var ball_bias := 0.0            # 0..1: cuánto se desplaza el foco hacia el balón (sube si el balón se sale)
 const PULL_MAX := 1.35
+## (v0.15) Ajustes → CÁMARA: distancia base. El encuadre seguro (alejarse si algo se sale) funciona igual encima.
+const DIST := {"near": 0.86, "normal": 1.0, "far": 1.15}
+var dist_k := 1.0
 
 func _ready() -> void:
+	dist_k = float(DIST.get(str(Save.setting("camera")), 1.0))
 	fov = 46.0
 	near = 0.1
 	far = 220.0
@@ -110,7 +114,8 @@ func _place() -> void:
 	# en pantallas más anchas (móviles de 19,5:9) se ve más cancha a los lados: acercamos un poco
 	var vs := get_viewport().get_visible_rect().size if is_inside_tree() else Vector2(16, 9)
 	var k := clampf((vs.x / maxf(vs.y, 1.0) - 1.78) / 0.4, 0.0, 1.0)
-	var pos := Vector3(focus.x * 0.7, lerpf(8.0, 7.0, k) * pull, focus.z + lerpf(10.2, 9.0, k) * pull)
+	var d := pull * dist_k
+	var pos := Vector3(focus.x * 0.7, lerpf(8.0, 7.0, k) * d, focus.z + lerpf(10.2, 9.0, k) * d)
 	var look := Vector3(focus.x * 0.9, 1.2 + tilt, focus.z - 1.6)
 	global_position = pos
 	look_at(look, Vector3.UP)

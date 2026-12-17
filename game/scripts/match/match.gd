@@ -8,6 +8,7 @@ signal finished(result: Dictionary)
 
 const TEAM_NAMES := ["RIOT", "BLOCK 7"]
 
+var fx: PlayFx = null              # (v0.15) efectos de jugada (no existen en partidos sin pantalla)
 var cfg := {}
 var headless := false
 var training := false
@@ -59,8 +60,10 @@ func _ready() -> void:
 		"no_overtime": mode == "career" and Db.challenge(str(cfg.get("challenge", ""))).get("end", "") != "match"})
 	rules.event.connect(_on_rule)
 	if not headless:
-		world = CourtWorld.new()
+		world = CourtWorld.new(str(cfg.get("court", "")))
 		add_child(world)
+		fx = PlayFx.new()
+		add_child(fx)
 	ball = Ball.new()
 	ball.name = "Ball"
 	add_child(ball)
@@ -871,6 +874,9 @@ func dunk_slam(p) -> void:
 		cam.shake(0.35)
 		p.visual.flash_t = 0.25
 		buzz(p, 60)
+		if fx != null:
+			fx.burst("dunk", Court.rim() + Vector3(0, -0.15, 0.12), team_color(p.team))
+			fx.burst("land", p.flat_pos(), team_color(p.team))
 	var dk := str(p.st.get("an", "dunk"))
 	if dk == "dunk_windmill" or dk == "alley_windmill":
 		for m in teams[p.team]:
@@ -1255,6 +1261,8 @@ func try_steal(d) -> int:
 		h.stats["tov"] += 1
 		h.stun(0.25)
 		_toast("¡ROBO!", Color("#16c6d8"))
+		if fx != null:
+			fx.burst("steal", ball.position, team_color(d.team))
 		buzz(d, 30)
 		buzz(h, 30)
 		_log("steal", {"d": d.name, "h": h.name})
@@ -1343,6 +1351,8 @@ func _blocked(b, shooter) -> void:
 	else:
 		ball.make_loose(ball.position, dir * 4.0 + Vector3(rng.range_f(-1.5, 1.5), 1.0, 0), b.team)
 	b.stats["blk"] += 1
+	if fx != null:
+		fx.burst("block", ball.position, Color("#f2ede4"))
 	buzz(b, 45)
 	buzz(shooter, 45)
 	_toast("¡TAPÓN!", Color("#16c6d8"))
@@ -1541,6 +1551,12 @@ func _on_scored(shot: Dictionary) -> void:
 			Sfx.play("cheer", -6.0 if team == 0 else -12.0)
 			if world != null:
 				world.crowd_hype(1.0)
+			if fx != null and not shot.get("dunk", false):
+				var tq := str(shot.get("info", {}).get("timing", ""))
+				if pts == 3:
+					fx.burst("three", Court.rim() + Vector3(0, -0.25, 0), team_color(team))
+				elif tq == "perfect":
+					fx.burst("perfect", Court.rim() + Vector3(0, -0.2, 0), Color("#ffd27a"))
 		if training:
 			Save.data["training"]["makes"] += 1
 			ball.state = Ball.S.LOOSE
@@ -1614,6 +1630,10 @@ func _finish() -> void:
 		hud.show_results(result)
 
 ## (v0.14) Vibración breve si el jugador la quiere y el sistema la ofrece (en iPhone/Safari no hace nada).
+## (v0.15) Color de equipo para los efectos (el tuyo naranja, el rival cian).
+static func team_color(team: int) -> Color:
+	return Color("#ff6a1a") if team == 0 else Color("#16c6d8")
+
 func buzz(p, ms: int) -> void:
 	if headless or p == null or p != controlled or not bool(Save.setting("vibration")):
 		return

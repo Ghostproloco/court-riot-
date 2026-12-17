@@ -39,7 +39,10 @@ func defaults() -> Dictionary:
 			"guard_arc": true,           # (v0.7) arco de defensa delante del rival que marcas
 			"lefty": false,              # (v0.14) zurdo: joystick a la derecha y botones a la izquierda
 			"stick_sens": 1.0,           # (v0.14) sensibilidad del joystick (más = menos recorrido para correr)
-			"vibration": true            # (v0.14) vibración en mates, tapones y robos (solo donde el sistema la permite)
+			"vibration": true,           # (v0.14) vibración en mates, tapones y robos (solo donde el sistema la permite)
+			"court": "block7",           # (v0.15) cancha de los partidos rápidos (data/courts.json)
+			"camera": "normal",          # (v0.15) distancia de la cámara: near | normal | far
+			"fx": "normal"               # (v0.15) intensidad de los efectos de jugada: low | normal | high
 		},
 		"training": {"makes": 0, "attempts": 0, "perfects": 0},
 		# v0.4 (esquema 3)
@@ -165,6 +168,12 @@ func _sanitize(d: Dictionary) -> Dictionary:
 	if not s["control"] in ["single", "team"]:
 		s["control"] = "single"
 	s["format"] = clampi(int(s["format"]), 1, 3)
+	if not Db.court_ids().has(str(s.get("court", ""))):
+		s["court"] = "block7"
+	if not str(s.get("camera", "")) in ["near", "normal", "far"]:
+		s["camera"] = "normal"
+	if not str(s.get("fx", "")) in ["low", "normal", "high"]:
+		s["fx"] = "normal"
 	d["coins"] = maxi(0, int(d["coins"]))
 	d["gems"] = maxi(0, int(d["gems"])) if _is_num(d.get("gems")) else 0
 	if not (d.get("bag") is Dictionary):

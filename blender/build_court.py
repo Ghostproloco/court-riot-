@@ -124,33 +124,251 @@ def cyl(name, p0, p1, r, seg, material):
     return add(L.loft(name, [Vector(p0), Vector(p1)], [(0, (r, r, r, 2)), (1, (r, r, r, 2))], rings=2, seg=seg, material=material))
 
 
-def main():
+def decor_block7(M, FX, FBACK, FNEAR, FH):
+    # muro de grafiti y edificios -----------------------------------------------------
+    wall("graffiti_wall", (-8, 7.0), (8, 7.0), 0, 8, M["graf"], flip=True)
+    add(L.box("wall_cap", (0, 7.2, 8.1), (16.4, 0.5, 0.25), M["concrete2"]))
+    building("bld_back_l", -26, 9, -9, 18, 16, M["concrete"], M["win"], M["roof"])
+    building("bld_back_r", 9, 9, 24, 20, 22, M["concrete"], M["win"], M["roof"])
+    building("bld_back_c", -8, 9, 8, 16, 12, M["concrete2"], M["win"], M["roof"])
+    building("bld_left", -30, -22, -15, 6, 14, M["concrete2"], M["win"], M["roof"])
+    building("bld_right", 15, -26, 28, 6, 18, M["concrete"], M["win"], M["roof"])
+    # depósito de agua sobre el edificio derecho (silueta reconocible)
+    cyl("tank", (17, 12, 22.6), (17, 12, 25.2), 1.6, 14, L.mat("tank", "#6b4a33", 0.85))
+    add(L.loft("tank_roof", [Vector((17, 12, 25.2)), Vector((17, 12, 26.4))], [(0, (1.75, 1.75, 1.75, 2)), (1, (0.05, 0.05, 0.05, 2))],
+               rings=2, seg=14, material=M["roof"]))
+    for dx in (-1, 1):
+        for dy in (-1, 1):
+            cyl("tank_leg", (17 + dx * 1.1, 12 + dy * 1.1, 22), (17 + dx * 1.1, 12 + dy * 1.1, 22.6), 0.08, 6, M["metal"])
+    # carteles
+    for (name, m, cx, cy, rotz) in (("billboard_soda", M["soda"], -14.95, -6.0, 90), ("billboard_league", M["league"], 14.95, -8.0, -90)):
+        w, h, z0 = 6.0, 3.0, 6.5
+        c = Vector((cx, cy, 0))
+        d = Vector((0, 1, 0)) if rotz == 90 else Vector((0, -1, 0))
+        a = c - d * w / 2
+        b = c + d * w / 2
+        wall(name, (a.x, a.y), (b.x, b.y), z0, z0 + h, m, flip=(rotz == 90))
+        add(L.box(name + "_frame", (cx + (0.06 if rotz == 90 else -0.06), cy, z0 + h / 2), (0.1, w + 0.2, h + 0.2), M["frame"]))
+
+
+
+def tower(name, x0, y0, x1, y1, z0, z1, face, roof, tile):
+    """Torre de fondo: cuatro fachadas con textura repetida y tapa."""
+    for (ax, ay, bx, by) in ((x0, y0, x1, y0), (x1, y0, x1, y1), (x1, y1, x0, y1), (x0, y1, x0, y0)):
+        wall(name + "_f", (ax, ay), (bx, by), z0, z1, face, tile=tile)
+    add(L.box(name + "_roof", ((x0 + x1) / 2, (y0 + y1) / 2, z1 + 0.25), (abs(x1 - x0) + 0.3, abs(y1 - y0) + 0.3, 0.5), roof))
+
+
+CONT = (6.06, 2.44, 2.59)
+
+
+def container(name, x, y, z0, along_x, face, body, both=True):
+    """Contenedor marítimo de 20 pies: cuerpo liso y laterales largos con textura (el que mira a la cancha)."""
+    L_, W_, H_ = CONT
+    if along_x:
+        add(L.box(name, (x, y, z0 + H_ / 2), (L_ - 0.02, W_ - 0.02, H_ - 0.02), body))
+        wall(name + "_side", (x - L_ / 2, y - W_ / 2), (x + L_ / 2, y - W_ / 2), z0, z0 + H_, face, flip=True)
+        if both:
+            wall(name + "_side", (x - L_ / 2, y + W_ / 2), (x + L_ / 2, y + W_ / 2), z0, z0 + H_, face)
+    else:
+        add(L.box(name, (x, y, z0 + H_ / 2), (W_ - 0.02, L_ - 0.02, H_ - 0.02), body))
+        side = -1 if x > 0 else 1
+        xf = x + side * W_ / 2
+        a, b = ((xf, y + L_ / 2), (xf, y - L_ / 2)) if x > 0 else ((xf, y - L_ / 2), (xf, y + L_ / 2))
+        wall(name + "_side", a, b, z0, z0 + H_, face)
+
+
+def sign(name, m, frame, a, b, z0, z1, back):
+    """Cartel plano entre a y b (x, y), con «a» a la izquierda de quien lo mira; back: hacia dónde va el marco."""
+    wall(name, a, b, z0, z1, m)
+    (ax, ay), (bx, by) = a, b
+    sx = max(abs(bx - ax), 0.1) + 0.2
+    sy = max(abs(by - ay), 0.1) + 0.2
+    add(L.box(name + "_frame", ((ax + bx) / 2 + back[0] * 0.07, (ay + by) / 2 + back[1] * 0.07, (z0 + z1) / 2), (sx, sy, z1 - z0 + 0.2), frame))
+
+
+def string_lights(name, pts, sag, bulb, cable, every=0.9):
+    """Guirnalda de bombillas entre postes: catenaria simple y bombillas emisivas."""
+    for (a, b) in zip(pts[:-1], pts[1:]):
+        a, b = Vector(a), Vector(b)
+        n = max(2, int((b - a).length / every))
+        path = []
+        for i in range(n + 1):
+            t = i / n
+            p = a.lerp(b, t)
+            p.z -= sag * 4 * t * (1 - t)
+            path.append(p)
+            if 0 < i < n:
+                add(L.ellipsoid("lamp_bulb", (p.x, p.y, p.z - 0.09), (0.07, 0.07, 0.09), 6, 4, bulb))
+        add(L.tube_path(name, path, 0.012, seg=4, material=cable, cap=False))
+
+
+def decor_pier9(M, FX, FBACK, FNEAR, FH):
+    """PIER 9: muelle de carga de noche. Contenedores detrás de la canasta, grúa, agua a la izquierda
+    con la ciudad al otro lado, guirnaldas sobre la valla y rótulos de neón."""
+    faces = [tex_mat("cont_%d" % i, "cont_%d" % i, 0.7) for i in range(5)]
+    bodies = [L.mat("cont_body_%d" % i, c, 0.7, 0.2) for i, c in enumerate(("#8a2e24", "#1e5a8a", "#22603e", "#a8721c", "#55565c"))]
+    k = 0
+    # muro de contenedores detrás de la canasta (tres alturas, hueco arriba en el centro para el rótulo)
+    for row in range(3):
+        for i, x in enumerate((-15.5, -9.3, -3.1, 3.1, 9.3, 15.5)):
+            if row == 2 and abs(x) < 4:
+                continue
+            if row == 2 and abs(x) > 15:
+                continue
+            c = (i * 2 + row * 3) % 5
+            container("bld_cont", x, 9.6, row * CONT[2], True, faces[c], bodies[c], both=False)
+            k += 1
+    m_neon = tex_mat("ad_neon_pier9", "neon_pier9", 0.5, emit=True)
+    sign("billboard_neon", m_neon, M["frame"], (-3.6, 8.2), (3.6, 8.2), 5.4, 9.0, (0, 1))
+    for x in (-2.8, 2.8):
+        add(L.box("billboard_post", (x, 8.4, 5.3), (0.12, 0.12, 0.2), M["metal"]))
+    # contenedores a la derecha (de lado) y el puesto de fideos
+    for row in range(2):
+        for j, y in enumerate((-1.0, -7.2, -13.4, -19.6)):
+            if row == 1 and j == 3:
+                continue
+            c = (j + row * 2 + 1) % 5
+            container("bld_cont", 18.6, y, row * CONT[2], False, faces[c], bodies[c])
+    m_noodle = tex_mat("ad_neon_noodle", "neon_noodle", 0.5, emit=True)
+    sign("billboard_noodle", m_noodle, M["frame"], (17.3, -3.2), (17.3, -8.2), 5.5, 8.0, (1, 0))
+    # borde del muelle, bolardos y agua
+    m_edge = L.mat("dock_edge", "#4a4b50", 0.9)
+    wall("ground_edge", (-17, 30), (-17, -50), -1.6, 0.0, m_edge)
+    m_yellow = L.mat("bollard", "#e0b020", 0.6, 0.3)
+    for y in range(-40, 27, 7):
+        cyl("bollard", (-16.4, y, 0), (-16.4, y, 0.6), 0.2, 8, m_yellow)
+    m_water = tex_mat("water", "water", 0.15, emit=True)
+    quad("ground_water", [(-160, 140, -0.9), (-17, 140, -0.9), (-17, -60, -0.9), (-160, -60, -0.9)],
+         [(0, 200 / 20), (143 / 20, 200 / 20), (143 / 20, 0), (0, 0)], m_water)
+    # la ciudad al otro lado del agua (solo siluetas con ventanas)
+    rnd = random.Random(19)
+    y = -40
+    while y < 110:
+        w = rnd.uniform(8, 16)
+        x0 = rnd.uniform(-125, -95)
+        h = rnd.uniform(12, 46)
+        tower("bld_far", x0, y, x0 + rnd.uniform(10, 18), y + w, -1.0, h, M["win"], M["roof"], (4.0, 4.0))
+        y += w + rnd.uniform(1, 6)
+    # grúa pórtico (silueta amarilla) detrás a la izquierda, con el brazo sobre el agua
+    m_crane = L.mat("crane", "#d99a1c", 0.6, 0.3)
+    for (x, yy) in ((-24, 14), (-14, 14), (-24, 22), (-14, 22)):
+        add(L.box("bld_crane_leg", (x, yy, 11), (0.9, 0.9, 22), m_crane))
+    for yy in (14, 22):
+        add(L.box("bld_crane_beam", (-19, yy, 21.5), (11, 0.9, 1.2), m_crane))
+    add(L.box("bld_crane_boom", (-34, 18, 24), (44, 2.2, 1.6), m_crane))
+    add(L.box("bld_crane_cab", (-21, 18, 22.4), (3, 3, 2.4), M["concrete2"]))
+    for x in range(-52, -12, 4):
+        add(L.box("bld_crane_truss", (x, 18, 23.0), (0.25, 2.2, 0.25), m_crane))
+    # guirnaldas sobre la valla
+    bulb = L.mat("lamp_bulb", "#fff0c8", 0.3, emit="#ffcf7a", emit_strength=5.0)
+    cable = L.mat("cable", "#1a1a1e", 0.8)
+    z = FH + 0.35
+    string_lights("lamp_cable", [(-FX, FNEAR + 1, z), (-FX, -8, z), (-FX, -2, z), (-FX, FBACK, z)], 0.35, bulb, cable)
+    string_lights("lamp_cable", [(-FX, FBACK, z), (-4.8, FBACK, z), (0, FBACK, z), (4.8, FBACK, z), (FX, FBACK, z)], 0.3, bulb, cable)
+    string_lights("lamp_cable", [(FX, FBACK, z), (FX, -2, z), (FX, -8, z), (FX, FNEAR + 1, z)], 0.35, bulb, cable)
+
+
+def decor_skyline(M, FX, FBACK, FNEAR, FH):
+    """SKYLINE: cancha en una azotea de día. Caseta de escalera con mural detrás de la canasta, rascacielos de
+    cristal alrededor, máquinas de aire acondicionado, antena y jardineras."""
+    m_gravel = tex_mat("ground_gravel", "gravel", 0.95)
+    for sx in (-1, 1):
+        xa, xb = sorted((sx * 10.4, sx * 16.8))
+        quad("ground_gravel", [(xa, 12.6, 0.003), (xb, 12.6, 0.003), (xb, -39.6, 0.003), (xa, -39.6, 0.003)],
+             [(0, 52 / 4), ((xb - xa) / 4, 52 / 4), ((xb - xa) / 4, 0), (0, 0)], m_gravel)
+    m_par = L.mat("parapet", "#c9c4ba", 0.85)
+    for sx in (-1, 1):
+        add(L.box("parapet", (sx * 17.15, -13.5, 0.55), (0.3, 53.3, 1.1), m_par))
+        cyl("rail", (sx * 17.15, 13.15, 1.25), (sx * 17.15, -40.15, 1.25), 0.035, 6, M["metal"])
+    add(L.box("parapet", (0, 13.15, 0.55), (34.6, 0.3, 1.1), m_par))
+    add(L.box("parapet", (0, -40.15, 0.55), (34.6, 0.3, 1.1), m_par))
+    # caseta de la escalera con el mural, depósito y antena
+    m_mural = tex_mat("graffiti_mural", "mural_skyline", 0.8)
+    wall("graffiti_wall", (-7, 7.0), (7, 7.0), 0, 6.2, m_mural, flip=True)
+    add(L.box("stair_house", (0, 9.6, 3.1), (14.0, 5.1, 6.2), M["concrete"]))
+    add(L.box("wall_cap", (0, 9.6, 6.3), (14.4, 5.5, 0.25), M["concrete2"]))
+    add(L.box("stair_door", (5.2, 7.04, 1.1), (1.1, 0.06, 2.2), M["frame"]))
+    cyl("tank", (3.5, 10.0, 7.4), (3.5, 10.0, 9.8), 1.4, 14, L.mat("tank", "#7a5a40", 0.85))
+    add(L.loft("tank_roof", [Vector((3.5, 10.0, 9.8)), Vector((3.5, 10.0, 10.8))], [(0, (1.55, 1.55, 1.55, 2)), (1, (0.05, 0.05, 0.05, 2))],
+               rings=2, seg=14, material=M["roof"]))
+    for dx in (-1, 1):
+        for dy in (-1, 1):
+            cyl("tank_leg", (3.5 + dx * 0.9, 10 + dy * 0.9, 6.4), (3.5 + dx * 0.9, 10 + dy * 0.9, 7.4), 0.07, 6, M["metal"])
+    cyl("light_mast", (-4.5, 10.5, 6.4), (-4.5, 10.5, 17.0), 0.08, 6, M["metal"])
+    add(L.ellipsoid("light_red", (-4.5, 10.5, 17.1), (0.16, 0.16, 0.16), 8, 6, L.mat("lamp_red", "#ff3020", 0.3, emit="#ff2a10", emit_strength=6.0)))
+    # máquinas de aire acondicionado (derecha) y jardineras (izquierda)
+    m_ac = L.mat("ac_unit", "#b8bcc2", 0.5, 0.3)
+    m_fan = L.mat("ac_fan", "#2a2d33", 0.6)
+    for y in (-2.0, -5.5, -9.0, -24.0):
+        add(L.box("ac_unit", (13.6, y, 0.6), (1.8, 2.6, 1.2), m_ac, bevel=0.03))
+        cyl("ac_fan", (13.6, y, 1.2), (13.6, y, 1.24), 0.6, 12, m_fan)
+    m_wood = L.mat("planter", "#7a5236", 0.8)
+    m_leaf = L.mat("leaf", "#3f8a3c", 0.8)
+    for y in (-3.0, -8.5, -22.0):
+        add(L.box("planter", (-13.4, y, 0.35), (1.2, 3.4, 0.7), m_wood))
+        for k in range(3):
+            add(L.ellipsoid("bush", (-13.4, y - 1.0 + k, 1.0), (0.55, 0.55, 0.5), 8, 6, m_leaf))
+    # rascacielos alrededor (salen de muy abajo: la azotea está a gran altura)
+    glass = [tex_mat("glass_%d" % i, "glass_%d" % i, 0.25) for i in range(4)]
+    rnd = random.Random(23)
+    spots = [(-48, 18, 18, 16), (-26, 30, 14, 12), (-6, 40, 16, 14), (16, 30, 14, 14), (36, 20, 16, 18),
+             (-60, -14, 16, 20), (44, -12, 14, 18), (-44, -42, 18, 16), (40, -44, 16, 14),
+             (-78, 44, 22, 18), (70, 40, 20, 20), (8, 78, 24, 18), (-36, 72, 18, 16), (52, 72, 18, 18)]
+    for i, (x0, y0, w, d) in enumerate(spots):
+        top = rnd.uniform(-6, 60) if i < 9 else rnd.uniform(25, 90)
+        if i in (1, 4):
+            top = max(top, 26.0)    # llevan cartel
+        tower("bld_tower", x0, y0, x0 + w, y0 + d, -90.0, top, glass[i % 4], M["roof"], (24.0, 25.0))
+    # carteles en las torres cercanas, mirando a la cancha
+    m_cup = tex_mat("ad_cup", "ad_cup", 0.6, emit=True)
+    m_air = tex_mat("ad_air", "ad_air", 0.6, emit=True)
+    sign("billboard_cup", m_cup, M["frame"], (35.85, 35.0), (35.85, 23.0), 14.0, 20.0, (1, 0))
+    sign("billboard_air", m_air, M["frame"], (-24.0, 29.85), (-14.0, 29.85), 18.0, 23.0, (0, 1))
+
+
+DECOR = {"block7": decor_block7, "pier9": decor_pier9, "skyline": decor_skyline}
+
+THEMES = {
+    # court: textura de la pista; ground: (material, textura, metros por repetición, rugosidad)
+    "block7": dict(court="court", ground=("asphalt", "asphalt", 6.0, 0.92), pole="#ff6a1a", pad="#16c6d8", lamp="#ffe6b8"),
+    "pier9": dict(court="court_pier9", ground=("ground_dock", "dock", 8.0, 0.85), pole="#f2b822", pad="#e83e8e", lamp="#ffd9a0"),
+    "skyline": dict(court="court_skyline", ground=("ground_roof", "roofdeck", 5.0, 0.9), pole="#16c6d8", pad="#ff6a1a", lamp="#fff6e0"),
+}
+
+
+def main(theme="block7"):
+    T = THEMES[theme]
     L.reset_scene()
+    L.clear_mat_cache()
     random.seed(7)
-    m_asph = tex_mat("asphalt", "asphalt", 0.92)
-    m_court = tex_mat("court", "court", 0.75)
+    m_asph = tex_mat(T["ground"][0], T["ground"][1], T["ground"][3])
+    m_court = tex_mat("court", T["court"], 0.75)
     m_chain = tex_mat("chainlink", "chainlink", 0.5, alpha=True)
     m_net = tex_mat("net", "net", 0.6, alpha=True)
-    m_graf = tex_mat("graffiti", "graffiti", 0.85)
+    b7 = theme == "block7"
+    m_graf = tex_mat("graffiti", "graffiti", 0.85) if b7 else None
     m_win = tex_mat("windows", "windows", 0.8, emit=True)
-    m_soda = tex_mat("ad_soda", "ad_soda", 0.6, emit=True)
-    m_league = tex_mat("ad_league", "ad_league", 0.6, emit=True)
+    m_soda = tex_mat("ad_soda", "ad_soda", 0.6, emit=True) if b7 else None
+    m_league = tex_mat("ad_league", "ad_league", 0.6, emit=True) if b7 else None
     m_metal = L.mat("metal_dark", "#3a3f47", 0.45, 0.6)
-    m_pole = L.mat("pole_orange", "#ff6a1a", 0.5, 0.2)
+    m_pole = L.mat("pole_orange", T["pole"], 0.5, 0.2)
     m_board = L.mat("board", "#f2ede4", 0.3)
     m_frame = L.mat("board_frame", "#1d1f24", 0.4, 0.4)
     m_rim = L.mat("rim", "#ff5a12", 0.35, 0.6)
-    m_pad = L.mat("pad", "#16c6d8", 0.7)
+    m_pad = L.mat("pad", T["pad"], 0.7)
     m_wood = L.mat("bench_wood", "#9a6a3e", 0.7)
     m_concrete = L.mat("concrete", "#5a5a60", 0.9)
     m_concrete2 = L.mat("concrete_dark", "#3d3d44", 0.9)
     m_roof = L.mat("roof", "#2a2a30", 0.9)
-    m_lamp = L.mat("lamp", "#fff1d0", 0.3, emit="#ffe6b8", emit_strength=4.0)
+    m_lamp = L.mat("lamp", "#fff1d0", 0.3, emit=T["lamp"], emit_strength=4.0)
     m_bin = L.mat("bin", "#2f6f5a", 0.6, 0.2)
 
     # suelo y pista ------------------------------------------------------------------
-    quad("ground", [(-40, 30, 0), (40, 30, 0), (40, -50, 0), (-40, -50, 0)],
-         [(0, 80 / 6), (80 / 6, 80 / 6), (80 / 6, 0), (0, 0)], m_asph)
+    gx0, gx1, gy0, gy1 = {"block7": (-40, 40, -50, 30), "pier9": (-17, 40, -50, 30), "skyline": (-17, 17, -40, 13)}[theme]
+    gt = T["ground"][2]
+    quad("ground", [(gx0, gy1, 0), (gx1, gy1, 0), (gx1, gy0, 0), (gx0, gy0, 0)],
+         [(0, (gy1 - gy0) / gt), ((gx1 - gx0) / gt, (gy1 - gy0) / gt), ((gx1 - gx0) / gt, 0), (0, 0)], m_asph)
     y_top, y_bot = BASE_Y, BASE_Y - COURT_L
     quad("court", [(-COURT_W / 2, y_top, 0.004), (COURT_W / 2, y_top, 0.004), (COURT_W / 2, y_bot, 0.004), (-COURT_W / 2, y_bot, 0.004)],
          [(0, 1), (1, 1), (1, 0), (0, 0)], m_court)
@@ -214,30 +432,9 @@ def main():
             cyl("post", (x, y, 0), (x, y, FH + 0.1), 0.045, 8, m_metal)
         cyl("rail", (a[0], a[1], FH), (b[0], b[1], FH), 0.035, 8, m_metal)
 
-    # muro de grafiti y edificios -----------------------------------------------------
-    wall("graffiti_wall", (-8, 7.0), (8, 7.0), 0, 8, m_graf, flip=True)
-    add(L.box("wall_cap", (0, 7.2, 8.1), (16.4, 0.5, 0.25), m_concrete2))
-    building("bld_back_l", -26, 9, -9, 18, 16, m_concrete, m_win, m_roof)
-    building("bld_back_r", 9, 9, 24, 20, 22, m_concrete, m_win, m_roof)
-    building("bld_back_c", -8, 9, 8, 16, 12, m_concrete2, m_win, m_roof)
-    building("bld_left", -30, -22, -15, 6, 14, m_concrete2, m_win, m_roof)
-    building("bld_right", 15, -26, 28, 6, 18, m_concrete, m_win, m_roof)
-    # depósito de agua sobre el edificio derecho (silueta reconocible)
-    cyl("tank", (17, 12, 22.6), (17, 12, 25.2), 1.6, 14, L.mat("tank", "#6b4a33", 0.85))
-    add(L.loft("tank_roof", [Vector((17, 12, 25.2)), Vector((17, 12, 26.4))], [(0, (1.75, 1.75, 1.75, 2)), (1, (0.05, 0.05, 0.05, 2))],
-               rings=2, seg=14, material=m_roof))
-    for dx in (-1, 1):
-        for dy in (-1, 1):
-            cyl("tank_leg", (17 + dx * 1.1, 12 + dy * 1.1, 22), (17 + dx * 1.1, 12 + dy * 1.1, 22.6), 0.08, 6, m_metal)
-    # carteles
-    for (name, m, cx, cy, rotz) in (("billboard_soda", m_soda, -14.95, -6.0, 90), ("billboard_league", m_league, 14.95, -8.0, -90)):
-        w, h, z0 = 6.0, 3.0, 6.5
-        c = Vector((cx, cy, 0))
-        d = Vector((0, 1, 0)) if rotz == 90 else Vector((0, -1, 0))
-        a = c - d * w / 2
-        b = c + d * w / 2
-        wall(name, (a.x, a.y), (b.x, b.y), z0, z0 + h, m, flip=(rotz == 90))
-        add(L.box(name + "_frame", (cx + (0.06 if rotz == 90 else -0.06), cy, z0 + h / 2), (0.1, w + 0.2, h + 0.2), m_frame))
+    # decorado propio de cada cancha (todo fuera del espacio jugable) ------------------------
+    DECOR[theme](dict(concrete=m_concrete, concrete2=m_concrete2, roof=m_roof, metal=m_metal, frame=m_frame, lamp=m_lamp,
+                      win=m_win, graf=m_graf, soda=m_soda, league=m_league, pole=m_pole), FX, FBACK, FNEAR, FH)
 
     # focos, bancos, papeleras --------------------------------------------------------
     for (x, y) in ((-FX - 0.6, 2.5), (FX + 0.6, 2.5), (-FX - 0.6, -10.5), (FX + 0.6, -10.5)):
@@ -314,8 +511,8 @@ def main():
     merge_static()
 
     # exportar -------------------------------------------------------------------------
-    out_blend = os.path.join(ROOT, "blender", "out", "court_block7.blend")
-    out_glb = os.path.join(ROOT, "game", "assets", "court", "court_block7.glb")
+    out_blend = os.path.join(ROOT, "blender", "out", "court_%s.blend" % theme)
+    out_glb = os.path.join(ROOT, "game", "assets", "court", "court_%s.glb" % theme)
     bpy.ops.wm.save_as_mainfile(filepath=out_blend)
     for o in bpy.context.scene.objects:
         o.select_set(True)
@@ -332,10 +529,19 @@ def main():
         bounds=dict(x=[-FX + 0.5, FX - 0.5], z=[-FBACK + 0.5, -FNEAR - 0.5]),
         tris=tris,
     )
-    json.dump(data, open(os.path.join(ROOT, "game", "data", "court.json"), "w"), indent=1)
-    print(f"court tris={tris}")
+    # las medidas de juego son las mismas en todas las canchas: court.json sale de Block 7 y el resto se comprueba
+    jp = os.path.join(ROOT, "game", "data", "court.json")
+    if theme == "block7":
+        json.dump(data, open(jp, "w"), indent=1)
+    else:
+        ref = json.load(open(jp))
+        for k in ("rim", "backboard", "pole", "court", "bounds"):
+            assert ref[k] == json.loads(json.dumps(data[k])), "medidas distintas en " + k
+    print(f"court {theme} tris={tris}")
 
 
 if __name__ == "__main__":
     os.makedirs(os.path.join(ROOT, "game", "data"), exist_ok=True)
-    main()
+    args = [a for a in sys.argv[1:] if a in THEMES] or ["block7"]
+    for t in args:
+        main(t)

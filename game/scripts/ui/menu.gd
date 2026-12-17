@@ -31,12 +31,14 @@ var ward_sel := ""          # prenda en vista previa
 var career_sel := -1        # desafío seleccionado en la carrera
 var main_view := false      # (v0.8) portada: personaje en el centro con aura
 var quest_msg := ""         # (v0.11) aviso tras recoger una recompensa
+var world: CourtWorld       # (v0.15) escenario de fondo: la cancha elegida
 
 func _ready() -> void:
 	f_big = load("res://assets/fonts/Anton-Regular.ttf")
 	f_txt = load("res://assets/fonts/BarlowCondensed-Bold.ttf")
 	f_semi = load("res://assets/fonts/BarlowCondensed-SemiBold.ttf")
-	add_child(CourtWorld.new())
+	world = CourtWorld.new()
+	add_child(world)
 	cam = Camera3D.new()
 	cam.fov = 40.0
 	add_child(cam)
@@ -243,14 +245,14 @@ func _app():
 # ------------------------------------------------------------------ páginas
 
 const NEWS_V08 := [
-	"v0.14 · SOLTAR A TIEMPO IMPORTA: mantener TIRAR ya no da un buen tiro (sale solo, pero TARDE). Tras soltar ves PERFECTO/BUEN TIRO/TEMPRANO/TARDE, por qué era difícil (BIEN DEFENDIDO, TIRO FORZADO, FUERA DE RANGO) y su probabilidad. Medidor con barra de PRESIÓN.",
-	"v0.14 · ARREGLOS DE JUEGO: el tapón ya no es casi automático, los tiros buenos ya no rebotan en el aro delantero, nadie atrapa un tiro que va al aro y la defensa gana el rebote si se coloca.",
-	"v0.14 · FIN DE PARTIDO: pérdidas, valoración por posición, MVP (con un pequeño premio) y mejor anotador, asistente, reboteador y defensor.",
-	"v0.14 · CONTROLES: modo ZURDO, sensibilidad del joystick, vibración y botón RESTAURAR CONTROLES en AJUSTES.",
-	"v0.13 · FICHAR, gemas que solo se ganan jugando, TIENDA, PREMIO DIARIO, GRADO C→B→A→S y personajes más anime.",
-	"Antes: v0.12 bote de verdad y enfriamiento de regates · v0.11 misiones, logros y carrera capítulo 2 · v0.10 alley-oop por tipos, gancho y sonidos · v0.9 mates nuevos y 31 habilidades · v0.8 personajes anime y portada nueva.",
+	"v0.15 · CANCHAS NUEVAS: PIER 9 (muelle de carga, de noche, con focos y guirnaldas) y SKYLINE (azotea entre rascacielos, a mediodía). Elígela en PARTIDO → CANCHA. Mismas medidas y reglas en todas.",
+	"v0.15 · EFECTOS DE JUGADA: chispas y anillos en mates, triples, tiros perfectos, tapones y robos. Intensidad en AJUSTES → EFECTOS.",
+	"v0.15 · CÁMARA: CERCA, NORMAL o LEJOS en AJUSTES. EMPEZAR ahora va grande abajo a la derecha.",
+	"v0.14 · SOLTAR A TIEMPO IMPORTA (mantener TIRAR sale TARDE), veredicto del tiro, tapón y rebote arreglados, MVP y premios, modo ZURDO y sensibilidad.",
+	"Antes: v0.13 fichajes, gemas, tienda y grados · v0.12 bote de verdad · v0.11 misiones y logros · v0.10 alley-oop y gancho · v0.9 mates y 31 habilidades · v0.8 personajes anime.",
 ]
 const TIPS := [
+	"Cambia de cancha en PARTIDO: Block 7, Pier 9 o Skyline. Solo cambia el escenario; las reglas son las mismas.",
 	"Suelta TIRAR en la franja verde del medidor: si lo mantienes, el tiro sale solo pero TARDE.",
 	"La barra roja junto al medidor es la PRESIÓN del defensor: con ella alta, busca otro tiro o pasa.",
 	"Las gemas salen de logros, misiones, la carrera, el premio diario y subir de nivel: úsalas para FICHAR.",
@@ -529,7 +531,7 @@ func _page_main() -> void:
 	pl.size = Vector2(500, 30)
 	pl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	p.add_child(pl)
-	var ver := _label("v0.14 · prototipo", 15, Color(WHITE, 0.5), f_semi)
+	var ver := _label("v0.15 · prototipo", 15, Color(WHITE, 0.5), f_semi)
 	ver.position = Vector2(W - 150, H - 26)
 	p.add_child(ver)
 	if not login_shown and Save.login_state()["can"]:
@@ -592,17 +594,35 @@ func _page_play() -> void:
 	for id in Save.loadout(me):
 		eq.append(Db.skills[id]["name"])
 	vb.add_child(_label("Habilidades: " + (", ".join(eq) if not eq.is_empty() else "ninguna (equípalas en HABILIDADES)"), 20, CYAN, f_semi))
+	vb.add_theme_constant_override("separation", 10)
 	vb.add_child(_choice("FORMATO", "format", [[1, "1 VS 1"], [2, "2 VS 2"], [3, "3 VS 3"]]))
+	# (v0.15) cancha: mismas medidas en todas; cambia el escenario y la luz. El fondo del menú la muestra.
+	var copts: Array = []
+	for cid in Db.court_ids():
+		copts.append([cid, str(Db.court_def(cid).get("name", cid))])
+	var csub := _label(_court_line(), 18, Color(WHITE, 0.7), f_semi)
+	vb.add_child(_choice("CANCHA", "court", copts, func(v):
+		_set_world(str(v))
+		csub.text = _court_line()))
+	vb.add_child(csub)
 	vb.add_child(_choice("DIFICULTAD", "difficulty", [["easy", "FÁCIL"], ["normal", "NORMAL"], ["hard", "DIFÍCIL"]]))
 	vb.add_child(_choice("TIEMPO", "minutes", [[2, "2 MIN"], [3, "3 MIN"], [5, "5 MIN"]]))
 	vb.add_child(_choice("GANA QUIEN LLEGA A", "target", [[11, "11"], [15, "15"], [21, "21"]]))
 	var rules := _label("Reglas de la casa (configurables): canasta de 2 o de 3 (fuera del arco), posesión de 12 s; tras robo o\nrebote defensivo hay que sacar el balón fuera del arco; empate al final: gana la siguiente canasta.", 19, Color(WHITE, 0.75), f_semi)
 	vb.add_child(rules)
-	var go_b := _button("EMPEZAR", func(): _app().start_match({"mode": "match"}), ORANGE, 36)
-	vb.add_child(go_b)
+	# (v0.15) EMPEZAR fuera del panel, grande y abajo a la derecha (con la cancha ya no cabía dentro)
+	var go_b := _button("EMPEZAR", func(): _app().start_match({"mode": "match"}), ORANGE, 40, 300)
+	go_b.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	go_b.custom_minimum_size = Vector2(300, 84)
+	p.add_child(go_b)
+	go_b.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	go_b.offset_left = -340
+	go_b.offset_top = -120
+	go_b.offset_right = -40
+	go_b.offset_bottom = -36
 
 ## Fila de opciones que guarda un ajuste al pulsarlas.
-func _choice(title: String, key: String, opts: Array) -> Control:
+func _choice(title: String, key: String, opts: Array, on_change := Callable()) -> Control:
 	var hb := HBoxContainer.new()
 	hb.add_theme_constant_override("separation", 10)
 	var l := _label(title, 24, Color(WHITE, 0.8), f_txt)
@@ -625,7 +645,9 @@ func _choice(title: String, key: String, opts: Array) -> Control:
 			Save.set_setting(key, val)
 			for j in buttons.size():
 				buttons[j].button_pressed = j == i
-				_tint(buttons[j], j == i))
+				_tint(buttons[j], j == i)
+			if on_change.is_valid():
+				on_change.call(val))
 	return hb
 
 func _tint(b: Button, on: bool) -> void:
@@ -1662,6 +1684,10 @@ func _page_settings() -> void:
 		Save.reset_controls()
 		go("settings"), PANEL, 22, 320)
 	vb.add_child(rb)
+	vb.add_child(_choice("CÁMARA", "camera", [["near", "CERCA"], ["normal", "NORMAL"], ["far", "LEJOS"]]))
+	vb.add_child(_label("Distancia de la cámara del partido. Si el balón o tu jugador se salen de la imagen, se aleja sola igual.", 17, Color(WHITE, 0.65), f_semi))
+	vb.add_child(_choice("EFECTOS", "fx", [["low", "BAJOS"], ["normal", "NORMALES"], ["high", "ALTOS"]]))
+	vb.add_child(_label("Chispas y anillos en mates, triples, tiros perfectos, tapones y robos. BAJOS: menos chispas y sin anillos.", 17, Color(WHITE, 0.65), f_semi))
 	vb.add_child(_choice("SACUDIDA CÁMARA", "shake", [[true, "SÍ"], [false, "NO"]]))
 	vb.add_child(_choice("CALIDAD", "quality", [["low", "BAJA"], ["medium", "MEDIA"], ["high", "ALTA"]]))
 	vb.add_child(_slider("VOLUMEN", "sfx", 0.0, 1.0, 0.05))
@@ -1691,3 +1717,18 @@ func _slider(title: String, key: String, lo: float, hi: float, step: float) -> C
 		v.text = "%.2f" % x
 		Save.set_setting(key, x))
 	return hb
+
+## (v0.15) Línea bajo el selector de cancha: nombre y ambiente.
+func _court_line() -> String:
+	var c: Dictionary = Db.court_def(str(Save.setting("court")))
+	return "%s · %s · mismas medidas y reglas en todas las canchas" % [str(c.get("name", "")), str(c.get("sub", ""))]
+
+## (v0.15) Cambia el escenario de fondo del menú por otra cancha.
+func _set_world(id: String) -> void:
+	if world != null and world.court_id == id:
+		return
+	if world != null:
+		remove_child(world)      # fuera ya: dos WorldEnvironment a la vez no valen
+		world.queue_free()
+	world = CourtWorld.new(id)
+	add_child(world)
