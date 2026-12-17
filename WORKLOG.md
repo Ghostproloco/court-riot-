@@ -2,6 +2,54 @@
 
 Qué se hizo, cómo se comprobó y qué no se comprobó. Lo más reciente arriba.
 
+## 2026-12-17 · v0.18 · Fase 4: modos offline
+
+La persona pidió «Sigue», así que continué con la fase 4 del encargo integral (punto 28: modos; punto 29:
+eventos semanales).
+
+### Hecho
+- **Marco común**:
+  - `scripts/modes/modes.gd` (`Modes`) y `scripts/modes/events.gd` (`Events`), con datos en `data/modes.json`;
+  - estado en `Save.data["modes"]`, un campo nuevo con valor por defecto (el esquema sigue siendo el 6);
+  - `App.start_match` llama a `Modes.on_start` y `Hud.show_results` llama a `Modes.on_result`, que muestra el
+    avance y el botón SIGUIENTE.
+- **IA**:
+  - `TeamAI.set_level` interpola los parámetros de fácil, normal y difícil;
+  - `set_style` cambia decisiones con multiplicadores (`_sty`), que valen 1 si no hay estilo: los partidos
+    normales quedan idénticos (equilibrio igual que en la v0.17).
+- **Modos**: STREET LEAGUE, RIOT CUP, KING OF THE COURT, RIVAL NIGHT, LAST SHOT (20) y EVENTO DE HOY, con tema
+  semanal por modificadores. Páginas en `menu.gd` y botón MODOS en la portada.
+- **Partido**:
+  - canasta sobre la bocina (`MatchRules.shot_air`, `await_buzzer`, `shot_over`; `Match._gain` y `_dead`);
+  - `pts_three` y `pts_dunk` en `_on_scored`; marcador inicial `score`; `no_overtime` por configuración;
+  - nombre del rival en el marcador y los resultados.
+- **`Scenario`**: final `clutch`, contadores `threes`, `oreb` y `dunks`, `grant_key`, `_store()` según el tipo;
+  premios con gemas y objetos.
+
+### Cómo se probó
+- `tests/tests_v18.gd`: 114 pruebas.
+  - Datos e IA: niveles iguales a las dificultades, topes y estilos; partidos de 45 s de liga y rey de la pista.
+  - Reglas: bocina (entra, falla, empate, prórroga) y valores especiales del triple y del mate.
+  - KING OF THE COURT: racha, hitos una vez y abandonar = derrota.
+  - RIOT CUP: cuadro coherente, guardar y cargar a mitad, finalista, campeón, eliminado en cuartos.
+  - STREET LEAGUE: PL, ascenso, suelo de 0, LEYENDA y retos.
+  - RIVAL NIGHT.
+  - LAST SHOT: las 20 se configuran; ls01, ls03, ls12 y ls17 se juegan hasta el final sin mandos; final
+    clutch con empate y con objetivo sin cumplir.
+  - Eventos: día de la semana, 12 temas aplicados, premio una vez por fecha, cambiar la fecha, sábado y domingo,
+    y el desafío del lunes jugado 10 s.
+  - Pantallas.
+- Batería completa: 898 bien, 0 fallos. La primera pasada encontró «▶», que no está en las fuentes; se cambió
+  por «→».
+- Soak de 30 partidos: 0 problemas. Mono en las bases 600 y 700: 0 problemas.
+- Equilibrio 3x3 con semilla 9: igual que en la v0.17 (`docs/balance/v0.18_3x3_24_s9.txt`).
+- Capturas con `tools/shots_v18.tscn` (`docs/media/v0.18/`): se corrigió el aviso «offline», que pisaba el
+  título, y algunos textos que se perdían sobre el fondo.
+
+### No probado
+- Jugar a mano LAST SHOT, los eventos y los niveles altos de la IA (sensación y dificultad).
+- iPhone y Android reales. Sonido.
+
 ## 2026-12-17 · v0.12 · Bote de verdad, enfriamiento de regates, cinco dedos, cuerpos y caza de errores
 
 Petición de la persona: más realismo (codos, dedos, «de todo»), que el bote se note («no se ve ni bien botar»,

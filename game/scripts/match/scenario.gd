@@ -51,6 +51,8 @@ func on_event(kind_: String, info: Dictionary) -> void:
 					_inc("recv_call")
 				if info.get("how", "") == "rebound":
 					_inc("reb")
+					if not bool(info.get("def", false)):
+						_inc("oreb")    # (v0.18) rebote ofensivo
 				if info.get("how", "") == "steal":
 					_inc("my_stops")   # (v0.11) pase interceptado por ti
 			var gp = game.get_node_or_null(NodePath(str(info.get("p", ""))))
@@ -101,6 +103,10 @@ func on_score(shot: Dictionary, counted: bool) -> void:
 		_inc("opp_pts", int(shot["points"]))
 	if p == human():
 		_inc("makes")
+		if shot.get("dunk", false):
+			_inc("dunks")      # (v0.18)
+		elif bool(shot.get("info", {}).get("three", false)):
+			_inc("threes")
 		var info: Dictionary = shot.get("info", {})
 		if float(info.get("contest", 1.0)) < 0.4 and not shot.get("dunk", false):
 			_inc("clean_makes")
@@ -141,6 +147,20 @@ func on_match_over(result: Dictionary) -> void:
 				_end(true, "Ganas %d a %d." % [result["score"][human().team], result["score"][1 - human().team]])
 			else:
 				_end(false, "Pierdes %d a %d." % [result["score"][human().team], result["score"][1 - human().team]])
+		"clutch":
+			# (v0.18) LAST SHOT y eventos: al acabar, hay que ir ganando y cumplir los objetivos
+			var mine := int(result["score"][human().team])
+			var theirs := int(result["score"][1 - human().team])
+			if result["winner"] == human().team:
+				counters["win"] = 1
+			if result["winner"] == human().team and _all_ok():
+				_end(true, "Ganas %d a %d." % [mine, theirs])
+			elif result["winner"] == human().team:
+				_end(false, "Ganas %d a %d, pero faltó: %s" % [mine, theirs, _missing()])
+			elif mine == theirs:
+				_end(false, "Empate %d a %d: aquí el empate es derrota." % [mine, theirs])
+			else:
+				_end(false, "Pierdes %d a %d." % [mine, theirs])
 		"survive":
 			if _all_ok():
 				_end(true, "Has aguantado el tiempo cumpliendo el objetivo.")
@@ -190,20 +210,33 @@ func _end(w: bool, text: String) -> void:
 	won = w
 	why = text
 	reward_out = {"granted": false}
-	var prog: Dictionary = Save.data.get(kind_store(), {})
+	var prog: Dictionary = _store()
 	var key: String = def["id"]
 	var e: Dictionary = prog.get(key, {"done": false, "tries": 0})
 	e["tries"] = int(e.get("tries", 0)) + 1
 	if w:
 		e["done"] = true
-		reward_out = Save.grant(kind + ":" + key, reward_for())
+		reward_out = Save.grant(str(def.get("grant_key", kind + ":" + key)), reward_for())
 	prog[key] = e
-	Save.data[kind_store()] = prog
 	Save.save_game()
 	ended.emit(w)
 
 func kind_store() -> String:
 	return "career" if kind == "career" else "drills"
+
+## Dónde se guarda el progreso (intentos y superado) de este tipo de desafío.
+func _store() -> Dictionary:
+	match kind:
+		"lastshot":
+			return Modes.state("lastshot")
+		"event":
+			var ev := Modes.state("events")
+			if not ev.has("tries") or not ev["tries"] is Dictionary:
+				ev["tries"] = {}
+			return ev["tries"]
+	if not Save.data.has(kind_store()) or not Save.data[kind_store()] is Dictionary:
+		Save.data[kind_store()] = {}
+	return Save.data[kind_store()]
 
 ## Recompensa de este desafío para el personaje con el que se juega.
 func reward_for() -> Dictionary:
@@ -213,6 +246,10 @@ func reward_for() -> Dictionary:
 	if kind == "career":
 		# (v0.13) superar un desafío por primera vez da gemas (la recompensa se entrega una sola vez)
 		out["gems"] = int(r.get("gems", Db.economy.get("gems_rewards", {}).get("career_first", 0)))
+	elif r.has("gems"):
+		out["gems"] = int(r["gems"])
+	if r.has("bag"):
+		out["bag"] = (r["bag"] as Dictionary).duplicate()
 	if r.has("item_slot"):
 		out["items"].append(Db.item_id(cid, str(r["item_slot"]), "alt"))
 	return out

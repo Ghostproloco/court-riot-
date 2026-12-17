@@ -24,6 +24,9 @@ var running := false          # el reloj corre solo con balón vivo
 var shot_clock_on := true     # se para con el balón en el aire tras un tiro
 var training := false
 var no_overtime := false      # desafíos: al acabar el tiempo termina aunque haya empate (winner -1)
+# (v0.18) canasta sobre la bocina: si el tiempo se acaba con un tiro en el aire, se espera a ver si entra
+var shot_air := false
+var await_buzzer := false
 
 func setup(cfg: Dictionary) -> void:
 	target = int(cfg.get("target", 21))
@@ -35,6 +38,12 @@ func setup(cfg: Dictionary) -> void:
 	time_left = time_limit
 	shot_clock = shot_clock_max
 	possession = int(cfg.get("first", 0))
+	# (v0.18) LAST SHOT: marcador inicial
+	var s0 = cfg.get("score", [0, 0])
+	if s0 is Array and s0.size() == 2:
+		score = [int(s0[0]), int(s0[1])]
+	shot_air = false
+	await_buzzer = false
 	need_clear = false
 	overtime = false
 	over = false
@@ -48,7 +57,13 @@ func tick(dt: float) -> void:
 	if time_left > 0.0 and not overtime:
 		time_left = maxf(0.0, time_left - dt)
 		if time_left <= 0.0:
-			_time_up()
+			if shot_air:
+				# (v0.18) tiro en el aire: decide el tiro (shot_over o basket)
+				await_buzzer = true
+				running = false
+				event.emit("buzzer_wait", {})
+			else:
+				_time_up()
 			return
 	if shot_clock_on:
 		shot_clock -= dt
@@ -84,6 +99,11 @@ func basket(team: int, points: int, cleared: bool) -> Dictionary:
 		return {"counted": false, "points": 0, "reason": "no_clear"}
 	score[team] += points
 	event.emit("score", {"team": team, "points": points})
+	shot_air = false
+	if await_buzzer:
+		await_buzzer = false
+		_time_up()
+		return {"counted": true, "points": points, "reason": "buzzer"}
 	if training:
 		change_possession(team, false)
 	elif overtime or score[team] >= target:
@@ -107,6 +127,14 @@ func reset_shot_clock() -> void:
 
 func shot_released() -> void:
 	shot_clock_on = false
+	shot_air = true
+
+## (v0.18) El tiro ya no puede entrar (rebote, fuera, tapón...). Si se esperaba a la bocina, acaba el tiempo.
+func shot_over() -> void:
+	shot_air = false
+	if await_buzzer and not over:
+		await_buzzer = false
+		_time_up()
 
 ## El balón toca el aro: el reloj de posesión se reinicia para quien lo recupere.
 func rim_touched() -> void:

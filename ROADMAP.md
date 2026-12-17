@@ -114,6 +114,14 @@ Leyenda: ✅ hecho y probado · 🟡 hecho sin probar del todo · ⬜ pendiente 
 - ⬜ Servidor autoritativo (la lógica ya está separada del dibujo y es determinista por semilla)
 - ⬜ Antes de usar cualquier servicio externo se explicarán los requisitos de alojamiento y su coste
 
+## v0.18 · Fase 4: modos offline
+- ✅ MODOS en la portada; IA de nivel continuo y 7 estilos de equipo
+- ✅ STREET LEAGUE (13 divisiones), RIOT CUP (8 equipos), KING OF THE COURT, LAST SHOT (20), RIVAL NIGHT
+- ✅ Eventos semanales con tema y modificadores de reglas; canasta sobre la bocina
+- ⬜ TRIPLE CONTEST, DUNK BATTLE, SURVIVAL COURT, DRAFT CHALLENGE, STREET LAB, CUSTOM MATCH ampliado, STORY MODE (8 capítulos)
+- ⬜ Misiones y logros de los modos
+- ⬜ Jugar LAST SHOT y los eventos a mano para ajustar la dificultad; probar en un iPhone real
+
 ## v0.17 · Fase 3: STREET RECRUITMENT, estrellas, inventario y probador
 - ✅ VEX y MIRA (ELITE) con habilidades exclusivas
 - ✅ STREET RECRUITMENT con modelo 3D, ficha completa, prueba gratis, presentación y fichaje sorpresa

@@ -17,6 +17,7 @@ var drills_doc: Dictionary = {}
 var rating: Dictionary = {}          # (v0.14) valoración y MVP
 var courts: Dictionary = {}          # (v0.15) canchas: decorado, cielo y luz
 var economy: Dictionary = {}         # (v0.13) gemas, fichajes, grados, objetos, premio diario
+var modes: Dictionary = {}           # (v0.18) modos offline: estilos, copa, liga, rey de la pista, último tiro, eventos
 
 func _ready() -> void:
 	_font_fallbacks()
@@ -41,6 +42,7 @@ func _ready() -> void:
 	career_doc = _json("res://data/career.json")
 	drills_doc = _json("res://data/drills.json")
 	economy = _json("res://data/economy.json")
+	modes = _json("res://data/modes.json")
 	_setup_input()
 
 func _json(path: String) -> Dictionary:

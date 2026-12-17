@@ -57,7 +57,8 @@ func _ready() -> void:
 	var diff: String = cfg.get("difficulty", "normal")
 	rules.setup({"target": cfg.get("target", Db.rules["target_score"]), "time_limit": float(cfg.get("minutes", 3)) * 60.0,
 		"shot_clock": Db.rules["shot_clock"], "training": training, "first": int(cfg.get("first", 0)),
-		"no_overtime": mode == "career" and Db.challenge(str(cfg.get("challenge", ""))).get("end", "") != "match"})
+		"no_overtime": (mode == "career" and Db.challenge(str(cfg.get("challenge", ""))).get("end", "") != "match") or bool(cfg.get("no_overtime", false)),
+		"score": cfg.get("score", [0, 0])})
 	rules.event.connect(_on_rule)
 	if not headless:
 		world = CourtWorld.new(str(cfg.get("court", "")))
@@ -105,6 +106,11 @@ func _ready() -> void:
 		for p in players:
 			p.visual.apply_outfit(p.outfit)
 	ai = [TeamAI.new(self, 0, diff), TeamAI.new(self, 1, diff)]
+	# (v0.18) modos: nivel continuo y estilo del rival (tus compañeros juegan con la dificultad elegida)
+	if cfg.has("ai_level"):
+		ai[1].set_level(float(cfg["ai_level"]))
+	if str(cfg.get("rival_style", "")) != "":
+		ai[1].set_style(str(cfg["rival_style"]))
 	human_input = HumanInput.new()
 	VInput.ctx_provider = func() -> String: return HumanInput.context(self, controlled)
 	if not cfg.get("ai_only", false):
@@ -126,6 +132,11 @@ func _ready() -> void:
 	if mode == "career":
 		scenario = Scenario.new()
 		scenario.setup(self, Db.challenge(str(cfg.get("challenge", ""))))
+	elif mode in ["lastshot", "event"]:
+		# (v0.18) LAST SHOT y eventos semanales: mismo sistema de desafíos con marcador y tiempo de partida
+		scenario = Scenario.new()
+		scenario.kind = mode
+		scenario.setup(self, cfg.get("scenario_def", {}))
 	elif mode == "drill":
 		scenario = Drill.new()
 		scenario.setup(self, Db.drill_def(str(cfg.get("drill", "finta"))))
@@ -208,7 +219,7 @@ static func _cid_for(pos: String, taken: Array) -> String:
 ## Habilidades: el humano lleva su equipación guardada; la IA, las gratuitas de su posición
 ## (nivel 1; nivel 2 en difícil) para que nadie tenga ventaja ilimitada.
 func _equip_skills(diff: String) -> void:
-	var lvl_ai := 2 if diff == "hard" else 1
+	var lvl_ai := 2 if diff == "hard" or float(cfg.get("ai_level", 0.0)) >= 0.8 else 1
 	var human_cid: String = cfg.get("human", "kai")
 	var slots := int(Db.skills_doc.get("slots", 2))
 	for p in players:
@@ -468,6 +479,10 @@ func _place(p, pos: Vector3) -> void:
 		p.yaw += PI
 
 func _dead(next: int) -> void:
+	if rules.await_buzzer:
+		rules.shot_over()     # el manejador de la regla decide (fin o prórroga)
+		return
+	rules.shot_air = false
 	phase = "dead"
 	phase_t = 0.0
 	next_team = next
@@ -1520,6 +1535,12 @@ func _auto_pickup() -> void:
 
 ## Alguien gana el balón: posesión, regla de sacar el balón y control del humano.
 func _gain(p, how: String, shooter_team := -1) -> void:
+	if rules.await_buzzer:
+		# (v0.18) con la bocina ya sonada, el tiro está decidido: fin del tiempo (o prórroga si hay empate)
+		_log("gain", {"p": p.name, "how": how, "def": shooter_team >= 0 and shooter_team != p.team})
+		rules.shot_over()
+		return
+	rules.shot_air = false
 	var prev := rules.possession
 	if p.team != prev:
 		rules.change_possession(p.team, true)
@@ -1602,6 +1623,13 @@ func _on_scored(shot: Dictionary) -> void:
 	var p = shot["shooter"]
 	var team: int = shot["team"]
 	var pts: int = shot["points"]
+	var is_three: bool = pts == 3
+	# (v0.18) reglas especiales de modos y eventos: el triple o el mate pueden valer otra cosa
+	if shot.get("dunk", false) and cfg.has("pts_dunk"):
+		pts = int(cfg["pts_dunk"])
+	elif is_three and cfg.has("pts_three"):
+		pts = int(cfg["pts_three"])
+	shot["points"] = pts
 	var res := rules.basket(team, pts, shot.get("cleared", true))
 	if scenario != null:
 		scenario.on_score(shot, res["counted"])
@@ -1610,7 +1638,7 @@ func _on_scored(shot: Dictionary) -> void:
 	if res["counted"]:
 		p.stats["pts"] += pts
 		p.stats["fgm"] += 1
-		if pts == 3:
+		if is_three:
 			p.stats["tpm"] += 1
 		if not last_pass.is_empty() and last_pass["passer"].team == team and last_pass["passer"] != p and sim_time - last_pass["t"] < 5.0:
 			last_pass["passer"].stats["ast"] += 1
@@ -1621,7 +1649,7 @@ func _on_scored(shot: Dictionary) -> void:
 			what = "ALLEY-OOP"
 		elif shot.get("dunk", false):
 			what = "MATE"
-		elif pts == 3:
+		elif is_three:
 			what = "TRIPLE"
 		var txt := "¡%s DE %s! +%d" % [what, TEAM_NAMES[team], pts]
 		_toast(txt, Color("#ff6a1a") if team == 0 else Color("#16c6d8"), 1.2)
@@ -1632,7 +1660,7 @@ func _on_scored(shot: Dictionary) -> void:
 				world.crowd_hype(1.0)
 			if fx != null and not shot.get("dunk", false):
 				var tq := str(shot.get("info", {}).get("timing", ""))
-				if pts == 3:
+				if is_three:
 					fx.burst("three", Court.rim() + Vector3(0, -0.25, 0), team_color(team))
 				elif tq == "perfect":
 					fx.burst("perfect", Court.rim() + Vector3(0, -0.2, 0), Color("#ffd27a"))

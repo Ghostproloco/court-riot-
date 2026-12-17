@@ -1,0 +1,1795 @@
+{
+ "_nota": "(v0.18) Modos offline. Todos los rivales son equipos de la IA inventados para COURT RIOT: no hay jugadores humanos, perfiles conectados ni clasificaciones mundiales. Los premios se entregan una sola vez por clave (Save.grant). Ver docs/MODES.md.",
+ "styles": {
+  "": {
+   "name": "EQUILIBRADO",
+   "text": "Juega de todo un poco.",
+   "cids": [
+    "kai",
+    "ghost",
+    "rocco"
+   ],
+   "pos": [
+    "PG",
+    "SF",
+    "C"
+   ],
+   "ai": {}
+  },
+  "shooters": {
+   "name": "TIRADORES",
+   "text": "Abren la pista y castigan cualquier hueco desde el triple.",
+   "cids": [
+    "nova",
+    "mira",
+    "kai"
+   ],
+   "pos": [
+    "SG",
+    "SF",
+    "PG"
+   ],
+   "ai": {
+    "three": 1.25,
+    "drive": 0.8
+   }
+  },
+  "giants": {
+   "name": "GIGANTES",
+   "text": "Dos interiores y juego de espaldas: cierran el rebote.",
+   "cids": [
+    "rocco",
+    "brick",
+    "ghost"
+   ],
+   "pos": [
+    "C",
+    "PF",
+    "SF"
+   ],
+   "ai": {
+    "post": 1.7,
+    "box": 1.15,
+    "drive": 0.9,
+    "three": 0.8
+   }
+  },
+  "dribblers": {
+   "name": "REGATEADORES",
+   "text": "Te buscan el uno contra uno con amagos y cambios de mano.",
+   "cids": [
+    "vex",
+    "kai",
+    "nova"
+   ],
+   "pos": [
+    "PG",
+    "SG",
+    "SF"
+   ],
+   "ai": {
+    "dribble": 1.5,
+    "pass_bar": 1.3
+   }
+  },
+  "defenders": {
+   "name": "DEFENSORES",
+   "text": "Manos rápidas: roban, ayudan y taponan más.",
+   "cids": [
+    "ghost",
+    "brick",
+    "kai"
+   ],
+   "pos": [
+    "SF",
+    "PF",
+    "PG"
+   ],
+   "ai": {
+    "steal": 1.3,
+    "block": 1.2,
+    "box": 1.1
+   }
+  },
+  "speed": {
+   "name": "VELOCISTAS",
+   "text": "Atacan el aro antes de que montes la defensa.",
+   "cids": [
+    "vex",
+    "nova",
+    "ghost"
+   ],
+   "pos": [
+    "PG",
+    "SG",
+    "SF"
+   ],
+   "ai": {
+    "drive": 1.25,
+    "three": 0.9
+   }
+  },
+  "dunkers": {
+   "name": "MATADORES",
+   "text": "Todo acaba arriba del aro: van al mate siempre que pueden.",
+   "cids": [
+    "brick",
+    "ghost",
+    "rocco"
+   ],
+   "pos": [
+    "PF",
+    "SF",
+    "C"
+   ],
+   "ai": {
+    "drive": 1.35,
+    "three": 0.85
+   }
+  },
+  "passers": {
+   "name": "ASISTENTES",
+   "text": "El balón no para: pasan pronto y buscan al que está solo.",
+   "cids": [
+    "kai",
+    "mira",
+    "rocco"
+   ],
+   "pos": [
+    "PG",
+    "SF",
+    "C"
+   ],
+   "ai": {
+    "pass_bar": 0.35
+   }
+  }
+ },
+ "teams": [
+  {
+   "id": "vipers",
+   "name": "NEON VIPERS",
+   "style": "shooters",
+   "color": "#39f28a"
+  },
+  {
+   "id": "docks",
+   "name": "IRON DOCKS",
+   "style": "giants",
+   "color": "#9aa6b8"
+  },
+  {
+   "id": "jets",
+   "name": "SKYLINE JETS",
+   "style": "speed",
+   "color": "#5ab0ff"
+  },
+  {
+   "id": "crates",
+   "name": "CRATE KINGS",
+   "style": "dunkers",
+   "color": "#ff5a3c"
+  },
+  {
+   "id": "lowlights",
+   "name": "LOW LIGHTS",
+   "style": "defenders",
+   "color": "#b07cff"
+  },
+  {
+   "id": "rats",
+   "name": "PIER RATS",
+   "style": "dribblers",
+   "color": "#ffd23a"
+  },
+  {
+   "id": "glass",
+   "name": "GLASS HANDS",
+   "style": "passers",
+   "color": "#7ee0e8"
+  },
+  {
+   "id": "block7",
+   "name": "BLOCK 7",
+   "style": "",
+   "color": "#16c6d8"
+  },
+  {
+   "id": "rust",
+   "name": "RUST CREW",
+   "style": "giants",
+   "color": "#c87a4a"
+  }
+ ],
+ "kotc": {
+  "text": "1 contra 1 encadenando victorias. Cada rival es otro personaje y la IA mejora con tu racha. Si pierdes (o abandonas el partido) la racha vuelve a 0.",
+  "target": 11,
+  "minutes": 2,
+  "level_start": 0.2,
+  "level_step": 0.05,
+  "level_max": 1.12,
+  "order": [
+   "kai",
+   "nova",
+   "ghost",
+   "brick",
+   "rocco",
+   "vex",
+   "mira"
+  ],
+  "char_style": {
+   "kai": "dribblers",
+   "nova": "shooters",
+   "ghost": "defenders",
+   "brick": "dunkers",
+   "rocco": "giants",
+   "vex": "speed",
+   "mira": "shooters"
+  },
+  "milestones": {
+   "3": {
+    "coins": 300,
+    "gems": 5
+   },
+   "5": {
+    "coins": 500,
+    "gems": 10,
+    "bag": {
+     "drink_s": 1
+    }
+   },
+   "10": {
+    "coins": 1000,
+    "gems": 20,
+    "bag": {
+     "drink_l": 1
+    }
+   },
+   "15": {
+    "coins": 1500,
+    "gems": 30,
+    "bag": {
+     "manual": 1
+    }
+   },
+   "20": {
+    "coins": 2500,
+    "gems": 50,
+    "bag": {
+     "drink_l": 2
+    }
+   }
+  }
+ },
+ "cup": {
+  "text": "Torneo eliminatorio de 8 equipos: cuartos, semifinal y final. 3 contra 3. El cuadro se guarda entre partidos. Si pierdes, quedas fuera (puedes ver cómo acaba).",
+  "target": 15,
+  "minutes": 3,
+  "rounds": [
+   "CUARTOS",
+   "SEMIFINAL",
+   "FINAL"
+  ],
+  "diffs": {
+   "easy": {
+    "name": "FÁCIL",
+    "trophy": "COPA DE BRONCE",
+    "color": "#d08a4a",
+    "levels": [
+     0.15,
+     0.25,
+     0.35
+    ],
+    "champion": {
+     "coins": 800,
+     "gems": 10
+    },
+    "finalist": {
+     "coins": 300,
+     "gems": 0
+    },
+    "semi": {
+     "coins": 120
+    }
+   },
+   "normal": {
+    "name": "NORMAL",
+    "trophy": "COPA DE PLATA",
+    "color": "#c8d0dc",
+    "levels": [
+     0.4,
+     0.5,
+     0.62
+    ],
+    "champion": {
+     "coins": 1500,
+     "gems": 20,
+     "bag": {
+      "drink_l": 1
+     }
+    },
+    "finalist": {
+     "coins": 500,
+     "gems": 5
+    },
+    "semi": {
+     "coins": 200
+    }
+   },
+   "hard": {
+    "name": "DIFÍCIL",
+    "trophy": "COPA DE ORO",
+    "color": "#ffd23a",
+    "levels": [
+     0.72,
+     0.88,
+     1.02
+    ],
+    "champion": {
+     "coins": 2500,
+     "gems": 40,
+     "bag": {
+      "manual": 1
+     }
+    },
+    "finalist": {
+     "coins": 900,
+     "gems": 10
+    },
+    "semi": {
+     "coins": 350,
+     "gems": 3
+    }
+   }
+  }
+ },
+ "league": {
+  "text": "LIGA OFFLINE: todos los equipos son de la IA. Ganas puntos de liga (PL) al vencer y pierdes algunos al caer; con 100 PL subes de división. No bajas de división. No hay jugadores humanos ni clasificación mundial.",
+  "target": 15,
+  "minutes": 3,
+  "win_lp": 30,
+  "big_win_lp": 10,
+  "big_margin": 6,
+  "loss_lp": -10,
+  "promote": 100,
+  "divisions": [
+   {
+    "name": "BRONCE III",
+    "level": 0.08,
+    "styles": [
+     ""
+    ],
+    "challenge": {
+     "stat": "margin",
+     "goal": 4,
+     "text": "Gana por 4 puntos o más"
+    },
+    "promo": {
+     "coins": 200,
+     "gems": 5
+    },
+    "challenge_reward": {
+     "coins": 150,
+     "gems": 3
+    }
+   },
+   {
+    "name": "BRONCE II",
+    "level": 0.16,
+    "styles": [
+     "",
+     "shooters"
+    ],
+    "challenge": {
+     "stat": "my_pts",
+     "goal": 6,
+     "text": "Gana anotando tú 6 puntos o más"
+    },
+    "promo": {
+     "coins": 300,
+     "gems": 7
+    },
+    "challenge_reward": {
+     "coins": 190,
+     "gems": 3
+    }
+   },
+   {
+    "name": "BRONCE I",
+    "level": 0.24,
+    "styles": [
+     "",
+     "giants",
+     "shooters"
+    ],
+    "challenge": {
+     "stat": "my_ast",
+     "goal": 2,
+     "text": "Gana dando 2 asistencias o más"
+    },
+    "promo": {
+     "coins": 400,
+     "gems": 9
+    },
+    "challenge_reward": {
+     "coins": 230,
+     "gems": 3
+    }
+   },
+   {
+    "name": "PLATA III",
+    "level": 0.32,
+    "styles": [
+     "shooters",
+     "giants",
+     "speed"
+    ],
+    "challenge": {
+     "stat": "opp_max",
+     "goal": 10,
+     "text": "Gana dejando al rival en 10 puntos o menos"
+    },
+    "promo": {
+     "coins": 500,
+     "gems": 11
+    },
+    "challenge_reward": {
+     "coins": 270,
+     "gems": 4
+    }
+   },
+   {
+    "name": "PLATA II",
+    "level": 0.4,
+    "styles": [
+     "speed",
+     "dribblers",
+     "giants"
+    ],
+    "challenge": {
+     "stat": "my_reb",
+     "goal": 3,
+     "text": "Gana cogiendo 3 rebotes o más"
+    },
+    "promo": {
+     "coins": 600,
+     "gems": 13
+    },
+    "challenge_reward": {
+     "coins": 310,
+     "gems": 4
+    }
+   },
+   {
+    "name": "PLATA I",
+    "level": 0.48,
+    "styles": [
+     "dribblers",
+     "defenders",
+     "shooters"
+    ],
+    "challenge": {
+     "stat": "my_def",
+     "goal": 2,
+     "text": "Gana con 2 robos o tapones tuyos"
+    },
+    "promo": {
+     "coins": 700,
+     "gems": 15
+    },
+    "challenge_reward": {
+     "coins": 350,
+     "gems": 4
+    }
+   },
+   {
+    "name": "ORO III",
+    "level": 0.56,
+    "styles": [
+     "defenders",
+     "dunkers",
+     "speed"
+    ],
+    "challenge": {
+     "stat": "my_tpm",
+     "goal": 2,
+     "text": "Gana metiendo 2 triples"
+    },
+    "promo": {
+     "coins": 800,
+     "gems": 17
+    },
+    "challenge_reward": {
+     "coins": 390,
+     "gems": 5
+    }
+   },
+   {
+    "name": "ORO II",
+    "level": 0.64,
+    "styles": [
+     "dunkers",
+     "passers",
+     "giants"
+    ],
+    "challenge": {
+     "stat": "my_dnk",
+     "goal": 2,
+     "text": "Gana con 2 mates tuyos"
+    },
+    "promo": {
+     "coins": 900,
+     "gems": 19
+    },
+    "challenge_reward": {
+     "coins": 430,
+     "gems": 5
+    }
+   },
+   {
+    "name": "ORO I",
+    "level": 0.72,
+    "styles": [
+     "passers",
+     "shooters",
+     "defenders"
+    ],
+    "challenge": {
+     "stat": "margin",
+     "goal": 6,
+     "text": "Gana por 6 puntos o más"
+    },
+    "promo": {
+     "coins": 1000,
+     "gems": 21
+    },
+    "challenge_reward": {
+     "coins": 470,
+     "gems": 5
+    }
+   },
+   {
+    "name": "PLATINO",
+    "level": 0.82,
+    "styles": [
+     "speed",
+     "dunkers",
+     "dribblers",
+     "giants"
+    ],
+    "challenge": {
+     "stat": "my_ast",
+     "goal": 3,
+     "text": "Gana dando 3 asistencias o más"
+    },
+    "promo": {
+     "coins": 1100,
+     "gems": 33
+    },
+    "challenge_reward": {
+     "coins": 510,
+     "gems": 6
+    }
+   },
+   {
+    "name": "DIAMANTE",
+    "level": 0.92,
+    "styles": [
+     "defenders",
+     "passers",
+     "shooters",
+     "dunkers"
+    ],
+    "challenge": {
+     "stat": "opp_max",
+     "goal": 8,
+     "text": "Gana dejando al rival en 8 puntos o menos"
+    },
+    "promo": {
+     "coins": 1200,
+     "gems": 35
+    },
+    "challenge_reward": {
+     "coins": 550,
+     "gems": 6
+    }
+   },
+   {
+    "name": "ELITE",
+    "level": 1.02,
+    "styles": [
+     "shooters",
+     "giants",
+     "speed",
+     "dribblers",
+     "defenders"
+    ],
+    "challenge": {
+     "stat": "my_pts",
+     "goal": 9,
+     "text": "Gana anotando tú 9 puntos o más"
+    },
+    "promo": {
+     "coins": 1300,
+     "gems": 37
+    },
+    "challenge_reward": {
+     "coins": 590,
+     "gems": 6
+    }
+   },
+   {
+    "name": "LEYENDA",
+    "level": 1.12,
+    "styles": [
+     "shooters",
+     "giants",
+     "speed",
+     "dribblers",
+     "defenders",
+     "dunkers",
+     "passers"
+    ],
+    "challenge": {
+     "stat": "margin",
+     "goal": 8,
+     "text": "Gana por 8 puntos o más"
+    },
+    "promo": {},
+    "challenge_reward": {
+     "coins": 630,
+     "gems": 7
+    }
+   }
+  ]
+ },
+ "lastshot": {
+  "text": "20 finales de partido: marcador, tiempo y balón ya decididos. Si el reloj llega a cero con el tiro en el aire, la canasta vale. En LAST SHOT no hay prórroga: el empate es derrota. Premio la primera vez que superas cada uno.",
+  "open_ahead": 5,
+  "list": [
+   {
+    "id": "ls01",
+    "title": "UNO ABAJO",
+    "intro": "Pierdes de uno y quedan 6 segundos. El balón es tuyo: una canasta y lo ganas.",
+    "tip": "Ataca pronto: si el tiempo llega a cero con el tiro en el aire, la canasta vale.",
+    "setup": {
+     "format": 3,
+     "human": "selected",
+     "mates": [
+      "C",
+      "SF"
+     ],
+     "rivals": [
+      "PG",
+      "SF",
+      "C"
+     ],
+     "score": [
+      13,
+      14
+     ],
+     "time": 6,
+     "first": 0,
+     "ai_level": 0.35
+    },
+    "end": "clutch",
+    "objectives": [
+     {
+      "stat": "win",
+      "goal": 1,
+      "text": "Acaba ganando"
+     }
+    ],
+    "reward": {
+     "coins": 100,
+     "xp": 120
+    }
+   },
+   {
+    "id": "ls02",
+    "title": "TRIPLE O NADA",
+    "intro": "Pierdes de dos con 6 segundos. Aquí no hay prórroga: un dos solo empata y el empate es derrota.",
+    "tip": "Busca el tiro fuera del arco; si te cierran, pasa al compañero libre que esté detrás de la línea.",
+    "setup": {
+     "format": 3,
+     "human": "selected",
+     "mates": [
+      "C",
+      "SF"
+     ],
+     "rivals": [
+      "PG",
+      "SF",
+      "C"
+     ],
+     "score": [
+      12,
+      14
+     ],
+     "time": 6,
+     "first": 0,
+     "ai_level": 0.35
+    },
+    "end": "clutch",
+    "objectives": [
+     {
+      "stat": "win",
+      "goal": 1,
+      "text": "Acaba ganando"
+     }
+    ],
+    "reward": {
+     "coins": 110,
+     "xp": 130
+    }
+   },
+   {
+    "id": "ls03",
+    "title": "AGUANTA",
+    "intro": "Ganas de uno, pero el balón es del rival y quedan 8 segundos. Que no anoten.",
+    "tip": "Defiende con el arco verde entre tu rival y el aro. No robes a lo loco: una falta de posición le deja solo.",
+    "setup": {
+     "format": 3,
+     "human": "selected",
+     "mates": [
+      "C",
+      "SF"
+     ],
+     "rivals": [
+      "PG",
+      "SF",
+      "C"
+     ],
+     "score": [
+      15,
+      14
+     ],
+     "time": 8,
+     "first": 1,
+     "ai_level": 0.4
+    },
+    "end": "clutch",
+    "objectives": [
+     {
+      "stat": "win",
+      "goal": 1,
+      "text": "Acaba ganando"
+     }
+    ],
+    "reward": {
+     "coins": 110,
+     "xp": 130
+    }
+   },
+   {
+    "id": "ls04",
+    "title": "ROBA Y ANOTA",
+    "intro": "Pierdes de uno, el balón es suyo y quedan 12 segundos. Hay que recuperar y anotar.",
+    "tip": "Presiona al que bota; tras recuperar, saca el balón fuera del arco antes de tirar.",
+    "setup": {
+     "format": 3,
+     "human": "selected",
+     "mates": [
+      "C",
+      "SF"
+     ],
+     "rivals": [
+      "PG",
+      "SF",
+      "C"
+     ],
+     "score": [
+      10,
+      11
+     ],
+     "time": 12,
+     "first": 1,
+     "ai_level": 0.4
+    },
+    "end": "clutch",
+    "objectives": [
+     {
+      "stat": "stops",
+      "goal": 1,
+      "text": "Recuperad el balón (robo, tapón o rebote defensivo)"
+     },
+     {
+      "stat": "win",
+      "goal": 1,
+      "text": "Acaba ganando"
+     }
+    ],
+    "reward": {
+     "coins": 130,
+     "xp": 150
+    }
+   },
+   {
+    "id": "ls05",
+    "title": "SEGUNDA OPORTUNIDAD",
+    "intro": "Pierdes de uno, 10 segundos. El primer tiro casi nunca entra: tu trabajo es el rebote ofensivo.",
+    "tip": "Tras el tiro, mantén BLOQUEAR para ganar la posición y pulsa REBOTE cuando el balón baje.",
+    "setup": {
+     "format": 2,
+     "human": "selected",
+     "mates": [
+      "C"
+     ],
+     "rivals": [
+      "PG",
+      "C"
+     ],
+     "score": [
+      14,
+      15
+     ],
+     "time": 10,
+     "first": 0,
+     "ai_level": 0.4
+    },
+    "end": "clutch",
+    "objectives": [
+     {
+      "stat": "oreb",
+      "goal": 1,
+      "text": "Coge un rebote ofensivo"
+     },
+     {
+      "stat": "win",
+      "goal": 1,
+      "text": "Acaba ganando"
+     }
+    ],
+    "reward": {
+     "coins": 140,
+     "xp": 160
+    }
+   },
+   {
+    "id": "ls06",
+    "title": "ASISTENCIA GANADORA",
+    "intro": "Pierdes de uno con 7 segundos. Te van a doblar: la canasta ganadora la mete un compañero con tu pase.",
+    "tip": "Atrae a dos defensores y pasa al que se queda solo. La asistencia cuenta si anota en menos de 5 s.",
+    "setup": {
+     "format": 3,
+     "human": "selected",
+     "mates": [
+      "C",
+      "SF"
+     ],
+     "rivals": [
+      "PG",
+      "SF",
+      "C"
+     ],
+     "score": [
+      13,
+      14
+     ],
+     "time": 7,
+     "first": 0,
+     "ai_level": 0.42
+    },
+    "end": "clutch",
+    "objectives": [
+     {
+      "stat": "ast",
+      "goal": 1,
+      "text": "Da una asistencia"
+     },
+     {
+      "stat": "win",
+      "goal": 1,
+      "text": "Acaba ganando"
+     }
+    ],
+    "reward": {
+     "coins": 140,
+     "xp": 160
+    }
+   },
+   {
+    "id": "ls07",
+    "title": "EMPATE A DIEZ",
+    "intro": "Uno contra uno, empate a 10 y 8 segundos. El último ataque es tuyo.",
+    "tip": "Un regate bien leído deja a tu rival desequilibrado: tira justo después.",
+    "setup": {
+     "format": 1,
+     "human": "selected",
+     "mates": [],
+     "rivals": [
+      "SF"
+     ],
+     "score": [
+      10,
+      10
+     ],
+     "time": 8,
+     "first": 0,
+     "ai_level": 0.45
+    },
+    "end": "clutch",
+    "objectives": [
+     {
+      "stat": "win",
+      "goal": 1,
+      "text": "Acaba ganando"
+     }
+    ],
+    "reward": {
+     "coins": 150,
+     "xp": 170
+    }
+   },
+   {
+    "id": "ls08",
+    "title": "TRES ABAJO",
+    "intro": "Pierdes de tres y quedan 14 segundos. Un triple empata... y el empate no sirve. Hacen falta dos canastas o un triple y una parada.",
+    "tip": "Anota rápido y defiende el siguiente ataque, o busca un triple y la recuperación.",
+    "setup": {
+     "format": 3,
+     "human": "selected",
+     "mates": [
+      "C",
+      "SF"
+     ],
+     "rivals": [
+      "PG",
+      "SF",
+      "C"
+     ],
+     "score": [
+      11,
+      14
+     ],
+     "time": 14,
+     "first": 0,
+     "ai_level": 0.42
+    },
+    "end": "clutch",
+    "objectives": [
+     {
+      "stat": "win",
+      "goal": 1,
+      "text": "Acaba ganando"
+     }
+    ],
+    "reward": {
+     "coins": 160,
+     "xp": 180,
+     "gems": 2
+    }
+   },
+   {
+    "id": "ls09",
+    "title": "MATE FINAL",
+    "intro": "Dos contra dos, pierdes de uno y quedan 7 segundos. El público quiere un mate.",
+    "tip": "Ataca el aro con carrerilla; si el pívot rival te espera, pasa y que machaque tu compañero... pero el mate debe ser tuyo.",
+    "setup": {
+     "format": 2,
+     "human": "selected",
+     "mates": [
+      "C"
+     ],
+     "rivals": [
+      "PG",
+      "C"
+     ],
+     "score": [
+      12,
+      13
+     ],
+     "time": 7,
+     "first": 0,
+     "ai_level": 0.45
+    },
+    "end": "clutch",
+    "objectives": [
+     {
+      "stat": "dunks",
+      "goal": 1,
+      "text": "Gana con un mate tuyo"
+     },
+     {
+      "stat": "win",
+      "goal": 1,
+      "text": "Acaba ganando"
+     }
+    ],
+    "reward": {
+     "coins": 160,
+     "xp": 180
+    }
+   },
+   {
+    "id": "ls10",
+    "title": "EL TAPÓN",
+    "intro": "Uno contra uno: ganas de uno, el balón es suyo y quedan 7 segundos. Para su último tiro.",
+    "tip": "Salta cuando él salte, no antes: si picas en la finta, te supera.",
+    "setup": {
+     "format": 1,
+     "human": "selected",
+     "mates": [],
+     "rivals": [
+      "SF"
+     ],
+     "score": [
+      13,
+      12
+     ],
+     "time": 7,
+     "first": 1,
+     "ai_level": 0.5
+    },
+    "end": "clutch",
+    "objectives": [
+     {
+      "stat": "my_stops",
+      "goal": 1,
+      "text": "Roba o tapona tú"
+     },
+     {
+      "stat": "win",
+      "goal": 1,
+      "text": "Acaba ganando"
+     }
+    ],
+    "reward": {
+     "coins": 170,
+     "xp": 190
+    }
+   },
+   {
+    "id": "ls11",
+    "title": "CONTRA LOS GIGANTES",
+    "intro": "Los IRON DOCKS cierran la zona. Pierdes de uno, 9 segundos.",
+    "tip": "No entres contra dos gigantes: tiro de media distancia o pase a la esquina.",
+    "setup": {
+     "format": 3,
+     "human": "selected",
+     "mates": [
+      "C",
+      "SF"
+     ],
+     "rivals": [
+      "C",
+      "PF",
+      "SF"
+     ],
+     "score": [
+      14,
+      15
+     ],
+     "time": 9,
+     "first": 0,
+     "ai_level": 0.5,
+     "rival_style": "giants"
+    },
+    "end": "clutch",
+    "objectives": [
+     {
+      "stat": "win",
+      "goal": 1,
+      "text": "Acaba ganando"
+     }
+    ],
+    "reward": {
+     "coins": 170,
+     "xp": 190
+    }
+   },
+   {
+    "id": "ls12",
+    "title": "CONTRA LOS TIRADORES",
+    "intro": "Ganas de dos ante los NEON VIPERS, que tienen el balón y 10 segundos. Un triple te mata.",
+    "tip": "Sal a los tiradores: no les dejes tirar solos fuera del arco. Si anotan de dos, hay prórroga... y aquí no la hay: empatar es perder.",
+    "setup": {
+     "format": 3,
+     "human": "selected",
+     "mates": [
+      "C",
+      "SF"
+     ],
+     "rivals": [
+      "SG",
+      "SF",
+      "PG"
+     ],
+     "score": [
+      15,
+      13
+     ],
+     "time": 10,
+     "first": 1,
+     "ai_level": 0.5,
+     "rival_style": "shooters"
+    },
+    "end": "clutch",
+    "objectives": [
+     {
+      "stat": "win",
+      "goal": 1,
+      "text": "Acaba ganando"
+     }
+    ],
+    "reward": {
+     "coins": 180,
+     "xp": 200
+    }
+   },
+   {
+    "id": "ls13",
+    "title": "CUATRO ABAJO",
+    "intro": "Dos contra dos, pierdes de cuatro y quedan 18 segundos.",
+    "tip": "Canasta rápida, defensa fuerte y otra canasta. No gastes la posesión entera.",
+    "setup": {
+     "format": 2,
+     "human": "selected",
+     "mates": [
+      "C"
+     ],
+     "rivals": [
+      "PG",
+      "C"
+     ],
+     "score": [
+      9,
+      13
+     ],
+     "time": 18,
+     "first": 0,
+     "ai_level": 0.5
+    },
+    "end": "clutch",
+    "objectives": [
+     {
+      "stat": "win",
+      "goal": 1,
+      "text": "Acaba ganando"
+     }
+    ],
+    "reward": {
+     "coins": 190,
+     "xp": 210,
+     "gems": 2
+    }
+   },
+   {
+    "id": "ls14",
+    "title": "SAQUE RÁPIDO",
+    "intro": "Pierdes de dos y quedan 4 segundos. No hay tiempo para jugadas.",
+    "tip": "Tira en cuanto tengas un hueco: con 4 segundos, el mejor tiro es el primero.",
+    "setup": {
+     "format": 3,
+     "human": "selected",
+     "mates": [
+      "C",
+      "SF"
+     ],
+     "rivals": [
+      "PG",
+      "SF",
+      "C"
+     ],
+     "score": [
+      13,
+      15
+     ],
+     "time": 4,
+     "first": 0,
+     "ai_level": 0.5
+    },
+    "end": "clutch",
+    "objectives": [
+     {
+      "stat": "win",
+      "goal": 1,
+      "text": "Acaba ganando"
+     }
+    ],
+    "reward": {
+     "coins": 190,
+     "xp": 210
+    }
+   },
+   {
+    "id": "ls15",
+    "title": "EL PÍVOT DECIDE",
+    "intro": "Juegas con ROCCO (prestado). Pierdes de uno y quedan 8 segundos. La canasta tiene que ser dentro.",
+    "tip": "Juego de espaldas: empuja hacia el aro y suelta el gancho.",
+    "setup": {
+     "format": 3,
+     "human": "rocco",
+     "mates": [
+      "PG",
+      "SF"
+     ],
+     "rivals": [
+      "PG",
+      "SF",
+      "C"
+     ],
+     "score": [
+      12,
+      13
+     ],
+     "time": 8,
+     "first": 0,
+     "ai_level": 0.52
+    },
+    "end": "clutch",
+    "objectives": [
+     {
+      "stat": "inside_makes",
+      "goal": 1,
+      "text": "Anota cerca del aro"
+     },
+     {
+      "stat": "win",
+      "goal": 1,
+      "text": "Acaba ganando"
+     }
+    ],
+    "reward": {
+     "coins": 200,
+     "xp": 220
+    }
+   },
+   {
+    "id": "ls16",
+    "title": "LA TIRADORA",
+    "intro": "Juegas con MIRA (prestada). Pierdes de dos con 7 segundos: necesitas un triple.",
+    "tip": "Usa la pantalla del pívot y suelta en verde.",
+    "setup": {
+     "format": 3,
+     "human": "mira",
+     "mates": [
+      "PG",
+      "C"
+     ],
+     "rivals": [
+      "PG",
+      "SF",
+      "C"
+     ],
+     "score": [
+      12,
+      14
+     ],
+     "time": 7,
+     "first": 0,
+     "ai_level": 0.55
+    },
+    "end": "clutch",
+    "objectives": [
+     {
+      "stat": "threes",
+      "goal": 1,
+      "text": "Mete un triple"
+     },
+     {
+      "stat": "win",
+      "goal": 1,
+      "text": "Acaba ganando"
+     }
+    ],
+    "reward": {
+     "coins": 200,
+     "xp": 220,
+     "gems": 2
+    }
+   },
+   {
+    "id": "ls17",
+    "title": "MANOS RÁPIDAS",
+    "intro": "Juegas con KAI (prestado) contra los LOW LIGHTS, que roban todo. Pierdes de uno, 9 segundos, y no puedes perder el balón.",
+    "tip": "Protege el balón: pasa antes de que te encierren dos.",
+    "setup": {
+     "format": 3,
+     "human": "kai",
+     "mates": [
+      "C",
+      "SF"
+     ],
+     "rivals": [
+      "SF",
+      "PF",
+      "PG"
+     ],
+     "score": [
+      13,
+      14
+     ],
+     "time": 9,
+     "first": 0,
+     "ai_level": 0.58,
+     "rival_style": "defenders"
+    },
+    "end": "clutch",
+    "objectives": [
+     {
+      "stat": "win",
+      "goal": 1,
+      "text": "Acaba ganando"
+     }
+    ],
+    "reward": {
+     "coins": 210,
+     "xp": 230
+    },
+    "fails": [
+     {
+      "stat": "lost",
+      "limit": 1,
+      "text": "Pierdes el balón"
+     }
+    ]
+   },
+   {
+    "id": "ls18",
+    "title": "VELOCIDAD",
+    "intro": "Dos contra dos: ganas de uno contra los SKYLINE JETS, que sacan con 10 segundos. Van a correr.",
+    "tip": "Vuelve rápido y cierra el camino al aro: el arco verde delante.",
+    "setup": {
+     "format": 2,
+     "human": "selected",
+     "mates": [
+      "C"
+     ],
+     "rivals": [
+      "PG",
+      "SG"
+     ],
+     "score": [
+      13,
+      12
+     ],
+     "time": 10,
+     "first": 1,
+     "ai_level": 0.62,
+     "rival_style": "speed"
+    },
+    "end": "clutch",
+    "objectives": [
+     {
+      "stat": "win",
+      "goal": 1,
+      "text": "Acaba ganando"
+     }
+    ],
+    "reward": {
+     "coins": 220,
+     "xp": 240
+    }
+   },
+   {
+    "id": "ls19",
+    "title": "MUERTE SÚBITA",
+    "intro": "Empate a 15, balón para el rival y 20 segundos. Para su ataque y gana con el tuyo.",
+    "tip": "Primero defiende; luego no tengas prisa, pero tira antes de la bocina.",
+    "setup": {
+     "format": 3,
+     "human": "selected",
+     "mates": [
+      "C",
+      "SF"
+     ],
+     "rivals": [
+      "PG",
+      "SF",
+      "C"
+     ],
+     "score": [
+      15,
+      15
+     ],
+     "time": 20,
+     "first": 1,
+     "ai_level": 0.68
+    },
+    "end": "clutch",
+    "objectives": [
+     {
+      "stat": "win",
+      "goal": 1,
+      "text": "Acaba ganando"
+     }
+    ],
+    "reward": {
+     "coins": 240,
+     "xp": 260,
+     "gems": 3
+    }
+   },
+   {
+    "id": "ls20",
+    "title": "LA REMONTADA",
+    "intro": "Pierdes de seis contra un rival difícil y quedan 30 segundos. Parece imposible.",
+    "tip": "Triples rápidos y robos: cada posesión cuenta. Si anotas, defiende sin falta de posición.",
+    "setup": {
+     "format": 3,
+     "human": "selected",
+     "mates": [
+      "C",
+      "SF"
+     ],
+     "rivals": [
+      "PG",
+      "SF",
+      "C"
+     ],
+     "score": [
+      8,
+      14
+     ],
+     "time": 30,
+     "first": 0,
+     "ai_level": 0.75
+    },
+    "end": "clutch",
+    "objectives": [
+     {
+      "stat": "win",
+      "goal": 1,
+      "text": "Acaba ganando"
+     }
+    ],
+    "reward": {
+     "coins": 300,
+     "xp": 300,
+     "gems": 5
+    }
+   }
+  ]
+ },
+ "events": {
+  "text": "Un evento cada día de la semana, con un tema que cambia cada semana. Se calculan con la fecha del dispositivo: si la cambias o viajas, simplemente ves el evento de ese día (nada se bloquea). Premio una vez por día.",
+  "reward": {
+   "coins": 250,
+   "gems": 5,
+   "xp": 150
+  },
+  "days": {
+   "1": {
+    "id": "mon",
+    "name": "ENTRENAMIENTO ESPECIAL",
+    "kind": "scenario",
+    "def": {
+     "title": "ENTRENAMIENTO ESPECIAL",
+     "intro": "Uno contra uno de práctica con objetivos: anota después de un regate o movimiento y para un ataque.",
+     "tip": "Las canastas tras regate, finta, giro o paso atrás cuentan.",
+     "setup": {
+      "format": 1,
+      "human": "selected",
+      "mates": [],
+      "rivals": [
+       "SF"
+      ],
+      "time": 150,
+      "ai_level": 0.3
+     },
+     "end": "objectives",
+     "objectives": [
+      {
+       "stat": "skill_makes",
+       "goal": 2,
+       "text": "Anota 2 veces tras un regate o movimiento"
+      },
+      {
+       "stat": "my_stops",
+       "goal": 1,
+       "text": "Roba o tapona 1 vez"
+      }
+     ]
+    }
+   },
+   "2": {
+    "id": "tue",
+    "name": "NOCHE DE TRIPLES",
+    "kind": "scenario",
+    "def": {
+     "title": "NOCHE DE TRIPLES",
+     "intro": "Dos contra dos donde el triple vale 4 puntos. Gana metiendo al menos 2 triples tuyos.",
+     "tip": "Fuera del arco y en verde: cada triple vale 4.",
+     "setup": {
+      "format": 2,
+      "human": "selected",
+      "mates": [
+       "C"
+      ],
+      "rivals": [
+       "SG",
+       "SF"
+      ],
+      "time": 180,
+      "target": 15,
+      "ai_level": 0.45,
+      "rival_style": "shooters",
+      "pts_three": 4
+     },
+     "end": "clutch",
+     "objectives": [
+      {
+       "stat": "threes",
+       "goal": 2,
+       "text": "Mete 2 triples"
+      },
+      {
+       "stat": "win",
+       "goal": 1,
+       "text": "Gana el partido"
+      }
+     ]
+    }
+   },
+   "3": {
+    "id": "wed",
+    "name": "DESAFÍO DEFENSIVO",
+    "kind": "scenario",
+    "def": {
+     "title": "DESAFÍO DEFENSIVO",
+     "intro": "Tres contra tres durante 90 segundos: recuperad 3 balones sin que el rival llegue a 8 puntos.",
+     "tip": "Arco verde, ayudas y rebote: el rival empieza con el balón.",
+     "setup": {
+      "format": 3,
+      "human": "selected",
+      "mates": [
+       "C",
+       "SF"
+      ],
+      "rivals": [
+       "PG",
+       "SF",
+       "C"
+      ],
+      "time": 90,
+      "first": 1,
+      "ai_level": 0.55
+     },
+     "end": "survive",
+     "objectives": [
+      {
+       "stat": "stops",
+       "goal": 3,
+       "text": "Recuperad 3 balones"
+      }
+     ],
+     "fails": [
+      {
+       "stat": "opp_pts",
+       "limit": 8,
+       "text": "El rival llega a 8 puntos"
+      }
+     ]
+    }
+   },
+   "4": {
+    "id": "thu",
+    "name": "NOCHE DE REGATES",
+    "kind": "scenario",
+    "def": {
+     "title": "NOCHE DE REGATES",
+     "intro": "Uno contra uno contra un rival regateador: anota 3 veces tras un regate o movimiento sin perder 3 balones.",
+     "tip": "Cambia de regate: si repites el mismo, el defensor te lee antes.",
+     "setup": {
+      "format": 1,
+      "human": "selected",
+      "mates": [],
+      "rivals": [
+       "PG"
+      ],
+      "time": 180,
+      "ai_level": 0.45,
+      "rival_style": "dribblers"
+     },
+     "end": "objectives",
+     "objectives": [
+      {
+       "stat": "skill_makes",
+       "goal": 3,
+       "text": "Anota 3 veces tras un regate o movimiento"
+      }
+     ],
+     "fails": [
+      {
+       "stat": "lost",
+       "limit": 3,
+       "text": "Pierdes 3 balones"
+      }
+     ]
+    }
+   },
+   "5": {
+    "id": "fri",
+    "name": "RIOT NIGHT",
+    "kind": "scenario",
+    "def": {
+     "title": "RIOT NIGHT",
+     "intro": "La noche del viernes: tres contra tres ante los CRATE KINGS, y el mate vale 3 puntos.",
+     "tip": "Corre al aro y busca el alley-oop: cada mate vale 3.",
+     "setup": {
+      "format": 3,
+      "human": "selected",
+      "mates": [
+       "C",
+       "SF"
+      ],
+      "rivals": [
+       "PF",
+       "SF",
+       "C"
+      ],
+      "time": 180,
+      "target": 15,
+      "ai_level": 0.7,
+      "rival_style": "dunkers",
+      "pts_dunk": 3,
+      "court": "skyline"
+     },
+     "end": "clutch",
+     "objectives": [
+      {
+       "stat": "win",
+       "goal": 1,
+       "text": "Gana el partido"
+      }
+     ]
+    }
+   },
+   "6": {
+    "id": "sat",
+    "name": "GRAN TORNEO 3X3",
+    "kind": "link",
+    "mode": "cup",
+    "goal": 1,
+    "text": "Gana hoy un partido de la RIOT CUP (cualquier dificultad)."
+   },
+   "0": {
+    "id": "sun",
+    "name": "KING OF THE COURT",
+    "kind": "link",
+    "mode": "kotc",
+    "goal": 3,
+    "text": "Gana hoy 3 partidos seguidos en KING OF THE COURT."
+   }
+  },
+  "themes": [
+   {
+    "id": "dunks",
+    "name": "SEMANA DE MATES",
+    "text": "El mate vale 3 puntos.",
+    "mods": {
+     "pts_dunk": 3
+    }
+   },
+   {
+    "id": "threes",
+    "name": "FESTIVAL DE TRIPLES",
+    "text": "El triple vale 4 puntos.",
+    "mods": {
+     "pts_three": 4
+    }
+   },
+   {
+    "id": "guards",
+    "name": "SEMANA DE BASES",
+    "text": "Juegas con un base prestado (KAI o VEX).",
+    "mods": {
+     "human_pos": "PG"
+    }
+   },
+   {
+    "id": "bigs",
+    "name": "SEMANA DE PÍVOTS",
+    "text": "Juegas con un pívot prestado (ROCCO).",
+    "mods": {
+     "human_pos": "C"
+    }
+   },
+   {
+    "id": "noskills",
+    "name": "TORNEO SIN HABILIDADES",
+    "text": "Nadie lleva habilidades.",
+    "mods": {
+     "no_skills": true
+    }
+   },
+   {
+    "id": "normal",
+    "name": "ESTADÍSTICAS NORMALIZADAS",
+    "text": "Sin talentos ni bonus de estrellas: solo los atributos base.",
+    "mods": {
+     "no_talents": true
+    }
+   },
+   {
+    "id": "comeback",
+    "name": "SEMANA DE REMONTADAS",
+    "text": "Los partidos del evento empiezan 0-4 en contra.",
+    "mods": {
+     "score": [
+      0,
+      4
+     ]
+    }
+   },
+   {
+    "id": "random",
+    "name": "EQUIPOS ALEATORIOS",
+    "text": "Tu personaje del evento sale al azar (cambia cada día), aunque no lo tengas fichado.",
+    "mods": {
+     "random_human": true
+    }
+   },
+   {
+    "id": "rebounds",
+    "name": "CAMPEONATO DE REBOTES",
+    "text": "Además: coge 3 rebotes.",
+    "mods": {
+     "extra_objective": {
+      "stat": "reb",
+      "goal": 3,
+      "text": "Coge 3 rebotes"
+     }
+    }
+   },
+   {
+    "id": "summer",
+    "name": "ESPECIAL DE VERANO",
+    "text": "Todo el evento en PIER 9, junto al mar.",
+    "mods": {
+     "court": "pier9"
+    }
+   },
+   {
+    "id": "night",
+    "name": "ESPECIAL NOCTURNO",
+    "text": "Todo el evento en SKYLINE, de noche.",
+    "mods": {
+     "court": "skyline"
+    }
+   },
+   {
+    "id": "veterans",
+    "name": "TORNEO DE VETERANOS",
+    "text": "Rivales más listos (+15 % de IA) y +50 % de premio.",
+    "mods": {
+     "ai_bonus": 0.15,
+     "reward_mult": 1.5
+    }
+   }
+  ]
+ },
+ "rival": {
+  "text": "Elige un equipo temático y juega contra su estrategia: triples, gigantes, regate, defensa, velocidad, mates o pase. 3 contra 3. La primera victoria contra cada estilo da premio (una vez por estilo y dificultad).",
+  "target": 15,
+  "minutes": 3,
+  "levels": {
+   "easy": 0.25,
+   "normal": 0.5,
+   "hard": 0.85
+  },
+  "first_win": {
+   "easy": {
+    "coins": 150
+   },
+   "normal": {
+    "coins": 300,
+    "gems": 3
+   },
+   "hard": {
+    "coins": 500,
+    "gems": 8
+   }
+  },
+  "teams": [
+   "vipers",
+   "docks",
+   "rats",
+   "lowlights",
+   "jets",
+   "crates",
+   "glass"
+  ]
+ }
+}

@@ -1,5 +1,44 @@
 # Cambios
 
+## v0.18 · 2026-12-17 · Fase 4 del encargo integral: modos offline
+Todos los modos se juegan contra la IA en el dispositivo. No hay jugadores humanos, perfiles conectados,
+emparejamiento ni clasificaciones mundiales, y las pantallas lo dicen. Detalle en `docs/MODES.md`.
+- **MODOS**, botón nuevo en la portada, con acceso a cada modo y su estado.
+- **STREET LEAGUE** (liga offline):
+  - 13 divisiones, de BRONCE III a LEYENDA, con la IA del 8 % al 112 % y cada vez más estilos de rival;
+  - puntos de liga: +30 por victoria (+10 si es amplia), −10 por derrota; con 100 subes de división;
+  - no se baja de división; premio de ascenso y un reto por división, que se paga una vez.
+- **RIOT CUP**:
+  - torneo de 8 equipos (cuartos, semifinal y final) con cuadro barajado y guardado entre partidos;
+  - resultados coherentes en los cruces de la IA;
+  - 3 dificultades (copa de bronce, plata y oro), premios de semifinalista, finalista y campeón, vitrina de
+    trofeos y ABANDONAR COPA.
+- **KING OF THE COURT**:
+  - 1 contra 1 en racha: el rival cambia en cada partido y la IA sube del 20 % al 112 %;
+  - récord personal e hitos a 3, 5, 10, 15 y 20 victorias, que se cobran una sola vez;
+  - salir o reiniciar a mitad de partido cuenta como derrota (se avisa).
+- **LAST SHOT**: 20 finales de partido con marcador, tiempo y balón ya decididos; por ejemplo, triple o nada,
+  aguantar la última defensa, robar y anotar, rebote ofensivo, asistencia ganadora, mate final, tapón, contra
+  gigantes o tiradores, el pívot decide, la tiradora y la remontada. Sin prórroga (el empate es derrota). Al
+  principio hay 5 abiertas.
+- **RIVAL NIGHT**: 7 equipos temáticos (TIRADORES, GIGANTES, REGATEADORES, DEFENSORES, VELOCISTAS, MATADORES y
+  ASISTENTES) en 3 dificultades. La primera victoria contra cada estilo da premio.
+- **EVENTO DE HOY**:
+  - lunes, entrenamiento especial; martes, noche de triples (el triple vale 4); miércoles, desafío defensivo;
+    jueves, noche de regates; viernes, RIOT NIGHT (el mate vale 3); sábado, gran torneo (gana en la RIOT CUP);
+    domingo, KING OF THE COURT (3 seguidas);
+  - **tema de la semana**: 12 temas hechos con modificadores de reglas (valor del triple o del mate, sin
+    habilidades, sin talentos, personaje prestado, remontada, rebotes, cancha, veteranos);
+  - premio una vez por día; cambiar la fecha no bloquea nada.
+- **IA de nivel continuo** (`TeamAI.set_level`, de 0 a 1,15) y **estilos de equipo** (`set_style`): solo cambian
+  decisiones, nunca las físicas. Los partidos normales no cambian.
+- **Canasta sobre la bocina**, en todos los partidos: si el tiempo se acaba con el tiro en el aire, se espera a ver
+  si entra.
+- Reglas especiales que entiende cualquier partido: `pts_three`, `pts_dunk` y `score` (marcador inicial).
+- La pantalla de resultados de un modo muestra el avance del modo y el botón SIGUIENTE. MENÚ vuelve al modo.
+- El marcador y los resultados llevan el nombre del equipo rival.
+- Pruebas: `tests/tests_v18.gd` (114). Capturas: `tools/shots_v18.tscn`.
+
 ## v0.17 · 2026-12-17 · Fase 3 del encargo integral: STREET RECRUITMENT, estrellas, inventario y probador
 - **Personajes nuevos** (modelos VRoid CC0 de base, generados con `blender/build_vroid.py`):
   - **VEX** #0, base ELITE, 1,88 m, cresta cian. Exclusiva «Primer paso»: la salida del regate dura más y la

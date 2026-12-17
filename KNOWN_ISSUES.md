@@ -13,6 +13,20 @@
   probable es la política de seguridad del visor con WebAssembly o la memoria de Safari (~40 MB de descarga).
 - Al cargar la web no hay barra de progreso real mientras baja el motor (solo una barra indeterminada).
 
+## v0.18 (modos offline)
+- Las 20 situaciones de LAST SHOT y los eventos **no se han jugado a mano**. Solo sé que empiezan con su marcador,
+  tiempo y balón y que terminan bien. Su dificultad real está sin medir.
+- En los partidos de prueba sin mandos, la IA rival (nivel 0,5) solía ganar las situaciones de ataque, pero eso no
+  dice cómo se sienten con un jugador.
+- La IA de nivel 1,02–1,15 (ELITE, LEYENDA, copa de oro) es «difícil, algo más rápida»; no se ha comprobado que
+  siga siendo divertida.
+- Eventos y premios dependen de la fecha del dispositivo: cambiándola se pueden repetir. Es un guardado local sin
+  servidor, igual que el premio diario.
+- Los cruces de la copa entre equipos de la IA se deciden al 50 % con semilla; no tienen en cuenta el estilo.
+- En LAST SHOT el reloj de posesión (12 s) puede ser mayor que el tiempo que queda; se muestra igual.
+- Salir de KING OF THE COURT a mitad cuenta como derrota también si el juego se cierra (por ejemplo, si Safari
+  descarga la pestaña). Es a propósito, pero puede molestar en el móvil.
+
 ## v0.17 (fichajes, estrellas, inventario)
 - ICON y SECRET existen como categorías con precio, pero **no hay personajes** de esas categorías todavía.
 - La cresta de VEX y las coletas de MIRA se revisaron en capturas con render por software, no en un móvil.

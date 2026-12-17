@@ -38,6 +38,7 @@ func start_match(cfg: Dictionary) -> void:
 	if not c.has("human"):
 		c["human"] = Save.data["selected"]
 	last_cfg = c
+	Modes.on_start(c)       # (v0.18) KING OF THE COURT: un partido abandonado cuenta como derrota
 	var m := Match.new()
 	m.configure(c)
 	_swap(m)

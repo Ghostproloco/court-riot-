@@ -90,8 +90,9 @@ con intensidad (ver sección 8).
 - Probador de ropa.
 - Primeros personajes nuevos.
 
-**Fase 4 (v0.17):** modos Street League, Riot Cup, King of the Court, Triple Contest, Dunk Battle, Last Shot,
-eventos semanales y más misiones y logros.
+**Fase 4 (hecha en la v0.18, ver sección 11):** Street League, Riot Cup, King of the Court, Last Shot, Rival
+Night y eventos semanales. Quedan Triple Contest, Dunk Battle, Survival, Draft, Street Lab, Custom ampliado, Story
+Mode y más misiones y logros ligados a los modos.
 
 **Fase 5 (v0.18):**
 - Resto de personajes.
@@ -105,7 +106,7 @@ eventos semanales y más misiones y logros.
 
 ## 5. En progreso
 
-Nada a medias. La v0.15 está cerrada; lo siguiente está en `NEXT_SESSION.md`.
+Nada a medias. La v0.18 está cerrada; lo siguiente está en `NEXT_SESSION.md`.
 
 ## 6. Terminado y verificado (v0.14)
 
@@ -140,6 +141,22 @@ AUTOMÁTICAMENTE desde la v0.4.
 - El tiro de dos entra un 65 %, por los mates (278 en 60 partidos) y los ganchos.
 - `match.gd`, `menu.gd` y `player.gd` son demasiado grandes.
 - Nada probado en un móvil real: controles, rendimiento, vibración, zonas seguras.
+
+## 11. v0.18 (fase 4 del encargo): modos offline
+
+| Qué | Estado |
+|---|---|
+| Marco de modos (`scripts/modes/`, `data/modes.json`, `Save.data["modes"]`, resultados con SIGUIENTE) | IMPLEMENTADO · VERIFICADO AUTOMÁTICAMENTE · revisado en capturas |
+| IA de nivel continuo (0-1,15) y 7 estilos de equipo | VERIFICADO AUTOMÁTICAMENTE (los niveles 0, 0,5 y 1 coinciden con fácil, normal y difícil; partidos de 45 s sin errores). Equilibrio de la IA contra la IA: ver `docs/balance/v0.18_*` |
+| STREET LEAGUE: 13 divisiones, PL, ascensos, retos, aviso offline | VERIFICADO AUTOMÁTICAMENTE y en captura |
+| RIOT CUP: 8 equipos, cuadro coherente y guardado, 3 dificultades, premios y trofeos | VERIFICADO AUTOMÁTICAMENTE (incluye guardar y cargar a mitad de copa) y en captura |
+| KING OF THE COURT: racha, récord, hitos una vez, abandonar = derrota | VERIFICADO AUTOMÁTICAMENTE y en captura |
+| LAST SHOT: 20 situaciones, final «clutch», 5 abiertas | VERIFICADO AUTOMÁTICAMENTE (las 20 se configuran; 4 se juegan hasta el final sin mandos) y en captura. **No se han jugado a mano**: no se sabe si son demasiado fáciles o difíciles |
+| Canasta sobre la bocina | VERIFICADO AUTOMÁTICAMENTE (reglas) |
+| RIVAL NIGHT: 7 equipos temáticos | VERIFICADO AUTOMÁTICAMENTE y en captura |
+| Eventos semanales con tema y modificadores; cambiar la fecha no bloquea | VERIFICADO AUTOMÁTICAMENTE (7 días, 12 temas aplicados al desafío del martes, premio una vez por fecha, sábado y domingo enlazados) y en captura |
+| TRIPLE CONTEST, DUNK BATTLE, SURVIVAL COURT, DRAFT CHALLENGE, STREET LAB, CUSTOM MATCH ampliado, STORY MODE | PENDIENTE (no aparecen en el menú) |
+| Todo en un iPhone o Android | PENDIENTE DE IPHONE REAL · PENDIENTE DE ANDROID REAL |
 
 ## 10. v0.17 (fase 3 del encargo): STREET RECRUITMENT, estrellas, inventario y probador
 

@@ -33,6 +33,7 @@ var lab_l: Label
 var sc_box: PanelContainer       # desafío / ejercicio: objetivos en vivo
 var sc_l: RichTextLabel
 var intro_panel: Control
+var mode_out := {}            # (v0.18) resultado del modo (rey de la pista, copa, liga) de este partido
 const SEM_NAMES := {"shoot": "TIRAR", "call": "PEDIR", "jump": "SALTO", "pass": "PASAR", "screen": "PANTALLA",
 	"guard": "DEFENSA", "switch": "CAMBIO", "move": "REGATE", "cut": "CORTE", "steal": "ROBAR", "box": "BLOQUEAR"}
 var skill_tw: Tween
@@ -167,7 +168,7 @@ func _scoreboard() -> void:
 	for t in 2:
 		var vb := VBoxContainer.new()
 		vb.add_theme_constant_override("separation", -8)
-		var n := _label(Match.TEAM_NAMES[t], 18, ORANGE if t == 0 else CYAN, f_txt)
+		var n := _label(Match.TEAM_NAMES[t] if t == 0 else str(game.cfg.get("rival_name", Match.TEAM_NAMES[1])), 18, ORANGE if t == 0 else CYAN, f_txt)
 		n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		var sc := _label("0", 44, WHITE, f_big)
 		sc.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -377,6 +378,14 @@ func toggle_pause() -> void:
 	if game.paused:
 		VInput.clear()
 		pause_panel = _menu_panel("PAUSA", [["CONTINUAR", toggle_pause], ["REINICIAR", _restart], ["SALIR AL MENÚ", _to_menu]])
+		if str(game.cfg.get("series", "")) == "kotc":
+			# (v0.18) en KING OF THE COURT salir o reiniciar cuenta como derrota (no se puede esquivar una)
+			var wl := _label("KING OF THE COURT: reiniciar o salir cuenta como DERROTA y la racha vuelve a 0.", 22, ORANGE, f_txt)
+			wl.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+			wl.position = Vector2(-430, -70)
+			wl.custom_minimum_size = Vector2(860, 0)
+			wl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			pause_panel.add_child(wl)
 	elif pause_panel != null:
 		pause_panel.queue_free()
 		pause_panel = null
@@ -415,7 +424,21 @@ func _restart() -> void:
 	get_tree().get_first_node_in_group("app").start_match(game.cfg)
 
 func _to_menu() -> void:
-	get_tree().get_first_node_in_group("app").show_menu("sign" if game.cfg.get("trial", false) else "main")
+	get_tree().get_first_node_in_group("app").show_menu(menu_page())
+
+## (v0.18) Página a la que se vuelve: la del modo del partido (o FICHAR tras una prueba gratis).
+func menu_page() -> String:
+	if game.cfg.get("trial", false):
+		return "sign"
+	var series := str(game.cfg.get("series", ""))
+	if series != "":
+		return series
+	match str(game.cfg.get("mode", "")):
+		"lastshot": return "lastshot"
+		"event": return "events"
+		"career": return "career"
+		"drill": return "train"
+	return "main"
 
 # ------------------------------------------------------------------ resultados
 
@@ -513,7 +536,7 @@ func show_results(result: Dictionary) -> void:
 	var t := _label("VICTORIA" if won else "DERROTA", 76, ORANGE if won else CYAN, f_big)
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vb.add_child(t)
-	var sc := _label("RIOT  %d  —  %d  BLOCK 7" % [result["score"][0], result["score"][1]], 34, WHITE, f_big)
+	var sc := _label("RIOT  %d  —  %d  %s" % [result["score"][0], result["score"][1], str(game.cfg.get("rival_name", "BLOCK 7"))], 34, WHITE, f_big)
 	sc.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vb.add_child(sc)
 	var grid := GridContainer.new()
@@ -526,7 +549,7 @@ func show_results(result: Dictionary) -> void:
 	for p in result["players"]:
 		pi += 1
 		var s: Dictionary = p["stats"]
-		var nm: String = ("» " if p["human"] else "") + Db.chars[p["cid"]]["name"] + (" (R)" if p["team"] == 0 else " (B7)")
+		var nm: String = ("» " if p["human"] else "") + Db.chars[p["cid"]]["name"] + (" (R)" if p["team"] == 0 else (" (RIV)" if game.cfg.has("rival_name") else " (B7)"))
 		if pi == mvp_i:
 			nm += " MVP"
 		var col := ORANGE if p["team"] == 0 else CYAN
@@ -558,17 +581,33 @@ func show_results(result: Dictionary) -> void:
 		clv["level"], "  ¡SUBE!" if clv["level"] > clv["level_before"] else ""], 24, CYAN, f_txt)
 	cl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vb.add_child(cl)
+	# (v0.18) partido de un modo (rey de la pista, copa, liga): avanza el modo y ofrece el siguiente partido
+	var items := [["REPETIR", _restart], ["MENÚ", _to_menu]]
+	if str(game.cfg.get("series", "")) != "":
+		mode_out = Modes.on_result(game.cfg, result, game.match_id)
+		vb.add_theme_constant_override("separation", 2)
+		var mt := _label(str(mode_out.get("title", "")) + "   ·   " + "   ·   ".join(mode_out.get("lines", []) as Array), 21, Color("#ffd23a"), f_txt)
+		mt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		mt.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		mt.custom_minimum_size = Vector2(860, 0)
+		vb.add_child(mt)
+		items = []
+		var nxt: Dictionary = mode_out.get("next", {})
+		if not nxt.is_empty():
+			items.append([str(mode_out.get("next_text", "SIGUIENTE")), func(): get_tree().get_first_node_in_group("app").start_match(nxt)])
+		items.append(["MENÚ", _to_menu])
 	var hb := HBoxContainer.new()
 	hb.alignment = BoxContainer.ALIGNMENT_CENTER
 	hb.add_theme_constant_override("separation", 20)
 	vb.add_child(hb)
-	for it in [["REPETIR", _restart], ["MENÚ", _to_menu]]:
+	for it in items:
 		var b := Button.new()
 		b.text = it[0]
+		b.name = "Next" if it == items[0] and it[0] != "REPETIR" and it[0] != "MENÚ" else str(it[0])
 		b.add_theme_font_override("font", f_big)
 		b.add_theme_font_size_override("font_size", 30)
-		b.custom_minimum_size = Vector2(240, 64)
-		_style_button(b, ORANGE if it[0] == "REPETIR" else Color("#2a2d33"))
+		b.custom_minimum_size = Vector2(280, 64)
+		_style_button(b, ORANGE if it == items[0] else Color("#2a2d33"))
 		b.pressed.connect(it[1])
 		hb.add_child(b)
 
@@ -609,6 +648,15 @@ func scenario_start(sc) -> void:
 			objs.append(("✗ " if o["fail"] else "• ") + str(o["text"]))
 		var su: Dictionary = sc.def.get("setup", {})
 		var sub := "%s · %s · %d s" % [str(sc.def.get("who", "")), ["", "1 CONTRA 1", "2 CONTRA 2", "3 CONTRA 3"][int(su.get("format", 3))], int(su.get("time", 120))]
+		if sc.kind in ["lastshot", "event"]:
+			# (v0.18) marcador, tiempo y balón de la situación
+			var s0: Array = su.get("score", [0, 0])
+			sub = "%s · MARCADOR %d - %d · QUEDAN %d s · BALÓN %s" % [["", "1 CONTRA 1", "2 CONTRA 2", "3 CONTRA 3"][int(su.get("format", 3))],
+				int(s0[0]), int(s0[1]), int(su.get("time", 60)), "TUYO" if int(su.get("first", 0)) == 0 else "DEL RIVAL"]
+			if str(sc.def.get("theme", "")) != "":
+				sub += "\nTEMA DE LA SEMANA: " + str(sc.def["theme"])
+			if str(su.get("human", "selected")) != Save.data["selected"] and str(su.get("human", "selected")) != "selected":
+				sub += "\nJuegas con %s (prestado: no se ficha)." % str(Db.chars[str(su["human"])]["name"])
 		_intro(str(sc.def["title"]), str(sc.def.get("intro", "")), sub + "\n" + str(sc.def.get("tip", "")), "\n".join(objs))
 
 func _intro(title: String, body: String, small: String, goals: String) -> void:
@@ -677,7 +725,7 @@ func show_scenario_result(sc) -> void:
 	vb.custom_minimum_size = Vector2(840, 0)
 	vb.add_theme_constant_override("separation", 10)
 	bg.add_child(vb)
-	var head := ("SUPERADO" if sc.won else "NO SUPERADO") if sc.kind == "career" else ("EJERCICIO COMPLETADO" if sc.won else "OTRA VEZ")
+	var head := ("SUPERADO" if sc.won else "NO SUPERADO") if sc.kind in ["career", "lastshot", "event"] else ("EJERCICIO COMPLETADO" if sc.won else "OTRA VEZ")
 	var t := _label(head, 68, ORANGE if sc.won else CYAN, f_big)
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vb.add_child(t)
@@ -724,7 +772,7 @@ func show_scenario_result(sc) -> void:
 	var nxt := _next_cfg(sc)
 	if sc.won and not nxt.is_empty():
 		items = [["SIGUIENTE", func(): get_tree().get_first_node_in_group("app").start_match(nxt)], ["REPETIR", _restart]]
-	items.append(["MENÚ", func(): get_tree().get_first_node_in_group("app").show_menu("career" if sc.kind == "career" else "train")])
+	items.append(["MENÚ", _to_menu])
 	for it in items:
 		var b := Button.new()
 		b.text = it[0]
@@ -736,6 +784,12 @@ func show_scenario_result(sc) -> void:
 		hb.add_child(b)
 
 func _next_cfg(sc) -> Dictionary:
+	if sc.kind == "lastshot":
+		var ls: Array = Events.lastshot_list()
+		for i in ls.size() - 1:
+			if ls[i]["id"] == sc.def["id"] and Events.lastshot_open(i + 1):
+				return Events.lastshot_cfg(str(ls[i + 1]["id"]))
+		return {}
 	if sc.kind != "career":
 		return {}
 	var cs: Array = Career.challenges()

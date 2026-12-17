@@ -46,6 +46,44 @@ func _init(g, t: int, difficulty: String) -> void:
 			react = 0.17; timing_sd = 0.045; steal_rate = 0.5; help = true; block_rate = 0.7; fake_bite = 0.18; look_ahead = 1.7
 			read_delay = 0.11; drib_rate = 1.2; box_rate = 0.95
 
+## (v0.18) Nivel continuo de la IA (0 = fácil, 0,5 = normal, 1 = difícil; hasta 1,15 para las divisiones
+## más altas). Interpola los mismos parámetros que la dificultad por nombre: no hay trampas, solo
+## reacciona antes, suelta mejor, roba y tapona más y lee antes los regates.
+const LEVEL_KEYS := {
+	"react": [0.45, 0.28, 0.17], "timing_sd": [0.1, 0.07, 0.045], "steal_rate": [0.15, 0.35, 0.5],
+	"block_rate": [0.35, 0.55, 0.7], "fake_bite": [0.45, 0.3, 0.18], "look_ahead": [0.9, 1.3, 1.7],
+	"read_delay": [0.24, 0.17, 0.11], "drib_rate": [0.6, 1.0, 1.2], "box_rate": [0.45, 0.8, 0.95],
+}
+const LEVEL_LIMITS := {"react": [0.13, 0.6], "timing_sd": [0.035, 0.14], "steal_rate": [0.08, 0.58], "block_rate": [0.25, 0.78],
+	"fake_bite": [0.12, 0.6], "look_ahead": [0.7, 1.9], "read_delay": [0.09, 0.3], "drib_rate": [0.5, 1.3], "box_rate": [0.35, 0.98]}
+var level := 0.5
+var style := ""              # (v0.18) estilo del equipo: shooters, giants, dribblers, defenders, speed, dunkers, passers
+var st := {}                 # modificadores del estilo (data/modes.json → styles)
+
+func set_level(lv: float) -> void:
+	level = clampf(lv, 0.0, 1.15)
+	for k in LEVEL_KEYS:
+		var v: Array = LEVEL_KEYS[k]
+		var x: float
+		if level <= 0.5:
+			x = lerpf(float(v[0]), float(v[1]), level / 0.5)
+		else:
+			x = lerpf(float(v[1]), float(v[2]), (level - 0.5) / 0.5)
+		set(k, clampf(x, float(LEVEL_LIMITS[k][0]), float(LEVEL_LIMITS[k][1])))
+	help = level >= 0.3
+
+## Estilo de juego del equipo (Rival Night, liga y copa). Solo cambia decisiones, nunca las físicas.
+func set_style(id: String) -> void:
+	style = id
+	st = Db.modes.get("styles", {}).get(id, {}).get("ai", {})
+	steal_rate = clampf(steal_rate * float(st.get("steal", 1.0)), 0.05, 0.62)
+	box_rate = clampf(box_rate * float(st.get("box", 1.0)), 0.3, 0.98)
+	block_rate = clampf(block_rate * float(st.get("block", 1.0)), 0.2, 0.8)
+	drib_rate = drib_rate * float(st.get("dribble", 1.0))
+
+func _sty(k: String, fallback := 1.0) -> float:
+	return float(st.get(k, fallback))
+
 func mine() -> Array:
 	return game.teams[team]
 
@@ -406,16 +444,20 @@ func _decide(p) -> Dictionary:
 				return {"kind": "pass", "to": q}
 	# pívot: con un defensor pegado cerca de la zona, juego de espaldas y gancho (antes que penetrar:
 	# un pívot lento encarando de frente pierde contra su marca)
-	if p.can_post() and d > 1.8 and game.nearest_rival_dist(p) < 2.3 and game.rng.f() < _aip(p, "post") * 1.3:
+	if p.can_post() and d > 1.8 and game.nearest_rival_dist(p) < 2.3 and game.rng.f() < _aip(p, "post") * 1.3 * _sty("post"):
 		return {"kind": "post"}
 	if d < 3.2:
 		return {"kind": "drive"}
-	if _aip(p, "post") > 0.0 and d < 5.4 and game.rng.f() < _aip(p, "post"):
+	if _aip(p, "post") > 0.0 and d < 5.4 and game.rng.f() < _aip(p, "post") * _sty("post"):
 		return {"kind": "post"}
-	if game.lane_open(p, 1.1) and p.a("finish") + p.a("dunk") > 1.2 and d < 9.0:
+	# (v0.18) estilo: los equipos de mates y velocistas atacan el aro desde más lejos y con menos hueco
+	var drive_d := 9.0 * _sty("drive")
+	if game.lane_open(p, 1.1 / maxf(0.7, _sty("drive"))) and p.a("finish") + p.a("dunk") > 1.2 / maxf(0.8, _sty("drive")) and d < drive_d:
 		return {"kind": "drive"}
 	# tiro si el valor esperado es bueno y hay espacio (el modelo ya no tiene «verde» seguro)
 	var want_ev := 0.86 + 0.12 * float(p.prof.get("ai", {}).get("three", 0.3) < 0.2 and info["three"])
+	if info["three"]:
+		want_ev /= _sty("three")      # los tiradores aceptan triples algo peores
 	if my_p * pts >= want_ev and open > 1.45:
 		return {"kind": "shoot"}
 	if clock < 5.0 and my_p * pts >= 0.7 and open > 1.2:
@@ -425,7 +467,7 @@ func _decide(p) -> Dictionary:
 		return {"kind": "fake"}
 	# ¿un compañero tiene mejor tiro?
 	var best = null
-	var best_v := my_p * pts + 0.25
+	var best_v := my_p * pts + 0.25 * _sty("pass_bar")    # (v0.18) los asistentes pasan antes
 	for m in mine():
 		if m == p or m.busy():
 			continue

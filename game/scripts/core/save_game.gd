@@ -56,7 +56,9 @@ func defaults() -> Dictionary:
 		# v0.11 (esquema 3, campos nuevos con valor por defecto)
 		"stats": {},           # contadores de toda tu historia (logros): pts, dunks, alleys, moves...
 		"missions": {"day": "", "list": [], "progress": {}, "claimed": []},   # misiones del día
-		"achievements": {}     # id de logro -> niveles ya recogidos (0-3)
+		"achievements": {},    # id de logro -> niveles ya recogidos (0-3)
+		# v0.18 (esquema 6, campo nuevo con valor por defecto): estado de los modos offline (scripts/modes)
+		"modes": {}
 	}
 
 func load_game() -> void:

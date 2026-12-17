@@ -1,9 +1,33 @@
 # Para la próxima sesión (continuar exactamente desde aquí)
 
 ## Estado
-- Rama `claude/court-riot-v0-1` del repositorio `Ghostproloco/court-riot-`. Última versión: **v0.17** (fase 3 del
-  encargo: STREET RECRUITMENT, estrellas, inventario, probador, VEX y MIRA). **Lee primero `DESARROLLO.md`**
-  (sección 10 para la v0.17) y `docs/ECONOMY.md` (todos los números).
+- Rama `claude/court-riot-v0-1` del repositorio `Ghostproloco/court-riot-`. Última versión: **v0.18** (fase 4 del
+  encargo: modos offline). **Lee primero `DESARROLLO.md`** (sección 11 para la v0.18), `docs/MODES.md` (modos)
+  y `docs/ECONOMY.md` (economía).
+  - v0.18:
+    - modos: `scripts/modes/modes.gd` (liga, copa, rey de la pista, Rival Night; `on_start` / `on_result`) y
+      `scripts/modes/events.gd` (eventos, temas, LAST SHOT, `scenario_cfg`); datos en `data/modes.json`; estado en
+      `Save.data["modes"]` (sin cambio de esquema);
+    - IA: `TeamAI.set_level(0..1,15)` y `set_style(id)`; en el partido, `cfg.ai_level` y `cfg.rival_style`
+      (solo el rival);
+    - partido: `cfg.series`, `rival_name`, `pts_three`, `pts_dunk`, `score`, `no_overtime`; modos `lastshot` y
+      `event` con `cfg.scenario_def`; canasta sobre la bocina en `MatchRules` (`shot_air`, `await_buzzer`,
+      `shot_over`);
+    - `Scenario`: final `clutch`, contadores `threes`, `oreb` y `dunks`, `grant_key`, `_store()`;
+    - interfaz: `menu.gd` → `_page_modes`, `_page_kotc`, `_page_cup`, `_page_league`, `_page_lastshot`,
+      `_page_events`, `_page_rival`; `hud.gd` → resultados con el modo y `menu_page()`;
+    - pruebas `-- --solo-v18` (114); capturas `tools/shots_v18.tscn -- --out=DIR`;
+    - web: rama `claude/web` y artefacto (versión en la sección «Web» de abajo).
+  - **Siguiente** (resto del punto 28 del encargo):
+    - TRIPLE CONTEST (5 posiciones, balones especiales, tiempo, medidor, récord y dificultad): se puede hacer
+      sobre el modo `training` o con un `Drill` nuevo;
+    - DUNK BATTLE (puntuar ejecución, dificultad, variedad y tiempo, sin repetir el mismo mate);
+    - SURVIVAL COURT (cansancio arrastrado), DRAFT CHALLENGE (equipo temporal con personajes no fichados);
+    - STREET LAB, CUSTOM MATCH ampliado (los modificadores ya existen en el partido), STORY MODE de 8 capítulos;
+    - misiones y logros de los modos;
+    - o lo que pida la persona.
+
+  Antes, **v0.17** (fase 3 del encargo: STREET RECRUITMENT, estrellas, inventario, probador, VEX y MIRA):
   - v0.17:
     - personajes nuevos: `blender/characters.py` + `blender/vroid_cast.py` → `build_vroid.py vex mira`;
       retratos con `tools/portraits.tscn -- --only=face_vex,face_mira`; prendas en `data/wardrobe.json`;
