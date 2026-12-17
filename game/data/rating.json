@@ -1,6 +1,6 @@
 {
   "_doc": "Valoración de un partido (v0.14). valoración = suma(peso * estadística) - fallos y pérdidas. Cada posición multiplica algunos pesos para que un pívot o un base puedan ser MVP sin ser el máximo anotador. Solo usa estadísticas que el partido registra de verdad.",
-  "weights": {"pts": 1.0, "ast": 1.5, "oreb": 1.3, "dreb": 0.8, "stl": 1.8, "blk": 1.8, "scr": 0.6, "pc": 0.1, "dnk": 0.3, "miss": 0.6, "tov": 1.5},
+  "weights": {"pts": 1.0, "ast": 1.5, "oreb": 1.3, "dreb": 0.8, "stl": 1.8, "blk": 1.8, "scr": 0.6, "pc": 0.1, "dnk": 0.3, "bo": 0.5, "miss": 0.6, "tov": 1.5},
   "position_mult": {
     "PG": {"ast": 1.25, "pc": 1.5},
     "SG": {"pts": 1.0},
@@ -9,5 +9,5 @@
     "C":  {"dreb": 1.4, "blk": 1.35, "scr": 1.5, "miss": 0.8}
   },
   "mvp_winner_only": true,
-  "defender": {"stl": 1.0, "blk": 1.0, "dreb": 0.25}
+  "defender": {"stl": 1.0, "blk": 1.0, "dreb": 0.25, "bo": 0.3}
 }

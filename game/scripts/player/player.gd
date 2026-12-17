@@ -54,7 +54,7 @@ var defending := false
 var mark = null                # jugador al que defiende
 var stats := {"pts": 0, "ast": 0, "reb": 0, "stl": 0, "blk": 0, "fga": 0, "fgm": 0, "tpa": 0, "tpm": 0,
 	# (v0.14) pases intentados/completados, pérdidas, rebotes de ataque/defensa, pantallas que frenan, mates
-	"pa": 0, "pc": 0, "tov": 0, "oreb": 0, "dreb": 0, "scr": 0, "dnk": 0}
+	"pa": 0, "pc": 0, "tov": 0, "oreb": 0, "dreb": 0, "scr": 0, "dnk": 0, "bo": 0}
 var position_id := "SF"        # PG, SG, SF, PF, C
 var prof: Dictionary = {}      # perfil de la posición (data/positions.json)
 var skills := {}               # habilidades equipadas: id -> nivel
@@ -69,6 +69,10 @@ var screened_t := 0.0          # desequilibrio tras chocar con una pantalla (ace
 var cut_t := 0.0               # corte hacia el aro en curso
 var cutting_t := 0.0           # (v0.7) está cortando (CORTE o corte de la IA) en los últimos segundos: puede recibir un alley-oop
 var called_t := -99.0          # último momento en que pidió el balón
+var box_on := false            # (v0.16) bloqueando el rebote en este paso (BLOQUEAR mantenido o IA)
+var box_target = null          # (v0.16) rival al que se bloquea
+var boxed_t := 0.0             # (v0.16) le están bloqueando: empujado hacia atrás y con menos alcance de rebote
+var box_shot := -1.0           # (v0.16) tiro (su momento) en el que este jugador hizo contacto bloqueando
 var buf := {}                  # pulsación humana guardada mientras está ocupado {f, pid, age, tap, dir}
 var drib_log: Array = []       # momentos de los últimos regates (fatiga por abuso)
 var last_drib := {}            # último regate terminado {move, until}: permite enlazar justo al acabar
@@ -187,6 +191,7 @@ func step(dt: float) -> void:
 	boost_t = maxf(0.0, boost_t - dt)
 	brake_t = maxf(0.0, brake_t - dt)
 	screened_t = maxf(0.0, screened_t - dt)
+	boxed_t = maxf(0.0, boxed_t - dt)
 	cut_t = maxf(0.0, cut_t - dt)
 	cutting_t = maxf(0.0, cutting_t - dt)
 	for k in skill_cd.keys():
@@ -262,6 +267,36 @@ func step(dt: float) -> void:
 			_dribble(dt)
 	position = Court.clamp_player(position)
 
+## (v0.16) Bloqueo de rebote: mientras se mantiene BLOQUEAR (o la IA lo decide) con el balón en el aire,
+## se elige al rival más cercano y el jugador se coloca entre él y el aro, de espaldas, a pasos cortos.
+## El empujón en sí lo hace el partido (Match._box_out) cuando hay contacto.
+func _box_steer() -> void:
+	box_on = false
+	if not intent.box_held or has_ball or game == null:
+		return
+	var b: Ball = game.ball
+	if not (b.is_free() or b.state == Ball.S.SHOT):
+		return
+	var cfg: Dictionary = Db.rules.get("box_out", {})
+	if box_target == null or box_target.team == team or dist_to(box_target) > float(cfg.get("keep", 3.0)):
+		box_target = game.box_pick(self)
+	if box_target == null:
+		return
+	box_on = true
+	var rim := Court.rim()
+	rim.y = 0
+	var to_rim: Vector3 = rim - box_target.position
+	to_rim.y = 0
+	if to_rim.length() < 0.05:
+		return
+	var spot: Vector3 = box_target.position + to_rim.normalized() * float(cfg.get("spot", 0.78))
+	var d := spot - position
+	d.y = 0
+	var steer := Vector2(d.x, d.z)
+	# el humano puede corregir con el joystick; si no lo mueve (o es la IA), se coloca solo
+	if intent.move.length() < 0.5 or not human:
+		intent.move = steer.normalized() * clampf(steer.length() / 0.6, 0.0, 1.0) if steer.length() > 0.06 else Vector2.ZERO
+
 func _any_down() -> bool:
 	for f in DOWN_FIELDS:
 		if intent.get(f):
@@ -312,15 +347,17 @@ func _set_state(s: String, data := {}) -> void:
 # ------------------------------------------------------------------ movimiento
 
 func _max_speed() -> float:
-	var v := lerpf(4.4, 6.3, a("speed")) * pv("speed")
+	var v := lerpf(float(Db.pace("speed_min", 4.4)), float(Db.pace("speed_max", 6.3)), a("speed")) * pv("speed")
 	if cut_t > 0.0:
 		v *= 1.2
 	if has_ball:
 		v *= 0.86 + 0.08 * a("handling")
 		if game != null and game.drive_wall(self):
 			v *= float(Db.rules["guard_arc"]["drive_slow"])   # arco (v0.7): defensor bien colocado en tu camino
+	if box_on:
+		return v * float(Db.pace("box_speed", 0.55))   # (v0.16) bloqueando: pasos cortos, sin esprintar
 	if intent.sprint and energy > 0.04:
-		v *= 1.22
+		v *= float(Db.pace("sprint", 1.22))
 	elif defending and mark != null and dist_to(mark) < 3.0:
 		v *= 0.9 if not intent.guard_held else 0.97   # postura defensiva: pasos laterales
 	if active_on("act_racha"):
@@ -330,7 +367,9 @@ func _max_speed() -> float:
 	return v
 
 func _accel() -> float:
-	var acc := lerpf(16.0, 34.0, a("accel")) * pv("accel")
+	var acc := lerpf(float(Db.pace("accel_min", 16.0)), float(Db.pace("accel_max", 34.0)), a("accel")) * pv("accel")
+	if boxed_t > 0.0:
+		acc *= float(Db.rules.get("box_out", {}).get("boxed_accel", 0.5))   # (v0.16) le están sacando del sitio
 	if screened_t > 0.0:
 		acc *= 0.35   # desequilibrado tras chocar con una pantalla: le cuesta arrancar, no corre menos
 	return acc
@@ -338,6 +377,9 @@ func _accel() -> float:
 func _move(dt: float, max_speed: float, accel: float) -> void:
 	var want := Vector3(intent.move.x, 0, intent.move.y) * max_speed
 	var dv := want - vel
+	# (v0.16) frenar o cambiar de sentido cuesta menos que arrancar: el arranque pesa, pero los pies paran a tiempo
+	if dv.dot(vel) < 0.0 and vel.length() > 0.5:
+		accel *= Db.pace("brake_k", 1.0)
 	var lim := accel * dt
 	if dv.length() > lim:
 		dv = dv.normalized() * lim
@@ -354,6 +396,7 @@ func face_rim(dt: float, rate := 14.0) -> void:
 	_face(Court.rim() - position, dt, rate)
 
 func _free(dt: float) -> void:
+	_box_steer()
 	# defensa intensa: mantener DEFENSA te coloca entre tu marca y el aro, de cara a ella
 	if intent.guard_held and defending and mark != null and not has_ball:
 		var to_rim: Vector3 = Court.rim() - mark.position
@@ -368,7 +411,9 @@ func _free(dt: float) -> void:
 	_move(dt, _max_speed(), _accel())
 	if before.length() > 4.0 and Vector3(intent.move.x, 0, intent.move.y).dot(before.normalized()) < -0.3:
 		brake_t = 0.25
-	if intent.face.length() > 0.01 and intent.move.length() < 0.5:
+	if box_on:
+		face_rim(dt, 12.0)     # (v0.16) bloqueo: de espaldas al rival, mirando al aro
+	elif intent.face.length() > 0.01 and intent.move.length() < 0.5:
 		_face(Vector3(intent.face.x, 0, intent.face.y), dt, 10.0)
 	elif defending and mark != null and (dist_to(mark) < 3.2 or intent.guard_held) and not intent.sprint:
 		_face(mark.position - position, dt, 14.0 if intent.guard_held else 10.0)

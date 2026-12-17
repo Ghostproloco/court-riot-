@@ -141,6 +141,20 @@ AUTOMÁTICAMENTE desde la v0.4.
 - `match.gd`, `menu.gd` y `player.gd` son demasiado grandes.
 - Nada probado en un móvil real: controles, rendimiento, vibración, zonas seguras.
 
+## 9. v0.16 (petición de la persona): ritmo, rebote y bloqueo
+
+Petición: que el aviso de canasta diga el equipo y no el personaje; poder hacer *box out* (echar al rival hacia
+atrás para que no coja el rebote); que todo vaya menos rápido.
+
+| Qué | Estado |
+|---|---|
+| Aviso de canasta con el equipo («¡TRIPLE DE RIOT! +3») | VERIFICADO AUTOMÁTICAMENTE y en captura |
+| BLOQUEAR (botón 2 con el balón en el aire, mantener): colocación, pose, empujón según fuerza, menos alcance al bloqueado | VERIFICADO AUTOMÁTICAMENTE (sin bloquear el rival llega a 0,7 m del aro; bloqueando acaba a 3,0 m; fuerte contra débil 3,3 m, débil contra fuerte 2,1 m) y en captura. PENDIENTE DE IPHONE REAL (tacto) |
+| IA que bloquea a su par mientras el balón está alto | VERIFICADO AUTOMÁTICAMENTE (2 partidos 3x3: 56 contactos, 24 rebotes ganados con bloqueo) |
+| Estadística «bo», valoración, aviso «¡BLOQUEO DE REBOTE!» | VERIFICADO AUTOMÁTICAMENTE |
+| Ejercicio REBOTE con bloqueo | VERIFICADO AUTOMÁTICAMENTE (entrada táctil simulada: «Bloqueo y rebote») |
+| Ritmo más pausado con frenada rápida (`rules.json` → `pace`) | VERIFICADO AUTOMÁTICAMENTE (equilibrio antes y después). PENDIENTE DE IPHONE REAL (si se siente bien) |
+
 ## 8. Fase 2 (v0.15, visual): terminado y verificado
 
 Antes de empezarla se comprobó lo que la fase 1 exige: 12 partidos por formato (1v1, 2v2, 3v3), todos terminados.

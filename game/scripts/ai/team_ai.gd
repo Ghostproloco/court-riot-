@@ -734,7 +734,10 @@ func _loose(p, b: Ball) -> void:
 		if q != p and q.dist_to_point(fut) < p.dist_to_point(fut):
 			rank += 1
 	var big : bool = p.a("rebound") > 0.7
-	if shot_live and b.vel.y > 0.0:
+	# (v0.16) el bloqueo dura mientras el balón sube y mientras sigue alto (también tras un bote en el aro):
+	# los defensores sacan a su par del sitio y solo se sueltan para saltar cuando el balón baja a su alcance
+	var high_ball: bool = bp.y > float(Db.rules.get("box_out", {}).get("ai_release_h", 3.3))
+	if shot_live and (b.vel.y > 0.0 or high_ball):
 		# tiro subiendo: bloquear el rebote o colocarse
 		var man = marks.get(p)
 		# (v0.14) los defensores se ponen entre su par y el aro (bloqueo de rebote) casi siempre, no solo el
@@ -745,9 +748,13 @@ func _loose(p, b: Ball) -> void:
 			if box_plan.get(p, ["", false])[0] != key:
 				box_plan[p] = [key, game.rng.f() < box_rate]
 		if defending_shot and man != null and box_plan.get(p, ["", false])[1]:
-			var rim0 := Court.rim()
-			rim0.y = 0
-			_go(p, man.position + (rim0 - man.position).normalized() * 0.8, 0.5, 3.0)
+			if p.dist_to(man) < float(Db.rules.get("box_out", {}).get("keep", 3.0)):
+				p.box_target = man
+				p.intent.box_held = true      # el jugador se coloca y empuja (Player._box_steer / Match._box_out)
+			else:
+				var rim0 := Court.rim()
+				rim0.y = 0
+				_go(p, man.position + (rim0 - man.position).normalized() * 0.8, 0.5, 3.0)
 		elif man != null and (big or rank == 0):
 			var rim := Court.rim()
 			rim.y = 0

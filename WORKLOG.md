@@ -600,3 +600,21 @@ jugaba 3x3. Arreglado. Con 12 partidos por formato, todos terminan:
 - En Pier 9 el naranja del equipo tira a amarillo bajo los focos. Se bajaron, pero no del todo.
 - No se tocaron caras, pelo, materiales ni animaciones de los personajes, que la fase 2 también pide. Quedan
   pendientes.
+
+## v0.16 · 2026-12-17 · Ritmo, rebote y bloqueo
+Petición: «que cuando alguien marque … ponga que ha marcado tal equipo», «el box out … para echar a la persona
+para detrás y que no pueda coger rebote» y «que no sea tan rápido todo».
+- Aviso de canasta: `_on_scored` usa `TEAM_NAMES[team]`.
+- Bloqueo de rebote: botón 2 en contexto "air" → "box" (mantener). `Player._box_steer` coloca entre el rival y el
+  aro; `Match._box_out` empuja con contacto según fuerza; `boxed_t` baja aceleración y alcance de rebote; la IA
+  defensora bloquea a su par mientras el balón está por encima de 3,3 m. Estadística `bo`.
+- Ritmo (`rules.json` → `pace`). Primer intento 3,8–5,4 m/s y aceleración 11–24: en 3x3 los mates bajaban de 53 a
+  27 en 12 partidos. Probado por separado, el bloqueo solo apenas cambiaba los mates: era el ritmo. Se dejó en
+  4,0–5,7 m/s, aceleración 12–26 y frenada ×1,5. Con 24 partidos 3x3 (semilla 9): tiro de campo 48 % → 48 %,
+  mates 93 → 94, puntos 31,7 → 30,0, duración 214 → 232 s, rebote defensivo 73 % → 75 %
+  (`docs/balance/v0.16_*_3x3_24.txt`).
+- Pruebas antiguas que dependían del ritmo: esperas del check (0,9 → 1,2 s), el pase que llega (ahora espera hasta
+  que el receptor lo coge) y el ejercicio de rebote (el rival te bloqueaba antes del tiro; ahora espera al tiro y
+  la prueba bloquea antes de saltar).
+- Resultados: suite completa 684 bien, 0 fallos; `--solo-v16` 25/25; soak 30 partidos 0 problemas; mono (600 y
+  700) 0 problemas; capturas en `docs/media/v0.16/`.

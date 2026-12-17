@@ -34,7 +34,7 @@ var sc_box: PanelContainer       # desafío / ejercicio: objetivos en vivo
 var sc_l: RichTextLabel
 var intro_panel: Control
 const SEM_NAMES := {"shoot": "TIRAR", "call": "PEDIR", "jump": "SALTO", "pass": "PASAR", "screen": "PANTALLA",
-	"guard": "DEFENSA", "switch": "CAMBIO", "move": "REGATE", "cut": "CORTE", "steal": "ROBAR"}
+	"guard": "DEFENSA", "switch": "CAMBIO", "move": "REGATE", "cut": "CORTE", "steal": "ROBAR", "box": "BLOQUEAR"}
 var skill_tw: Tween
 var banner_tw: Tween
 

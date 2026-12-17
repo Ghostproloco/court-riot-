@@ -14,6 +14,7 @@ var call_down := false        # PEDIR el balón (sin balón, en ataque)
 var screen_down := false      # poner PANTALLA (sin balón, en ataque)
 var cut_down := false         # CORTE hacia el aro (sin balón, en ataque)
 var guard_held := false       # DEFENSA intensa: pegarse a tu marca (en defensa, mantener)
+var box_held := false         # (v0.16) BLOQUEAR el rebote (balón en el aire, mantener)
 var switch_down := false      # CAMBIAR de jugador (solo en el modo de control de equipo)
 var skill_down := false       # (v0.9) lanzar la habilidad activa equipada
 var pass_dir := Vector2.ZERO  # dirección preferida para el pase
@@ -35,6 +36,7 @@ func clear() -> void:
 	screen_down = false
 	cut_down = false
 	guard_held = false
+	box_held = false
 	switch_down = false
 	skill_down = false
 	pass_dir = Vector2.ZERO

@@ -126,9 +126,9 @@ func attr_meaning(key: String, v: float) -> String:
 		"three": return "triple sin defensa a 7 m: %d %%" % int(round(100.0 * (0.16 + 0.42 * v)))
 		"mid": return "tiro de 4,5 m sin defensa: %d %%" % int(round(100.0 * (0.27 + 0.43 * v - 0.018 * 2.3)))
 		"finish": return "bandeja sin defensa: %d %%" % int(round(100.0 * (0.58 + 0.34 * v)))
-		"speed": return "velocidad máxima: %.2f m/s" % lerpf(4.4, 6.3, v)
-		"accel": return "aceleración: %.1f m/s²" % lerpf(16.0, 34.0, v)
-		"passing": return "velocidad del pase: %.1f m/s" % lerpf(10.5, 15.0, v)
+		"speed": return "velocidad máxima: %.2f m/s" % lerpf(pace("speed_min", 4.4), pace("speed_max", 6.3), v)
+		"accel": return "aceleración: %.1f m/s²" % lerpf(pace("accel_min", 16.0), pace("accel_max", 34.0), v)
+		"passing": return "velocidad del pase: %.1f m/s" % lerpf(pace("pass_min", 10.5), pace("pass_max", 15.0), v)
 		"steal": return "alcance para interceptar: %.2f m" % (0.55 + 0.4 * v)
 		"rebound": return "alcance extra al rebote: %.2f m" % (0.25 * v)
 		"block": return "tapón base (mano encima): %d %%" % int(round(100.0 * (0.12 + 0.38 * v)))
@@ -212,6 +212,10 @@ var ui_fonts: Array[Font] = []
 
 
 var dribbles_doc := {}
+
+## (v0.16) Ritmo del partido (data/rules.json -> "pace"): velocidades, aceleración, pausas.
+func pace(key: String, def: float) -> float:
+	return float(rules.get("pace", {}).get(key, def))
 
 ## Definición de un regate (data/dribbles.json).
 func drib(id: String) -> Dictionary:

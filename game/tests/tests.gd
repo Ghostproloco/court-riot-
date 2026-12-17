@@ -21,6 +21,11 @@ func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--sims="):
 			sims = int(a.split("=")[1])
+	if "--solo-v16" in OS.get_cmdline_user_args():
+		await _v16()
+		print("RESULTADO: %d bien, %d fallos" % [passes, fails])
+		get_tree().quit(1 if fails > 0 else 0)
+		return
 	if "--solo-v15" in OS.get_cmdline_user_args():
 		await _v15()
 		print("RESULTADO: %d bien, %d fallos" % [passes, fails])
@@ -113,8 +118,15 @@ func _ready() -> void:
 	await _v13()
 	await _v14()
 	await _v15()
+	await _v16()
 	print("RESULTADO: %d bien, %d fallos" % [passes, fails])
 	get_tree().quit(1 if fails > 0 else 0)
+
+func _v16() -> void:
+	var t16 = load("res://tests/tests_v16.gd").new()
+	add_child(t16)
+	await t16.run(self)
+	t16.queue_free()
 
 func _v15() -> void:
 	var t15 = load("res://tests/tests_v15.gd").new()
@@ -441,6 +453,14 @@ func _run(m: Match, secs: float) -> void:
 	for i in int(secs * 60.0):
 		m.step(1.0 / 60.0)
 
+## (v0.16) Avanza hasta que se cumpla `cond` o pasen `secs` (con el ritmo nuevo el pase tarda algo más y el
+## receptor puede tirar antes de que acabe un tiempo fijo).
+func _run_until(m: Match, secs: float, cond: Callable) -> void:
+	for i in int(secs * 60.0):
+		m.step(1.0 / 60.0)
+		if cond.call():
+			return
+
 func _by_cid(m: Match, team: int, cid: String):
 	for p in m.teams[team]:
 		if p.cid == cid:
@@ -483,11 +503,11 @@ func test_single_control() -> void:
 	var m := _hm({})
 	var kai = _by_cid(m, 0, "kai")
 	var ghost = _by_cid(m, 0, "ghost")
-	_run(m, 1.2)
+	_run(m, 1.6)
 	ok(m.controlled == kai, "controlo a KAI desde el saque")
 	ok(kai.has_ball, "el base sube el balón")
 	m.request_pass(kai, ghost)
-	_run(m, 1.0)
+	_run_until(m, 1.2, func(): return ghost.has_ball)
 	ok(ghost.has_ball, "el pase llega al compañero")
 	ok(m.controlled == kai, "tras pasar sigo controlando a KAI")
 	var r = m.teams[1][0]
@@ -501,9 +521,9 @@ func test_single_control() -> void:
 	var t := _hm({"control": "team"})
 	var kai2 = _by_cid(t, 0, "kai")
 	var ghost2 = _by_cid(t, 0, "ghost")
-	_run(t, 1.2)
+	_run(t, 1.6)
 	t.request_pass(kai2, ghost2)
-	_run(t, 1.0)
+	_run_until(t, 1.2, func(): return ghost2.has_ball)
 	ok(t.controlled == ghost2, "modo equipo: el control pasa al que recibe")
 	t.queue_free()
 
@@ -516,9 +536,9 @@ func test_call_for_ball() -> void:
 	var m := _hm({})
 	var kai = _by_cid(m, 0, "kai")
 	var ghost = _by_cid(m, 0, "ghost")
-	_run(m, 1.2)
+	_run(m, 1.6)
 	m.request_pass(kai, ghost)
-	_run(m, 1.0)
+	_run_until(m, 1.2, func(): return ghost.has_ball)
 	ok(ghost.has_ball, "GHOST tiene el balón")
 	# solo y con la línea limpia: el compañero pasa
 	kai.position = Vector3(-6.6, 0, 1.0)
@@ -551,7 +571,7 @@ func test_call_for_ball() -> void:
 func test_fake() -> void:
 	var m := _hm({"no_skills": true})
 	var kai = _by_cid(m, 0, "kai")
-	_run(m, 1.2)
+	_run(m, 1.6)
 	kai.position = Vector3(0, 0, 6.0)
 	kai.cancel_to_free()
 	kai.intent.clear()
@@ -768,7 +788,7 @@ func test_input_e2e() -> void:
 	var m := _hm({"mode": "lab", "drive_input": true, "human": "nova", "no_skills": true})
 	var me = m.controlled
 	var mate = m.teams[0][1]
-	_tick(m, 70)
+	_tick(m, 95)
 	ok(mate.has_ball and m.phase == "live", "laboratorio: el compañero tiene el balón")
 	_tick(m, 120)
 	ok(mate.has_ball, "laboratorio: el compañero lo guarda hasta que lo pidas")

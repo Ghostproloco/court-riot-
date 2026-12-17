@@ -277,7 +277,7 @@ func step(dt: float) -> void:
 		for p in players:
 			if not p.human:
 				p.intent.clear()
-		if phase_t > 0.9 or (controlled != null and controlled.has_ball and (controlled.intent.move.length() > 0.2 or controlled.intent.shoot_down or controlled.intent.pass_down)):
+		if phase_t > Db.pace("check_auto", 0.9) or (controlled != null and controlled.has_ball and (controlled.intent.move.length() > 0.2 or controlled.intent.shoot_down or controlled.intent.pass_down)):
 			phase = "live"
 			phase_t = 0.0
 			rules.running = true
@@ -289,12 +289,13 @@ func step(dt: float) -> void:
 	for p in players:
 		p.step(dt)
 	_separate()
+	_box_out(dt)
 	ball.step(dt)
 	if phase == "live":
 		_auto_pickup()
 		_check_clear()
 		rules.tick(dt)
-	elif phase == "dead" and phase_t >= float(Db.rules.get("dead_ball_pause", 1.6)):
+	elif phase == "dead" and phase_t >= Db.pace("dead_ball_pause", float(Db.rules.get("dead_ball_pause", 1.6))):
 		_start_check(next_team, false)
 	if scenario != null and phase in ["live", "dead", "check"]:
 		scenario.tick(dt)
@@ -531,6 +532,50 @@ func _separate() -> void:
 				if rel < 0.0:
 					a.vel += Vector3(n.x, 0, n.y) * rel * wa
 					b.vel -= Vector3(n.x, 0, n.y) * rel * (1.0 - wa)
+
+## (v0.16) Rival al que bloquear el rebote: el más cercano a menos de `pick` metros (con preferencia por el que
+## está más lejos del aro que tú, que es al que puedes sacar del sitio). null si no hay nadie.
+func box_pick(p):
+	var cfg: Dictionary = Db.rules.get("box_out", {})
+	var best = null
+	var bd := float(cfg.get("pick", 2.5))
+	for q in teams[1 - p.team]:
+		var d: float = p.dist_to(q)
+		if q.dist_rim() < p.dist_rim() - 0.3:
+			d += 0.8      # ya te ha ganado la posición: peor candidato
+		if d < bd:
+			bd = d
+			best = q
+	return best
+
+## (v0.16) Bloqueo de rebote: quien bloquea (box_on) y está en contacto con su rival, más cerca del aro que él,
+## lo empuja hacia atrás (lejos del aro) y le quita la velocidad que llevaba hacia el aro. La fuerza decide
+## cuánto. El empujado acelera menos un momento y tiene menos alcance de rebote (rebound_factor).
+func _box_out(dt: float) -> void:
+	var cfg: Dictionary = Db.rules.get("box_out", {})
+	var contact := float(cfg.get("contact", 0.95))
+	for p in players:
+		if not p.box_on or p.box_target == null or p.airborne():
+			continue
+		var q = p.box_target
+		if q.airborne() or q.has_ball or not (q.state in [Player.FREE, Player.CATCH, Player.SCREEN]):
+			continue
+		var d := Vector3(q.position.x - p.position.x, 0, q.position.z - p.position.z)
+		var l := d.length()
+		if l > contact or p.dist_rim() >= q.dist_rim():
+			continue
+		var n := d / maxf(l, 0.001)
+		var k := clampf(1.0 + (p.a("strength") - q.a("strength")) * float(cfg.get("strength_k", 0.9)) \
+				+ 0.25 * (p.pv("box_out") - 1.0), 0.35, 1.7)
+		q.position += n * float(cfg.get("push", 1.3)) * k * dt
+		var into: float = -q.vel.dot(n)
+		if into > 0.0:
+			q.vel += n * into * minf(1.0, 0.6 * k)
+		q.boxed_t = maxf(q.boxed_t, float(cfg.get("boxed_time", 0.35)))
+		var sh: float = float(ball.shot.get("t", -1.0)) if not ball.shot.is_empty() else float(last_shot.get("t", -1.0))
+		if p.box_shot != sh:
+			p.box_shot = sh
+			_log("box", {"p": p.name, "q": q.name, "k": snappedf(k, 0.01)})
 
 ## Un defensor choca con un atacante que pone pantalla (v0.4). El choque en sí lo resuelve _separate:
 ## los cuerpos no se atraviesan y el defensor pierde la velocidad que llevaba contra el pantallista.
@@ -1039,7 +1084,7 @@ func release_pass(p, target) -> void:
 		var tdir: Vector3 = (target.flat_pos() - p.flat_pos()).normalized()
 		from = p.flat_pos() - p.forward() * 0.25 + tdir * 0.3 + Vector3.UP * (p.H * 0.52)
 	var dist: float = p.dist_to(target)
-	var speed: float = lerpf(10.5, 15.0, p.a("passing")) * p.pv("pass_speed")
+	var speed: float = lerpf(Db.pace("pass_min", 10.5), Db.pace("pass_max", 15.0), p.a("passing")) * p.pv("pass_speed")
 	var T := clampf(dist / speed, 0.18, 1.1)
 	var to: Vector3 = target.flat_pos() + target.vel * T * 0.7 + Vector3.UP * (target.H * 0.68)
 	# intercepción: se decide al lanzar, con la RNG del partido
@@ -1395,8 +1440,10 @@ func try_grab(p, high: bool) -> bool:
 			skill_used(p, "pf_palmeo")
 			_log("tip", {"p": p.name, "make": make})
 			return true
+		var shot_t: float = float(ball.shot.get("t", -1.0))
 		ball.give(p)
 		if was_shot:
+			_box_credit(p, shot_t)
 			p.stats["reb"] += 1
 			p.stats["oreb" if shooter_team == p.team else "dreb"] += 1
 			if not headless and high:
@@ -1404,6 +1451,18 @@ func try_grab(p, high: bool) -> bool:
 		_gain(p, "rebound" if was_shot else "loose", shooter_team)
 		return true
 	return false
+
+## (v0.16) Si el rebote es para un equipo que bloqueó en ese tiro, el bloqueo cuenta (estadística «bo»).
+func _box_credit(p, shot_t: float) -> void:
+	if shot_t < 0.0:
+		return
+	for m in teams[p.team]:
+		if m.box_shot == shot_t:
+			m.stats["bo"] += 1
+			m.box_shot = -2.0
+			_log("box_win", {"p": m.name})
+			if m.team == 0:
+				_toast("¡BLOQUEO DE REBOTE!", Color("#16c6d8"), 0.8)
 
 ## Factor de alcance en el rebote: perfil de posición (bloqueo) y habilidad «Bloqueo de rebote».
 func rebound_factor(p) -> float:
@@ -1419,7 +1478,9 @@ func rebound_factor(p) -> float:
 		# (v0.14) bloqueo de rebote de cualquiera: un rival pegado y más cerca del aro te quita sitio para saltar
 		if d.dist_to(p) < 1.1 and d.dist_rim() < p.dist_rim() - 0.2:
 			boxed = true
-	if boxed:
+	if p.boxed_t > 0.0:
+		f -= float(Db.rules.get("box_out", {}).get("active_malus", 0.3))   # (v0.16) te están sacando del sitio
+	elif boxed:
 		f -= float(Db.rules.get("rebound", {}).get("boxed_malus", 0.18))
 	return clampf(f, 0.5, 1.5)
 
@@ -1540,11 +1601,15 @@ func _on_scored(shot: Dictionary) -> void:
 		if not last_pass.is_empty() and last_pass["passer"].team == team and last_pass["passer"] != p and sim_time - last_pass["t"] < 5.0:
 			last_pass["passer"].stats["ast"] += 1
 		last_pass = {}
-		var txt := "+%d %s" % [pts, Db.chars[p.cid]["name"]]
+		# (v0.16) el aviso dice qué EQUIPO anota, no qué personaje (el nombre sale en las estadísticas)
+		var what := "CANASTA"
 		if shot.get("alley", false):
-			txt = "¡ALLEY-OOP! " + txt
+			what = "ALLEY-OOP"
 		elif shot.get("dunk", false):
-			txt = "¡MATE! " + txt
+			what = "MATE"
+		elif pts == 3:
+			what = "TRIPLE"
+		var txt := "¡%s DE %s! +%d" % [what, TEAM_NAMES[team], pts]
 		_toast(txt, Color("#ff6a1a") if team == 0 else Color("#16c6d8"), 1.2)
 		if not headless:
 			Sfx.play("swish", -2.0)

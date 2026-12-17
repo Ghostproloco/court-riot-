@@ -245,13 +245,15 @@ func _app():
 # ------------------------------------------------------------------ páginas
 
 const NEWS_V08 := [
-	"v0.15 · CANCHAS NUEVAS: PIER 9 (muelle de carga, de noche, con focos y guirnaldas) y SKYLINE (azotea entre rascacielos, a mediodía). Elígela en PARTIDO → CANCHA. Mismas medidas y reglas en todas.",
-	"v0.15 · EFECTOS DE JUGADA: chispas y anillos en mates, triples, tiros perfectos, tapones y robos. Intensidad en AJUSTES → EFECTOS.",
-	"v0.15 · CÁMARA: CERCA, NORMAL o LEJOS en AJUSTES. EMPEZAR ahora va grande abajo a la derecha.",
+	"v0.16 · BLOQUEO DE REBOTE: con el balón en el aire, mantén BLOQUEAR (el botón de PASAR) y te pones de espaldas entre el rival y el aro, empujándolo hacia atrás. La fuerza decide quién gana. La IA también bloquea.",
+	"v0.16 · RITMO MÁS PAUSADO: los jugadores corren y arrancan algo más despacio (frenan rápido), el pase es un poco más lento y hay más pausa tras cada canasta.",
+	"v0.16 · El aviso de canasta dice el EQUIPO que anota («¡TRIPLE DE RIOT!»), no el personaje.",
+	"v0.15 · CANCHAS NUEVAS: PIER 9 y SKYLINE (PARTIDO → CANCHA) · EFECTOS DE JUGADA · CÁMARA CERCA / NORMAL / LEJOS.",
 	"v0.14 · SOLTAR A TIEMPO IMPORTA (mantener TIRAR sale TARDE), veredicto del tiro, tapón y rebote arreglados, MVP y premios, modo ZURDO y sensibilidad.",
 	"Antes: v0.13 fichajes, gemas, tienda y grados · v0.12 bote de verdad · v0.11 misiones y logros · v0.10 alley-oop y gancho · v0.9 mates y 31 habilidades · v0.8 personajes anime.",
 ]
 const TIPS := [
+	"Tras un tiro, mantén BLOQUEAR: te pones entre tu rival y el aro y lo sacas hacia atrás. Suelta y pulsa REBOTE cuando el balón baje.",
 	"Cambia de cancha en PARTIDO: Block 7, Pier 9 o Skyline. Solo cambia el escenario; las reglas son las mismas.",
 	"Suelta TIRAR en la franja verde del medidor: si lo mantienes, el tiro sale solo pero TARDE.",
 	"La barra roja junto al medidor es la PRESIÓN del defensor: con ella alta, busca otro tiro o pasa.",
@@ -531,7 +533,7 @@ func _page_main() -> void:
 	pl.size = Vector2(500, 30)
 	pl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	p.add_child(pl)
-	var ver := _label("v0.15 · prototipo", 15, Color(WHITE, 0.5), f_semi)
+	var ver := _label("v0.16 · prototipo", 15, Color(WHITE, 0.5), f_semi)
 	ver.position = Vector2(W - 150, H - 26)
 	p.add_child(ver)
 	if not login_shown and Save.login_state()["can"]:

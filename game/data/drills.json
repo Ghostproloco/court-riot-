@@ -73,8 +73,8 @@
    "id": "rebote",
    "title": "REBOTE",
    "goal": 3,
-   "what": "Tu compañero va a fallar. Colócate entre el rival y el aro y pulsa REBOTE cuando el balón baje.",
-   "detail": "Saltar mientras el balón aún sube es demasiado pronto."
+   "what": "Tu compañero va a fallar. Mantén BLOQUEAR mientras el balón está en el aire para sacar al rival del sitio y pulsa REBOTE cuando el balón baje.",
+   "detail": "BLOQUEAR es el botón de PASAR con el balón en el aire: te pones de espaldas entre el rival y el aro y lo empujas hacia atrás. Saltar mientras el balón aún sube es demasiado pronto."
   },
   {
    "id": "posicion",

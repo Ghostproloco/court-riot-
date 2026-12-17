@@ -1,8 +1,9 @@
 ## Lee teclado, mando y controles táctiles y rellena el Intent del jugador controlado.
 ## Los cuatro botones no cambian de sitio; su FUNCIÓN depende de la situación (context()):
 ##   con balón:            TIRAR (toque = finta) · PASAR · REGATE/GIRO/ESPALDAS · SPRINT
-##   sin balón en ataque:  PEDIR · PANTALLA · CORTE · SPRINT   (con el balón en el aire: REBOTE)
-##   en defensa:           TAPÓN · DEFENSA (mantener) · ROBAR · SPRINT   (balón suelto: REBOTE)
+##   sin balón en ataque:  PEDIR · PANTALLA · CORTE · SPRINT
+##   en defensa:           TAPÓN · DEFENSA (mantener) · ROBAR · SPRINT
+##   balón en el aire:     REBOTE · BLOQUEAR (mantener: box out) · — · SPRINT   (v0.16)
 ## La cámara mira hacia la canasta (-Z), así que "arriba" en el stick es ir hacia el aro.
 class_name HumanInput
 extends RefCounted
@@ -69,7 +70,7 @@ static func labels(game, p) -> Dictionary:
 		"offense":
 			return {"shoot": "PEDIR", "pass": "PANTALLA", "action": "CORTE", "sprint": "SPRINT"}
 		"air":
-			return {"shoot": "REBOTE", "pass": "", "action": "", "sprint": "SPRINT"}
+			return {"shoot": "REBOTE", "pass": "BLOQUEAR", "action": "", "sprint": "SPRINT"}
 		"defense":
 			return {"shoot": "TAPÓN", "pass": "CAMBIO" if team_mode else "DEFENSA", "action": "ROBAR", "sprint": "SPRINT"}
 	return {}
@@ -82,7 +83,7 @@ static func semantic(btn: String, ctx: String, team_mode: bool) -> String:
 		"shoot":
 			return {"ball": "shoot", "offense": "call", "air": "jump", "defense": "jump"}.get(ctx, "")
 		"pass":
-			return {"ball": "pass", "offense": "screen", "defense": "switch" if team_mode else "guard"}.get(ctx, "")
+			return {"ball": "pass", "offense": "screen", "air": "box", "defense": "switch" if team_mode else "guard"}.get(ctx, "")
 		"action":
 			return {"ball": "move", "offense": "cut", "defense": "steal"}.get(ctx, "")
 	return ""
@@ -98,6 +99,8 @@ static func valid_now(sem: String, ctx: String) -> bool:
 			return ctx != "ball"
 		"guard", "steal", "switch":
 			return ctx == "defense"
+		"box":
+			return ctx == "air"
 	return true
 
 func _entry(pr: Dictionary, sem: String, result: String, game) -> Dictionary:
@@ -136,7 +139,7 @@ func fill(i: Intent, game) -> void:
 				_entry(pr, sem, "ignorada: cambió la situación", game)
 				game._log("press", {"id": pr["id"], "btn": btn, "ctx": pr["ctx"], "sem": sem, "ok": false})
 				continue
-			_entry(pr, sem, "", game)
+			_entry(pr, sem, "bloqueo (mantener)" if sem == "box" else "", game)
 			game._log("press", {"id": pr["id"], "btn": btn, "ctx": pr["ctx"], "sem": sem, "ok": true})
 			i.press_id = pr["id"]
 			match sem:
@@ -169,6 +172,7 @@ func fill(i: Intent, game) -> void:
 	# mantenidos: solo cuentan si la pulsación en curso empezó con ese significado
 	i.shoot_held = VInput.is_held("shoot") and bind.get("shoot", {}).get("sem", "") == "shoot"
 	i.guard_held = VInput.is_held("pass") and bind.get("pass", {}).get("sem", "") == "guard"
+	i.box_held = VInput.is_held("pass") and bind.get("pass", {}).get("sem", "") == "box"
 	i.sprint = VInput.is_held("sprint")
 	if team_mode and Input.is_action_just_pressed("switch"):
 		i.switch_down = true

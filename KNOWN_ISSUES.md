@@ -54,6 +54,11 @@
 - Las animaciones están generadas por código, no capturadas: correctas pero rígidas en algunos momentos.
 
 ## Juego
+- (v0.16) El ritmo y el bloqueo de rebote solo se han probado en simulación y con toques emulados: falta saber si
+  en un móvil el ritmo se siente bien y si mantener BLOQUEAR y luego pulsar REBOTE es cómodo con dos dedos.
+- (v0.16) Mientras mantienes BLOQUEAR, mover mucho el joystick (más de la mitad) anula la colocación automática:
+  te mueves tú, pero el empujón sigue si hay contacto.
+- (v0.16) El rival bloqueado no intenta rodear al bloqueador de forma activa: solo empuja hacia su sitio.
 - **v0.15:**
   - Pier 9: bajo los focos el naranja de tu equipo se ve algo amarillo;
   - Skyline cuesta más de dibujar que Block 7 (render por software: unos +25–40 % de tiempo de fotograma; lo que

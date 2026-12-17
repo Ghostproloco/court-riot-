@@ -163,6 +163,7 @@ func _reset() -> void:
 			mate.role = "shoot"
 			game.drill_miss = mate
 			game.ball.give(mate)
+			rival.frozen = true     # (v0.16) espera a que salga el tiro: luego pelea el rebote (y te bloquea si puede)
 		"regates", "enlaces":
 			_reset_dribble(side)
 		"movimientos":
@@ -481,9 +482,10 @@ func tick(dt: float) -> void:
 						_fail("Te moviste a los %.1f s: mover el joystick deshace la pantalla. Quédate quieto hasta el choque." % held)
 					else:
 						_fail("El defensor te rodeó sin tocarte: ponte en su camino, del lado por el que saldrá tu compañero.")
+		"rebote":
+			if rival.frozen and game.ball.state == Ball.S.SHOT:
+				rival.frozen = false
 		"corte":
-			if s.has("cut_t") and not rival.frozen == false:
-				pass
 			if s.has("cut_t") and rival.frozen and game.sim_time - float(s["cut_t"]) > 0.35:
 				rival.frozen = false   # reacciona tarde
 			if s.has("cut_t") and game.sim_time - float(s["cut_t"]) > 3.2:
@@ -680,6 +682,8 @@ func on_event(k: String, info: Dictionary) -> void:
 				else:
 					_fail("Recibiste sin cortar. En este ejercicio pulsa CORTE y corre hacia el aro.")
 		"rebote":
+			if k == "box" and mine:
+				s["boxed"] = true     # (v0.16) bloqueó al rival con contacto en esta repetición
 			if k == "jump" and mine:
 				var b: Ball = game.ball
 				s["jump_h"] = b.position.y - Court.rim().y
@@ -688,7 +692,7 @@ func on_event(k: String, info: Dictionary) -> void:
 			elif k == "gain":
 				var gp = game.get_node_or_null(NodePath(who))
 				if mine:
-					_ok("Rebote: saltaste con el balón %s y a %.1f m." % ["bajando" if not s.get("jump_up", false) else "aún subiendo", float(s.get("jump_dist", me.dist_to_point(game.ball.position)))])
+					_ok("%s: saltaste con el balón %s y a %.1f m." % ["Bloqueo y rebote" if s.has("boxed") else "Rebote", "bajando" if not s.get("jump_up", false) else "aún subiendo", float(s.get("jump_dist", me.dist_to_point(game.ball.position)))])
 				elif gp != null:
 					_fail(_rebound_why(gp))
 		"posicion":
@@ -810,6 +814,8 @@ func _rebound_why(gp) -> String:
 		return "Lo cogió %s. Saltaste pronto: el balón aún subía, %.1f m por encima del aro." % [who, float(s["jump_h"])]
 	if float(s["jump_dist"]) > 1.6:
 		return "Lo cogió %s. Saltaste a %.1f m del balón: colócate bajo el aro, en el lado contrario al tiro." % [who, float(s["jump_dist"])]
+	if not s.has("boxed"):
+		return "Lo cogió %s, que estaba mejor colocado: mantén BLOQUEAR con el balón en el aire para sacarlo del sitio antes de saltar." % who
 	return "Lo cogió %s, que estaba mejor colocado: ponte entre el rival y el aro antes de saltar." % who
 
 func _position_event(k: String, info: Dictionary, mine: bool) -> void:

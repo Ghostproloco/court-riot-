@@ -333,22 +333,29 @@ func test_drills() -> void:
 	m = _drill("rebote")
 	sc = m.scenario
 	me = m.controlled
-	var st := {"rim": false, "jumped": false}
+	var st := {"rim": false, "jumped": false, "box": false}
 	m.ball.rim_hit.connect(func(_s): st["rim"] = true)
 	_wait(m, func():
 		var b: Ball = m.ball
+		# (v0.16) el rival bloquea el rebote: mientras el balón vuela, mantener BLOQUEAR para ganar la posición
+		if not st["rim"] and b.state == Ball.S.SHOT and not st["box"]:
+			VInput.press("pass")
+			st["box"] = true
+		if st["rim"] and st["box"] and VInput.is_held("pass"):
+			VInput.release("pass")
 		if st["rim"] and b.state == Ball.S.SHOT:
-			# dónde estará el balón cuando baje a 2,9 m (tiro parabólico)
-			var dy: float = b.position.y - 2.9
+			# dónde estará el balón cuando baje a 2,5 m (altura de alcance al saltar; tiro parabólico)
+			var dy: float = b.position.y - 2.5
 			var tt: float = (b.vel.y + sqrt(maxf(0.0, b.vel.y * b.vel.y + 2.0 * 9.8 * dy))) / 9.8
 			var land := Vector3(b.position.x + b.vel.x * tt, 0, b.position.z + b.vel.z * tt)
 			_stick_to(m, me, land)
-			if not st["jumped"] and b.vel.y < 0.0 and tt < 0.3 and me.dist_to_point(land) < 1.0:
+			if not st["jumped"] and b.vel.y < 0.0 and tt < 0.42 and me.dist_to_point(land) < 0.8:
 				VInput.press("shoot")
 				h._rel("shoot", 0.05)
 				st["jumped"] = true
 		return sc.tries > 0, 6.0)
 	VInput.stick = Vector2.ZERO
+	VInput.release("pass")
 	_result(m, "rebote saltando con el balón bajando", true)
 	_next_rep(m)
 	_wait(m, func(): return sc.tries > 1, 7.0)       # no hago nada

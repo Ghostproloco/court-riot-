@@ -1,5 +1,27 @@
 # Cambios
 
+## v0.16 · 2026-12-17 · Ritmo, rebote y bloqueo (petición de la persona)
+- **Aviso de canasta por equipo:** «¡TRIPLE DE RIOT! +3», «¡MATE DE BLOCK 7! +2», «¡ALLEY-OOP DE …!»,
+  «¡CANASTA DE …!». Ya no nombra al personaje (sigue en las estadísticas).
+- **Bloqueo de rebote (box out):** con el balón en el aire, el botón 2 pasa a ser **BLOQUEAR** (mantener).
+  - Te pones de espaldas entre el rival más cercano y el aro, con pasos cortos y pose de defensa.
+  - Con contacto, y si estás más cerca del aro, lo **empujas hacia atrás** y le quitas su carrera hacia el aro. La
+    **FUERZA** de cada uno decide cuánto. Mientras le bloquean, acelera la mitad y salta peor al rebote.
+  - La IA defensora también bloquea a su par mientras el balón está alto, y se suelta para saltar cuando baja.
+  - Estadística nueva «bo» (bloqueos que acaban en rebote de tu equipo), cuenta en la valoración. Aviso
+    «¡BLOQUEO DE REBOTE!» cuando lo consigues tú o tu equipo.
+  - El ejercicio REBOTE lo enseña (el rival espera al tiro y luego pelea la posición).
+  - Datos en `data/rules.json` → `box_out`.
+- **Ritmo más pausado** (`data/rules.json` → `pace`): se corre y se arranca algo más despacio (4,0–5,7 m/s en vez
+  de 4,4–6,3; aceleración 12–26 en vez de 16–34), pero **se frena rápido** (×1,5 al frenar o girar), el pase va
+  un poco más lento, hay **2,2 s** de pausa tras canasta (antes 1,6) y el check arranca solo a los 1,2 s (antes 0,9).
+- Medido IA contra IA (24 partidos 3x3, misma semilla): el tiro de campo sigue en el 48 %, mates 93 → 94, puntos
+  31,7 → 30,0 por partido, duración 214 → 232 s, rebote defensivo 73 % → 75 %. Un primer intento más lento
+  (3,8–5,4 m/s, aceleración 11–24) quitaba la mitad de los mates en 3x3 y se descartó.
+- Pruebas: `tests/tests_v16.gd` (25). Se ajustaron esperas de pruebas antiguas al ritmo nuevo (el check tarda
+  1,2 s, el receptor puede tirar antes de un tiempo fijo, el ejercicio de rebote ahora bloquea antes de saltar).
+- Herramienta: `tools/shots_v16.tscn` (capturas del bloqueo y del aviso).
+
 ## v0.15 · 2026-12-17 · Fase 2 del encargo integral (visual): canchas, efectos y cámara
 - **Canchas reutilizables:** todas comparten medidas, aro, tablero, líneas y colisiones (`data/court.json`); cada
   una cambia el decorado, la pintura de la pista y la luz (`data/courts.json`). `blender/build_court.py` genera

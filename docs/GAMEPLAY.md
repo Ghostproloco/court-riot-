@@ -24,10 +24,21 @@ cambia según la situación y el botón parpadea 0,35 s cuando cambia:
 | Botón | Con balón | Sin balón en ataque | Balón en el aire / suelto | En defensa |
 |---|---|---|---|---|
 | Grande | TIRAR / BANDEJA / MATE / GANCHO | PEDIR | REBOTE | TAPÓN |
-| 2 | PASAR | PANTALLA | — | DEFENSA (mantener) · CAMBIO en modo equipo |
+| 2 | PASAR | PANTALLA | BLOQUEAR (mantener, v0.16) | DEFENSA (mantener) · CAMBIO en modo equipo |
 | 3 | REGATE + dirección (7 regates, v0.5–v0.6: ver `DRIBBLES.md`) · ESPALDAS / ENCARAR (pívot, joystick suelto) | CORTE | — | ROBAR |
 | 4 | SPRINT | SPRINT | SPRINT | SPRINT |
 
+- **BLOQUEAR (v0.16, bloqueo de rebote):** con el balón en el aire (tiro o balón suelto), mantener el botón 2 elige
+  al rival más cercano (a menos de 2,5 m) y te coloca entre él y el aro, de espaldas, a 0,78 m, con pasos cortos
+  (55 % de tu velocidad). Si hay contacto (menos de 0,95 m) y estás más cerca del aro que él, lo empujas hacia
+  atrás a 1,3 m/s × fuerza (la diferencia de FUERZA va de ×0,35 a ×1,7) y le quitas la velocidad que llevaba hacia
+  el aro; durante 0,35 s acelera la mitad y su alcance de rebote baja 0,3. Con el joystick puedes corregir. Suelta
+  y pulsa REBOTE cuando el balón baje. La IA defensora hace lo mismo con su par mientras el balón está por encima
+  de 3,3 m. Si tu equipo coge el rebote de un tiro en el que bloqueaste con contacto, cuenta como bloqueo («bo»,
+  suma 0,5 en la valoración). Datos: `data/rules.json` → `box_out`.
+- **Ritmo (v0.16):** `data/rules.json` → `pace`. Velocidad 4,0–5,7 m/s según el personaje (antes 4,4–6,3), esprint
+  ×1,26 (antes ×1,22), aceleración 12–26 m/s² (antes 16–34) pero ×1,5 al frenar o cambiar de sentido, pase de
+  10–14 m/s (antes 10,5–15), 2,2 s de pausa tras canasta (antes 1,6) y el check arranca solo a los 1,2 s (antes 0,9).
 - **TIRAR:** el tiro empieza al pulsar (sin espera). Si sueltas en menos de 0,17 s es una **finta** (0,38 s,
   conservas el balón). Si mantienes, el balón sale solo en el punto alto con calificación BIEN. Soltar justo en
   el punto alto da PERFECTO (pequeña ventaja). El medidor visual está **apagado por defecto** (Ajustes).

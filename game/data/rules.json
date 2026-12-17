@@ -68,5 +68,32 @@
   "rebound": {
     "_doc": "(v0.14) Si un rival está pegado (<1,1 m) y más cerca del aro, tu alcance de rebote baja este tanto (bloqueo de rebote).",
     "boxed_malus": 0.18
+  },
+  "box_out": {
+    "_doc": "(v0.16) Bloqueo de rebote (box out). Con el balón en el aire, BLOQUEAR (mantener) te pone entre el rival más cercano (a menos de 'pick' m) y el aro, de espaldas, a 'spot' m de él, moviéndote a box_speed de tu velocidad. Con contacto (< 'contact' m) y tú más cerca del aro lo empujas hacia atrás a 'push' m/s (x fuerza) y le quitas su velocidad hacia el aro; durante boxed_time acelera x boxed_accel y su alcance de rebote baja active_malus. La IA defensora bloquea a su par mientras el balón esté por encima de ai_release_h m.",
+    "pick": 2.5,
+    "keep": 3.0,
+    "spot": 0.78,
+    "contact": 0.95,
+    "push": 1.3,
+    "strength_k": 0.9,
+    "boxed_time": 0.35,
+    "boxed_accel": 0.5,
+    "active_malus": 0.3,
+    "ai_release_h": 3.3
+  },
+  "pace": {
+    "_doc": "(v0.16) Ritmo del partido, más pausado que hasta la v0.15 (4,4-6,3 m/s, esprint x1,22, aceleración 16-34, 1,6 s tras canasta, check automático a los 0,9 s). Velocidad = lerp(speed_min, speed_max, velocidad del personaje); esprintar multiplica por 'sprint'; aceleración = lerp(accel_min, accel_max, aceleración del personaje). box_speed: fracción de la velocidad mientras bloqueas el rebote. dead_ball_pause: segundos tras canasta hasta el check. check_auto: segundos hasta que el check arranca solo. pass_min/pass_max: velocidad del pase normal en m/s según el pase del personaje (antes 10,5-15). brake_k: al frenar o cambiar de sentido la aceleración se multiplica por esto (arrancar pesa, parar responde).",
+    "speed_min": 4.0,
+    "speed_max": 5.7,
+    "sprint": 1.26,
+    "accel_min": 12.0,
+    "accel_max": 26.0,
+    "box_speed": 0.55,
+    "dead_ball_pause": 2.2,
+    "check_auto": 1.2,
+    "pass_min": 10.0,
+    "pass_max": 14.0,
+    "brake_k": 1.5
   }
 }

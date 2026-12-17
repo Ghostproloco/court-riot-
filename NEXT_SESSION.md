@@ -1,10 +1,20 @@
 # Para la próxima sesión (continuar exactamente desde aquí)
 
 ## Estado
-- Rama `claude/court-riot-v0-1` del repositorio `Ghostproloco/court-riot-`. Última versión: **v0.15**, la fase 2
-  (visual) del encargo integral de 54 puntos. **Lee primero `DESARROLLO.md`**: tiene la auditoría, los estados y
-  las fases pendientes.
-  - v0.15:
+- Rama `claude/court-riot-v0-1` del repositorio `Ghostproloco/court-riot-`. Última versión: **v0.16** (ritmo,
+  rebote y bloqueo, a petición de la persona). **Lee primero `DESARROLLO.md`**: tiene la auditoría, los estados y
+  las fases pendientes (sección 9 para la v0.16).
+  - v0.16:
+    - aviso de canasta por equipo (`match.gd` → `_on_scored`, `TEAM_NAMES`);
+    - bloqueo de rebote: `Intent.box_held`, `HumanInput` (botón 2 en contexto "air" = "box"),
+      `Player._box_steer` (colocación), `Match._box_out` (empujón), `Match.box_pick`, `Player.boxed_t` (en
+      `rebound_factor`), estadística `bo`, IA en `team_ai._loose`; datos en `rules.json` → `box_out`;
+    - ritmo en `rules.json` → `pace` (`Db.pace(clave, defecto)`), con `brake_k` en `Player._move`;
+    - pruebas `-- --solo-v16` (25); capturas `tools/shots_v16.tscn -- --out=DIR`.
+  - **Siguiente:** la fase 3 del encargo pasa a ser la **v0.17** (STREET RECRUITMENT con modelo 3D, estrellas,
+    inventario, probador, primeros personajes nuevos), o seguir con lo que pida la persona.
+
+  Antes, **v0.15** (fase 2, visual):
     - canchas reutilizables: `blender/build_court.py <id>` + `data/courts.json` + `CourtWorld.new(id)`;
     - canchas PIER 9 (noche) y SKYLINE (azotea);
     - efectos de jugada (`scripts/fx/play_fx.gd`, ajuste EFECTOS) y ajuste CÁMARA;
@@ -14,7 +24,7 @@
   - Rendimiento por cancha: `tools/bench.tscn -- --court=<id>` y `tools/court_cost.tscn -- --court=<id>`.
   - **Siguiente:**
     - resto de la fase 2: caras, pelo y materiales de los 5 personajes, animaciones y alguna cancha más;
-    - o la fase 3 (v0.16: STREET RECRUITMENT con modelo 3D, estrellas, inventario, probador, primeros
+    - o la fase 3 (v0.17: STREET RECRUITMENT con modelo 3D, estrellas, inventario, probador, primeros
       personajes nuevos).
     - Para añadir una cancha: escribe `decor_<id>` en `build_court.py`, añade su tema en `THEMES` (y sus
       texturas en `textures.py` → `make_theme`) y crea su entrada en `courts.json`.

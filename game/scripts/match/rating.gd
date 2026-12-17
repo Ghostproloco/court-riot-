@@ -12,7 +12,7 @@ static func value(stats: Dictionary, pos: String) -> float:
 	var pm: Dictionary = doc().get("position_mult", {}).get(pos, {})
 	var k := func(key: String) -> float: return float(w.get(key, 0.0)) * float(pm.get(key, 1.0))
 	var v := 0.0
-	for key in ["pts", "ast", "oreb", "dreb", "stl", "blk", "scr", "pc", "dnk"]:
+	for key in ["pts", "ast", "oreb", "dreb", "stl", "blk", "scr", "pc", "dnk", "bo"]:
 		v += k.call(key) * float(stats.get(key, 0))
 	var miss := maxi(0, int(stats.get("fga", 0)) - int(stats.get("fgm", 0)))
 	v -= k.call("miss") * miss

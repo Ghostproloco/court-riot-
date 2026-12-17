@@ -170,7 +170,9 @@ func update(dt: float) -> void:
 	mat.set_shader_parameter("flash", flash_t * 1.5)
 	var speed: float = Vector2(p.vel.x, p.vel.z).length()
 	if p.state == Player.FREE:
-		if p.brake_t > 0.0 and not p.has_ball:
+		if p.box_on:
+			play("defense", 0.15, clampf(speed / 2.4, 0.3, 1.2))   # (v0.16) bloqueo de rebote: base ancha, brazos abiertos
+		elif p.brake_t > 0.0 and not p.has_ball:
 			play("brake", 0.08)
 		elif p.has_ball:
 			var base := "run_ball" if speed > 0.7 else "idle_ball"

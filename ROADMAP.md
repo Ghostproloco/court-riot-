@@ -104,6 +104,12 @@ Leyenda: ✅ hecho y probado · 🟡 hecho sin probar del todo · ⬜ pendiente 
 - 🟡 Rendimiento de las canchas nuevas: medido solo con render por software
 - ⬜ Caras, pelo y materiales de los 5 personajes · ⬜ animaciones · ⬜ más canchas (el encargo habla de 6)
 
+## v0.16 · Ritmo, rebote y bloqueo (petición de la persona)
+- ✅ Aviso de canasta por equipo · ✅ bloqueo de rebote (humano e IA, empujón por fuerza, estadística) · ✅ ritmo
+  más pausado con frenada rápida · ✅ ejercicio REBOTE con bloqueo
+- 🟡 El tacto del ritmo y del bloqueo: probado con toques emulados, no en un móvil
+- ⬜ Fase 3 del encargo (fichajes con modelo 3D, inventario, probador) pasa a la v0.17
+
 ## Hito 5 · Multijugador
 - ⬜ Servidor autoritativo (la lógica ya está separada del dibujo y es determinista por semilla)
 - ⬜ Antes de usar cualquier servicio externo se explicarán los requisitos de alojamiento y su coste
