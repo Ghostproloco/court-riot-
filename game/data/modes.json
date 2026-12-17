@@ -1791,5 +1791,235 @@
    "crates",
    "glass"
   ]
+ },
+ "contest": {
+  "text": "Concurso de triples: 5 posiciones con 5 balones cada una. Tira, coge el siguiente balón y corre a la siguiente posición antes de que se acabe el tiempo. Gana si superas a los 3 tiradores de la IA.",
+  "spots": [
+   [
+    -6.85,
+    0.45
+   ],
+   [
+    -5.25,
+    4.7
+   ],
+   [
+    0.0,
+    7.2
+   ],
+   [
+    5.25,
+    4.7
+   ],
+   [
+    6.85,
+    0.45
+   ]
+  ],
+  "spot_names": [
+   "ESQUINA IZQUIERDA",
+   "ALA IZQUIERDA",
+   "FRONTAL",
+   "ALA DERECHA",
+   "ESQUINA DERECHA"
+  ],
+  "balls": 5,
+  "pts": {
+   "normal": 1,
+   "riot": 2,
+   "star": 3
+  },
+  "fire": {
+   "streak": 3,
+   "balls": 3,
+   "bonus": 1
+  },
+  "rivals": [
+   "nova",
+   "mira",
+   "kai",
+   "ghost",
+   "vex"
+  ],
+  "diffs": {
+   "easy": {
+    "name": "FÁCIL",
+    "time": 65,
+    "rival_p": 0.34,
+    "color": "#d08a4a",
+    "win": {
+     "coins": 300,
+     "gems": 3
+    }
+   },
+   "normal": {
+    "name": "NORMAL",
+    "time": 50,
+    "rival_p": 0.46,
+    "color": "#c8d0dc",
+    "win": {
+     "coins": 600,
+     "gems": 8
+    }
+   },
+   "hard": {
+    "name": "DIFÍCIL",
+    "time": 42,
+    "rival_p": 0.57,
+    "color": "#ffd23a",
+    "win": {
+     "coins": 1000,
+     "gems": 15,
+     "bag": {
+      "drink_s": 1
+     }
+    }
+   }
+  },
+  "per_point": 4
+ },
+ "dunk": {
+  "text": "Concurso de mates contra 3 matadores de la IA. Ronda de clasificación (2 mates) y final (2 mates) para los dos mejores. Los jueces puntúan finalización, dificultad, ejecución, variedad y tiempo (máx. 50 por mate).",
+  "dunks": {
+   "dunk": {
+    "name": "DOS MANOS",
+    "diff": 4,
+    "alley": "alley"
+   },
+   "dunk_one": {
+    "name": "A UNA MANO",
+    "diff": 6,
+    "alley": "alley_one"
+   },
+   "dunk_tomahawk": {
+    "name": "HACHAZO",
+    "diff": 8,
+    "alley": "alley_tomahawk"
+   },
+   "dunk_windmill": {
+    "name": "MOLINO",
+    "diff": 10,
+    "alley": "alley_windmill"
+   }
+  },
+  "alley_bonus": 3,
+  "far_from": 2.6,
+  "far_bonus": 2,
+  "baseline_bonus": 1,
+  "attempt_time": 12.0,
+  "time_full": 4.0,
+  "rounds": [
+   {
+    "name": "CLASIFICACIÓN",
+    "dunks": 2,
+    "advance": 2
+   },
+   {
+    "name": "FINAL",
+    "dunks": 2,
+    "advance": 1
+   }
+  ],
+  "rivals": [
+   "brick",
+   "rocco",
+   "ghost",
+   "vex"
+  ],
+  "diffs": {
+   "easy": {
+    "name": "FÁCIL",
+    "mean": 29,
+    "sd": 5,
+    "color": "#d08a4a",
+    "win": {
+     "coins": 300,
+     "gems": 3
+    }
+   },
+   "normal": {
+    "name": "NORMAL",
+    "mean": 35,
+    "sd": 5,
+    "color": "#c8d0dc",
+    "win": {
+     "coins": 600,
+     "gems": 8
+    }
+   },
+   "hard": {
+    "name": "DIFÍCIL",
+    "mean": 40,
+    "sd": 4,
+    "color": "#ffd23a",
+    "win": {
+     "coins": 1000,
+     "gems": 15,
+     "bag": {
+      "drink_s": 1
+     }
+    }
+   }
+  },
+  "per_point": 1
+ },
+ "survival": {
+  "text": "Partidos 3 contra 3 seguidos contra equipos de la IA cada vez mejores. El cansancio se arrastra de un partido a otro: baja la energía máxima de tus jugadores. No se puede recuperar pagando: solo ganando (descanso) o empezando de nuevo. Una derrota termina la serie.",
+  "target": 11,
+  "minutes": 2,
+  "level_start": 0.25,
+  "level_step": 0.07,
+  "level_max": 1.1,
+  "wear": {
+   "_nota": "Medido (v0.19): en un 3x3 a 11 puntos y 2 min cada jugador de la IA gasta 1,8-3,7 de energía. Cansancio por partido = base + per_energy × gasto − win_rest al ganar ≈ 6-8 puntos de energía máxima; tope 50 %.",
+   "base": 0.03,
+   "per_energy": 0.02,
+   "win_rest": 0.03,
+   "max": 0.5
+  },
+  "milestones": {
+   "2": {
+    "coins": 250,
+    "gems": 3
+   },
+   "4": {
+    "coins": 500,
+    "gems": 8
+   },
+   "6": {
+    "coins": 900,
+    "gems": 15,
+    "bag": {
+     "drink_s": 1
+    }
+   },
+   "8": {
+    "coins": 1500,
+    "gems": 25,
+    "bag": {
+     "drink_l": 1
+    }
+   }
+  }
+ },
+ "draft": {
+  "text": "Elige tu equipo de 3 entre cartas al azar (pueden salir personajes que no has fichado: solo se prestan para este draft). El primero que elijas es el que manejas. Luego gana 3 partidos seguidos.",
+  "rounds": 3,
+  "offer": 3,
+  "games": 3,
+  "levels": [
+   0.35,
+   0.55,
+   0.78
+  ],
+  "target": 11,
+  "minutes": 2,
+  "first": {
+   "coins": 800,
+   "gems": 12
+  },
+  "repeat": {
+   "coins": 250
+  }
  }
 }

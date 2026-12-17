@@ -20,6 +20,8 @@ static func context(game, p) -> String:
 	if p.has_ball:
 		return "ball"
 	var b: Ball = game.ball
+	if str(game.cfg.get("mode", "")) == "contest":
+		return "ball"      # (v0.19) TRIPLE CONTEST: el botón TIRAR siempre a mano (el siguiente balón llega solo)
 	if b.is_free() or b.state == Ball.S.SHOT:
 		return "air"
 	if b.state in [Ball.S.HELD, Ball.S.PASS] and b.last_touch_team == p.team:

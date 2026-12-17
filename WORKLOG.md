@@ -2,6 +2,51 @@
 
 Qué se hizo, cómo se comprobó y qué no se comprobó. Lo más reciente arriba.
 
+## 2026-12-17 · v0.19 · Fase 4 (2): concursos, supervivencia y draft
+
+La persona pidió «Sigue»: continué con el resto del punto 28 del encargo (modos).
+
+### Hecho
+- **TRIPLE CONTEST** (`scripts/modes/contest.gd`, escenario `Contest`): 5 posiciones × 5 balones, balones RIOT y
+  ESTRELLA, posición RIOT a elegir, fuego, tiempo por dificultad, rivales simulados con semilla, récord, trofeos
+  y premios. El balón de verdad vuelve al carro al soltar el tiro; lo que vuela es una copia visual.
+- **DUNK BATTLE** (`scripts/modes/dunk_battle.gd`, escenario `DunkBattle`): selector de mate y alley-oop antes
+  de cada intento (`hud._dunk_chooser`), 5 jueces (`DunkBattle.judge`), nulos, clasificación y final.
+  `Player.force_dunk` obliga al mate elegido; `dunk_open` deja machacar a todos (atributo mínimo 0,62).
+- **SURVIVAL COURT** y **DRAFT CHALLENGE** en `modes.gd` (`survival_*`, `draft_*`), con pantallas en `menu.gd`.
+  El partido acepta `cfg.energy_cap` por personaje y devuelve la energía gastada (`energy_used`) de cada uno.
+- MODOS en rejilla de 4 columnas (10 tarjetas). `Modes.abandon(serie)` aplica la derrota si sales a mitad de
+  KOTC, SURVIVAL o DRAFT.
+- Arreglos vistos en las capturas y en la web: cartel inicial con el nombre del concurso; sin aviso «¡MATE DE…!»
+  en DUNK BATTLE; el aviso EN LLAMAS va a un lado para no tapar el veredicto del tiro; en el concurso los
+  botones son siempre los de ataque; el reloj del concurso redondea hacia arriba (antes mostraba 0:00 con casi
+  un segundo por delante).
+
+### Cómo se comprobó
+- `tools/check.tscn`: 0 scripts con errores.
+- `--solo-v19`: 100 bien, 0 fallos. Incluye un concurso completo con tiros reales (25 balones en 27,5 s con tiro
+  perfecto), un molino real y un alley-oop real dentro del partido, nulos, rondas, cansancio que pasa al
+  partido siguiente, cartas del draft y pantallas.
+- Batería completa (`--sims=6`): 998 bien, 0 fallos.
+- Soak de 30 partidos: 0 problemas. Mono (entradas al azar) con las semillas 600 y 700: 0 problemas.
+- Capturas en `docs/media/v0.19/` revisadas una a una (`v19_*` del juego; `web_*` de la web).
+- **Web, con toques emulados** (Chromium 844x390, `scratchpad/webv19.js` y `webv19b.js`), 0 errores de consola:
+  - MODOS → TRIPLE CONTEST → JUGAR → EMPEZAR → 4 tiros con el botón TIRAR → se acaba el tiempo → FIN DEL
+    CONCURSO con clasificación y monedas → MENÚ;
+  - DUNK BATTLE → JUGAR → EMPEZAR → elegir mate → ¡A MACHACAR! → joystick + SPRINT + TIRAR: **dos mates
+    entraron** (37 y 30 puntos), con la nota de los jueces y el paso a la final;
+  - SURVIVAL COURT (pantalla) y DRAFT CHALLENGE → EMPEZAR DRAFT → 3 cartas → JUGAR → partido → PAUSA → SALIR:
+    aparece «Partido abandonado (quedó a medias): cuenta como derrota y el draft terminó».
+  - Lo que encontró la prueba web y se arregló: (1) el reloj del concurso marcaba 0:00 con casi un segundo por
+    delante (redondeo); (2) con toques, el mate salía como tiro: la ventana para machacar (3,3 m) se cruza en
+    medio segundo esprintando, así que en DUNK BATTLE es de 3,9 m; (3) «CHECK BALL» y el silbato entre intentos
+    del concurso; (4) el resultado de DUNK BATTLE repetía el texto del marcador.
+
+### No comprobado
+- Nada en un iPhone o Android real. Ningún concurso jugado a mano: el tiempo del concurso de triples y las
+  notas de los mates no están calibrados con una persona.
+- Sonido.
+
 ## 2026-12-17 · v0.18 · Fase 4: modos offline
 
 La persona pidió «Sigue», así que continué con la fase 4 del encargo integral (punto 28: modos; punto 29:

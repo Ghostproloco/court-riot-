@@ -1,9 +1,30 @@
 # Para la próxima sesión (continuar exactamente desde aquí)
 
 ## Estado
-- Rama `claude/court-riot-v0-1` del repositorio `Ghostproloco/court-riot-`. Última versión: **v0.18** (fase 4 del
-  encargo: modos offline). **Lee primero `DESARROLLO.md`** (sección 11 para la v0.18), `docs/MODES.md` (modos)
-  y `docs/ECONOMY.md` (economía).
+- Rama `claude/court-riot-v0-1` del repositorio `Ghostproloco/court-riot-`. Última versión: **v0.19** (fase 4 del
+  encargo, segunda parte: TRIPLE CONTEST, DUNK BATTLE, SURVIVAL COURT y DRAFT CHALLENGE). **Lee primero
+  `DESARROLLO.md`** (sección 12 para la v0.19, 11 para la v0.18), `docs/MODES.md` (modos) y `docs/ECONOMY.md`.
+  - v0.19:
+    - concursos como escenarios: `scripts/modes/contest.gd` (`Contest`) y `scripts/modes/dunk_battle.gd`
+      (`DunkBattle`); el partido los crea con `cfg.mode` = `contest` / `dunk` (cuentan como `training`: sin rival
+      ni posesiones); `Modes.contest_cfg(diff, posición_riot)` y `Modes.dunk_cfg(diff)`;
+    - DUNK BATTLE: selector en `hud._dunk_chooser` (botones `Dunk_<id>`, `Alley_si/no`, `DunkGo`),
+      `Player.force_dunk`, `cfg.dunk_open` (todos machacan, ventana de 3,9 m, sin pérdida en el pase);
+    - SURVIVAL / DRAFT en `modes.gd` (`survival_*`, `draft_*`, `Modes.abandon(serie)`); `cfg.energy_cap` por
+      personaje y `energy_used` en los resultados; pantallas `menu.gd` → `_page_contest`, `_page_dunk`,
+      `_page_survival`, `_page_draft`;
+    - pruebas `-- --solo-v19` (100); capturas `tools/shots_v19.tscn -- --out=DIR`;
+    - web: rama `claude/web` (ver el commit «Web v0.19»), artefacto: ver abajo la versión que será la próxima
+      `base_version`; pruebas web `scratchpad/webv19.js` y `webv19b.js` (844x390, toques emulados).
+  - **Siguiente** (lo que queda del punto 28 del encargo):
+    - STREET LAB (laboratorio de habilidades y movimientos);
+    - CUSTOM MATCH ampliado (los modificadores `pts_three`, `pts_dunk`, `no_skills`, `no_talents`, `court`,
+      `score`, `ai_level`, `energy_cap` ya existen en el partido);
+    - STORY MODE de 8 capítulos × 5 desafíos distintos (no 40 iguales);
+    - misiones y logros de los modos;
+    - o lo que pida la persona.
+
+  Antes, **v0.18** (modos offline):
   - v0.18:
     - modos: `scripts/modes/modes.gd` (liga, copa, rey de la pista, Rival Night; `on_start` / `on_result`) y
       `scripts/modes/events.gd` (eventos, temas, LAST SHOT, `scenario_cfg`); datos en `data/modes.json`; estado en

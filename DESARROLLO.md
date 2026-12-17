@@ -142,6 +142,19 @@ AUTOMÁTICAMENTE desde la v0.4.
 - `match.gd`, `menu.gd` y `player.gd` son demasiado grandes.
 - Nada probado en un móvil real: controles, rendimiento, vibración, zonas seguras.
 
+## 12. v0.19 (fase 4 del encargo, segunda parte): concursos, supervivencia y draft
+
+| Qué | Estado |
+|---|---|
+| TRIPLE CONTEST: posiciones, balones especiales, fuego, tiempo, medidor (el del tiro), récord, 3 dificultades, rivales simulados, premios | IMPLEMENTADO · VERIFICADO AUTOMÁTICAMENTE (reglas, concurso completo con tiros reales de 25 balones en 27,5 s, tiempo agotado en DIFÍCIL) · revisado en capturas |
+| DUNK BATTLE: selector de mate y alley, 5 jueces, nulos, variedad que castiga repetir, clasificación y final | IMPLEMENTADO · VERIFICADO AUTOMÁTICAMENTE (jueces, un molino real y un alley real en el partido, nulos, rondas) · revisado en capturas |
+| SURVIVAL COURT: cansancio arrastrado medido con la energía gastada, sin energía de pago, hitos, abandono = derrota | IMPLEMENTADO · VERIFICADO AUTOMÁTICAMENTE (cansancio aplicado al partido siguiente, fin de serie, hitos una vez) · revisado en capturas |
+| DRAFT CHALLENGE: cartas al azar, personajes prestados, 3 partidos | IMPLEMENTADO · VERIFICADO AUTOMÁTICAMENTE (cartas deterministas, prestados que no se desbloquean, XP a tu personaje, premio) · revisado en capturas |
+| Los cuatro modos en la web con toques: concurso de triples completo, dos mates reales, empezar y abandonar un draft, pantalla de SURVIVAL | VERIFICADO CON TOQUES EMULADOS (Chromium 844x390, 0 errores de consola) |
+| Tiempos del concurso de triples y notas de los mates con una persona jugando | PENDIENTE (no jugado a mano) |
+| STREET LAB, CUSTOM MATCH ampliado, STORY MODE (8 × 5) | PENDIENTE (no aparecen en el menú) |
+| Todo en un iPhone o Android | PENDIENTE DE IPHONE REAL · PENDIENTE DE ANDROID REAL |
+
 ## 11. v0.18 (fase 4 del encargo): modos offline
 
 | Qué | Estado |
@@ -156,7 +169,8 @@ AUTOMÁTICAMENTE desde la v0.4.
 | RIVAL NIGHT: 7 equipos temáticos | VERIFICADO AUTOMÁTICAMENTE y en captura |
 | Eventos semanales con tema y modificadores; cambiar la fecha no bloquea | VERIFICADO AUTOMÁTICAMENTE (7 días, 12 temas aplicados al desafío del martes, premio una vez por fecha, sábado y domingo enlazados) y en captura |
 | Menú de modos y partido de KOTC en la web (toques), salir a mitad, LAST SHOT, EVENTOS y RIOT CUP | VERIFICADO CON TOQUES EMULADOS (Chromium 844x390, 0 errores de consola) |
-| TRIPLE CONTEST, DUNK BATTLE, SURVIVAL COURT, DRAFT CHALLENGE, STREET LAB, CUSTOM MATCH ampliado, STORY MODE | PENDIENTE (no aparecen en el menú) |
+| TRIPLE CONTEST, DUNK BATTLE, SURVIVAL COURT, DRAFT CHALLENGE | hechos en la v0.19 (sección 12) |
+| STREET LAB, CUSTOM MATCH ampliado, STORY MODE | PENDIENTE (no aparecen en el menú) |
 | Todo en un iPhone o Android | PENDIENTE DE IPHONE REAL · PENDIENTE DE ANDROID REAL |
 
 ## 10. v0.17 (fase 3 del encargo): STREET RECRUITMENT, estrellas, inventario y probador

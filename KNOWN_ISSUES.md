@@ -13,6 +13,23 @@
   probable es la política de seguridad del visor con WebAssembly o la memoria de Safari (~40 MB de descarga).
 - Al cargar la web no hay barra de progreso real mientras baja el motor (solo una barra indeterminada).
 
+## v0.19 (concursos, supervivencia y draft)
+- **Ningún concurso se ha jugado a mano.** El tiempo del concurso de triples se calibró con un tiro perfecto
+  inmediato (27,5 s para 25 balones); una persona tardará más. Puede que NORMAL (50 s) o DIFÍCIL (42 s) sean
+  demasiado justos en el móvil.
+- Las notas de los rivales del concurso de mates son simuladas (media 29 / 35 / 40, sin animación): no los ves
+  machacar.
+- En DUNK BATTLE el alley-oop depende del corte y del momento del pase, igual que en el partido. Con los dedos
+  puede costar más que en las pruebas: con toques emulados solo se probaron mates sin alley.
+- En DUNK BATTLE se machaca desde 3,9 m (en el partido, 3,3 m). Si pulsas TIRAR cuando ya pasaste el aro, sale
+  un tiro y el intento es nulo (se explica en pantalla).
+- La versión web con render por software va algo más lenta que el reloj real; el tiempo del concurso cuenta el
+  tiempo del juego, no el de la pared.
+- El cansancio de SURVIVAL se midió con partidos de la IA contra la IA; si una persona esprinta más, se
+  cansará más rápido (es la idea, pero sin medir).
+- En DRAFT las cartas son al azar entre los personajes listos: puede tocar un equipo sin base o sin pívot.
+- Salir de SURVIVAL o DRAFT a mitad de partido (también si Safari descarga la pestaña) cuenta como derrota.
+
 ## v0.18 (modos offline)
 - Las 20 situaciones de LAST SHOT y los eventos **no se han jugado a mano**. Solo sé que empiezan con su marcador,
   tiempo y balón y que terminan bien. Su dificultad real está sin medir.

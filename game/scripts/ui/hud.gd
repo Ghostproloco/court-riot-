@@ -34,6 +34,8 @@ var sc_box: PanelContainer       # desafío / ejercicio: objetivos en vivo
 var sc_l: RichTextLabel
 var intro_panel: Control
 var mode_out := {}            # (v0.18) resultado del modo (rey de la pista, copa, liga) de este partido
+var dunk_panel: Control = null   # (v0.19) DUNK BATTLE: elegir el mate antes de cada intento
+var dunk_built := -1
 const SEM_NAMES := {"shoot": "TIRAR", "call": "PEDIR", "jump": "SALTO", "pass": "PASAR", "screen": "PANTALLA",
 	"guard": "DEFENSA", "switch": "CAMBIO", "move": "REGATE", "cut": "CORTE", "steal": "ROBAR", "box": "BLOQUEAR"}
 var skill_tw: Tween
@@ -223,6 +225,8 @@ func _process(dt: float) -> void:
 		lab_l.text = lab_text()
 	if sc_l != null and game.scenario != null:
 		sc_l.text = scenario_text(game.scenario)
+	if game.scenario is DunkBattle:
+		_dunk_chooser(game.scenario)
 	if game.training and not game.lab and game.scenario == null:
 		var tr: Dictionary = Save.data["training"]
 		train_l.text = "ENTRENAMIENTO  ·  ACIERTOS %d / %d  ·  PERFECTOS %d" % [tr["makes"], tr["attempts"], tr["perfects"]]
@@ -272,8 +276,8 @@ func toast(text: String, col: Color, dur := 1.0) -> void:
 	toast_tw.tween_property(toast_l, "modulate:a", 0.0, 0.25)
 
 ## Aviso de habilidad activada (tuya en naranja, del rival en cian).
-func skill_flash(name: String, mine: bool) -> void:
-	skill_l.text = ("HABILIDAD · " if mine else "RIVAL · ") + name.to_upper()
+func skill_flash(name: String, mine: bool, prefix := "") -> void:
+	skill_l.text = (prefix if prefix != "" else ("HABILIDAD · " if mine else "RIVAL · ")) + name.to_upper()
 	skill_l.add_theme_color_override("font_color", ORANGE if mine else CYAN)
 	if skill_tw:
 		skill_tw.kill()
@@ -378,9 +382,12 @@ func toggle_pause() -> void:
 	if game.paused:
 		VInput.clear()
 		pause_panel = _menu_panel("PAUSA", [["CONTINUAR", toggle_pause], ["REINICIAR", _restart], ["SALIR AL MENÚ", _to_menu]])
-		if str(game.cfg.get("series", "")) == "kotc":
-			# (v0.18) en KING OF THE COURT salir o reiniciar cuenta como derrota (no se puede esquivar una)
-			var wl := _label("KING OF THE COURT: reiniciar o salir cuenta como DERROTA y la racha vuelve a 0.", 22, ORANGE, f_txt)
+		var warn: String = {"kotc": "KING OF THE COURT: reiniciar o salir cuenta como DERROTA y la racha vuelve a 0.",
+			"survival": "SURVIVAL COURT: reiniciar o salir cuenta como DERROTA y la serie termina.",
+			"draft": "DRAFT CHALLENGE: reiniciar o salir cuenta como DERROTA y el draft termina."}.get(str(game.cfg.get("series", "")), "")
+		if warn != "":
+			# (v0.18) en KING OF THE COURT (v0.19: y en SURVIVAL y DRAFT) salir o reiniciar cuenta como derrota
+			var wl := _label(warn, 22, ORANGE, f_txt)
 			wl.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
 			wl.position = Vector2(-430, -70)
 			wl.custom_minimum_size = Vector2(860, 0)
@@ -420,6 +427,12 @@ func _menu_panel(title: String, items: Array) -> Control:
 		vb.add_child(b)
 	return bg
 
+## (v0.19) Otra vez con rivales nuevos (nueva semilla).
+func _restart_new_seed() -> void:
+	var c: Dictionary = game.cfg.duplicate(true)
+	c["seed"] = int(Time.get_ticks_usec() & 0x7fffffff)
+	get_tree().get_first_node_in_group("app").start_match(c)
+
 func _restart() -> void:
 	get_tree().get_first_node_in_group("app").start_match(game.cfg)
 
@@ -435,6 +448,8 @@ func menu_page() -> String:
 		return series
 	match str(game.cfg.get("mode", "")):
 		"lastshot": return "lastshot"
+		"contest": return "contest"
+		"dunk": return "dunk"
 		"event": return "events"
 		"career": return "career"
 		"drill": return "train"
@@ -498,7 +513,9 @@ func show_results(result: Dictionary) -> void:
 	var coins := int(rw["coins"])
 	var gems := int(rw["gems"])
 	# una sola entrega por partido (clave única del partido): volver a mostrar esta pantalla no paga dos veces
-	var gr := {"coins": coins, "xp": xp, "char": my_cid, "char_xp": xp, "gems": gems}
+	# (v0.19) DRAFT: con un personaje prestado (no fichado), su experiencia va a tu personaje elegido
+	var xp_cid: String = Save.data["selected"] if bool(game.cfg.get("loan", false)) else my_cid
+	var gr := {"coins": coins, "xp": xp, "char": xp_cid, "char_xp": xp, "gems": gems}
 	if rw.get("first_win", false):
 		gr["first_win_day"] = rw["first_win_day"]
 	var g := Save.grant(game.match_id, gr)
@@ -517,7 +534,7 @@ func show_results(result: Dictionary) -> void:
 					prof[key] += p["stats"][k]
 		Save.save_game()
 	var lv: Dictionary = g.get("account", {"level_before": Save.data["profile"]["level"], "level": Save.data["profile"]["level"], "xp": Save.data["profile"]["xp"], "next": Save.xp_for_next(Save.data["profile"]["level"])})
-	var clv: Dictionary = g.get("char", {"level_before": Save.char_level(my_cid), "level": Save.char_level(my_cid)})
+	var clv: Dictionary = g.get("char", {"level_before": Save.char_level(xp_cid), "level": Save.char_level(xp_cid)})
 	if not g["granted"]:
 		xp = 0
 		coins = 0
@@ -577,7 +594,7 @@ func show_results(result: Dictionary) -> void:
 		var fl := _label("¡PRIMERA VICTORIA DEL DÍA!  (incluida abajo)", 22, Color("#ffd23a"), f_txt)
 		fl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		vb.add_child(fl)
-	var cl := _label("+%d MONEDAS · +%d GEMAS (total %d)   ·   %s NIVEL %d%s" % [coins, gems, int(Save.data["coins"]), Db.chars[my_cid]["name"],
+	var cl := _label("+%d MONEDAS · +%d GEMAS (total %d)   ·   %s NIVEL %d%s" % [coins, gems, int(Save.data["coins"]), Db.chars[xp_cid]["name"],
 		clv["level"], "  ¡SUBE!" if clv["level"] > clv["level_before"] else ""], 24, CYAN, f_txt)
 	cl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vb.add_child(cl)
@@ -640,7 +657,11 @@ func scenario_start(sc) -> void:
 	sc_box.add_child(sc_l)
 	root.add_child(sc_box)
 	sc_l.text = scenario_text(sc)
-	if sc.kind == "drill":
+	if sc.has_method("intro"):
+		# (v0.19) concursos: su propia presentación
+		var d: Dictionary = sc.intro()
+		_intro(str(d["title"]), str(d["body"]), str(d["small"]), str(d["goals"]))
+	elif sc.kind == "drill":
 		_intro(sc.title, sc.what, str(sc.def.get("detail", "")), "Objetivo: %d aciertos. Si fallas te diremos por qué y se repite." % sc.goal)
 	else:
 		var objs := []
@@ -698,6 +719,8 @@ func _intro(title: String, body: String, small: String, goals: String) -> void:
 	vb.add_child(b)
 
 func scenario_text(sc) -> String:
+	if sc.has_method("hud_text"):
+		return sc.hud_text()
 	var out := "[b]%s[/b]\n" % (sc.title if sc.kind == "drill" else str(sc.def["title"]))
 	if sc.kind == "drill":
 		out += "%s\n[color=#16c6d8]ACIERTOS %d / %d[/color]  ·  intentos %d\n" % [sc.what, sc.ok_count, sc.goal, sc.tries]
@@ -726,6 +749,10 @@ func show_scenario_result(sc) -> void:
 	vb.add_theme_constant_override("separation", 10)
 	bg.add_child(vb)
 	var head := ("SUPERADO" if sc.won else "NO SUPERADO") if sc.kind in ["career", "lastshot", "event"] else ("EJERCICIO COMPLETADO" if sc.won else "OTRA VEZ")
+	if sc.has_method("result_head"):
+		head = sc.result_head()
+	if dunk_panel != null:
+		dunk_panel.visible = false
 	var t := _label(head, 68, ORANGE if sc.won else CYAN, f_big)
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vb.add_child(t)
@@ -742,9 +769,12 @@ func show_scenario_result(sc) -> void:
 	st.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	st.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	st.custom_minimum_size = Vector2(840, 0)
-	vb.add_child(st)
+	if not sc.kind in ["contest", "contest_x", "dunk"]:
+		vb.add_child(st)     # (v0.19) en el concurso de triples el resumen ya va en las líneas del resultado
 	var rw := ""
-	if sc.won:
+	if "result_lines" in sc:
+		rw = "\n".join(sc.result_lines)     # (v0.19) concursos: puntos, clasificación y premios
+	elif sc.won:
 		var g: Dictionary = sc.reward_out
 		if g.get("granted", false):
 			var parts := ["+%d MONEDAS" % int(g.get("coins", 0))]
@@ -769,6 +799,8 @@ func show_scenario_result(sc) -> void:
 	hb.add_theme_constant_override("separation", 20)
 	vb.add_child(hb)
 	var items := [["REINTENTAR", _restart]]
+	if sc.kind in ["contest", "dunk"]:
+		items = [["OTRA VEZ", _restart_new_seed]]
 	var nxt := _next_cfg(sc)
 	if sc.won and not nxt.is_empty():
 		items = [["SIGUIENTE", func(): get_tree().get_first_node_in_group("app").start_match(nxt)], ["REPETIR", _restart]]
@@ -797,3 +829,87 @@ func _next_cfg(sc) -> Dictionary:
 		if cs[i]["id"] == sc.def["id"]:
 			return Career.match_cfg(cs[i + 1]["id"])
 	return {}
+
+# ------------------------------------------------------------------ (v0.19) DUNK BATTLE
+
+## Panel para elegir el mate (y si va solo o en alley-oop) entre intentos.
+func _dunk_chooser(sc) -> void:
+	var want: bool = sc.phase == "choose" and not sc.done and intro_panel == null and pause_panel == null
+	if not want:
+		if dunk_panel != null:
+			dunk_panel.visible = false
+		return
+	if dunk_panel != null and dunk_built == sc.n_att and dunk_panel.visible:
+		return
+	if dunk_panel != null:
+		dunk_panel.queue_free()
+	dunk_built = sc.n_att
+	var bg := PanelContainer.new()
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(ASPHALT, 0.9)
+	sb.set_corner_radius_all(10)
+	sb.border_width_bottom = 4
+	sb.border_color = ORANGE
+	sb.content_margin_left = 16
+	sb.content_margin_right = 16
+	sb.content_margin_top = 10
+	sb.content_margin_bottom = 12
+	bg.add_theme_stylebox_override("panel", sb)
+	bg.set_anchors_preset(Control.PRESET_CENTER)
+	bg.position = Vector2(-430, -60)
+	bg.custom_minimum_size = Vector2(860, 0)
+	root.add_child(bg)
+	dunk_panel = bg
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 8)
+	bg.add_child(vb)
+	var rd: Array = sc.C.get("rounds", [])
+	var t := _label("ELIGE EL MATE · %s %d/%d" % [str(rd[sc.round_i]["name"]), sc.att_i + 1, int(rd[sc.round_i]["dunks"])], 30, ORANGE, f_big)
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	vb.add_child(t)
+	var hb := HBoxContainer.new()
+	hb.alignment = BoxContainer.ALIGNMENT_CENTER
+	hb.add_theme_constant_override("separation", 10)
+	vb.add_child(hb)
+	var dunks: Dictionary = sc.C.get("dunks", {})
+	for id in dunks.keys():
+		var b := Button.new()
+		var n := int(sc.used.get(id, 0))
+		b.text = "%s\nDIF %d%s" % [str(dunks[id]["name"]), int(dunks[id]["diff"]), (" · USADO %d" % n) if n > 0 else ""]
+		b.name = "Dunk_" + id
+		b.add_theme_font_override("font", f_txt)
+		b.add_theme_font_size_override("font_size", 22)
+		b.custom_minimum_size = Vector2(196, 78)
+		b.focus_mode = Control.FOCUS_NONE
+		_style_button(b, ORANGE if sc.choice == id else Color("#2a2d33"))
+		b.pressed.connect(func(): sc.choose(id, sc.alley); dunk_built = -1)
+		hb.add_child(b)
+	var hb2 := HBoxContainer.new()
+	hb2.alignment = BoxContainer.ALIGNMENT_CENTER
+	hb2.add_theme_constant_override("separation", 10)
+	vb.add_child(hb2)
+	for opt in [[false, "SOLO"], [true, "ALLEY-OOP (+3)"]]:
+		var b2 := Button.new()
+		b2.text = opt[1]
+		b2.name = "Alley_" + ("si" if opt[0] else "no")
+		b2.add_theme_font_override("font", f_big)
+		b2.add_theme_font_size_override("font_size", 24)
+		b2.custom_minimum_size = Vector2(230, 56)
+		b2.focus_mode = Control.FOCUS_NONE
+		_style_button(b2, CYAN if sc.alley == opt[0] else Color("#2a2d33"))
+		var v: bool = opt[0]
+		b2.pressed.connect(func(): sc.choose(sc.choice, v); dunk_built = -1)
+		hb2.add_child(b2)
+	var go := Button.new()
+	go.text = "¡A MACHACAR!"
+	go.name = "DunkGo"
+	go.add_theme_font_override("font", f_big)
+	go.add_theme_font_size_override("font_size", 28)
+	go.custom_minimum_size = Vector2(280, 56)
+	go.focus_mode = Control.FOCUS_NONE
+	_style_button(go, ORANGE)
+	go.pressed.connect(func(): VInput.clear(); sc.begin_attempt())
+	hb2.add_child(go)
+	var tip := _label("Repetir un mate puntúa menos (variedad). Más difícil = más puntos, pero tienes %d s." % int(sc.C.get("attempt_time", 12.0)), 18, Color(WHITE, 0.7), f_txt)
+	tip.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	vb.add_child(tip)

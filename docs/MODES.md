@@ -134,7 +134,62 @@ clave.
 - **Cambiar la fecha o viajar no bloquea nada**: simplemente ves el evento de ese día. Esto también permite
   repetir premios cambiando la fecha, como con todo guardado local (ver `KNOWN_ISSUES.md`).
 
+## TRIPLE CONTEST (v0.19) · `scripts/modes/contest.gd` (`Contest`)
+- 5 posiciones (esquina izquierda, ala izquierda, frontal, ala derecha, esquina derecha), cada una con un carro de
+  5 balones. El balón normal vale 1; el último de cada carro es un **balón RIOT** (2); el tercer balón de la
+  frontal es la **ESTRELLA** (3). En la pantalla del modo se elige la **posición RIOT** (todos sus balones valen
+  2). Máximo sin fuego: 36 puntos (35 si la posición RIOT es la frontal, porque la estrella ocupa uno).
+- **Fuego**: tras 3 aciertos seguidos, los 3 balones siguientes valen +1 («¡EN LLAMAS!»).
+- **Tiempo**: FÁCIL 65 s, NORMAL 50 s, DIFÍCIL 42 s. El tiro que está en el aire cuando suena la bocina cuenta.
+  Medido con tiro perfecto inmediato y carrera a 6 m/s: 27,5 s para los 25 balones. **No medido con una persona.**
+- El **medidor** es el del tiro normal (soltar en el punto alto). Con balón no te puedes alejar más de 0,7 m de
+  la posición; si entras en la zona de dos, vuelves a la línea. El siguiente balón llega solo cuando estás
+  quieto en la posición (0,22 s). Sin balón, TIRAR no hace nada y los botones son siempre los de ataque.
+- **Rivales**: 3 tiradores de la IA (NOVA, MIRA, KAI, GHOST o VEX, sin repetir el tuyo) con su resultado
+  simulado con semilla: acierto 34 / 46 / 57 % según la dificultad, con los mismos balones especiales y fuego.
+- **Récord** por dificultad, trofeos y premio: 4 monedas por punto en cada concurso, y por ganar por primera vez
+  300 monedas + 3 gemas (FÁCIL), 600 + 8 (NORMAL) o 1000 + 15 + una bebida pequeña (DIFÍCIL).
+- OTRA VEZ repite con rivales nuevos (semilla nueva).
+
+## DUNK BATTLE (v0.19) · `scripts/modes/dunk_battle.gd` (`DunkBattle`)
+- Antes de cada intento eliges el mate (DOS MANOS 4, A UNA MANO 6, HACHAZO 8, MOLINO 10) y si quieres
+  **alley-oop** (te la pasa KAI, o VEX si juegas con KAI). Luego: carrera desde 9 m (o corte desde el ala en el
+  alley) y MATE. Todos los personajes pueden machacar en el concurso (atributo mínimo 0,62).
+- **Jueces** (máximo 50 por mate):
+  - FINALIZACIÓN 10: machacar. Un tiro, una bandeja, un alley fallido, el balón suelto en el suelo o 12 s sin
+    machacar es **nulo** (0);
+  - DIFICULTAD 0-15: valor del mate + 3 alley-oop + 2 si saltas a 2,6 m o más + 1 desde el fondo. **Repetir**
+    un mate por tercera vez la deja a la mitad;
+  - EJECUCIÓN 0-10: 3 + 5 × velocidad de la carrera + hasta 2 por regates (o 2 por coger el pase en el aire);
+  - VARIEDAD 0-10: mate nuevo 10, repetido 5, a la tercera 0; −2 si repites exactamente el mismo mate y lado;
+  - TIEMPO 0-5: 5 si machacas en 4 s o menos, bajando hasta 0 a los 12 s.
+- **Rondas**: CLASIFICACIÓN (2 mates, pasan los 2 mejores de 4) y FINAL (2 mates). En empate gana el rival.
+- Rivales: 3 matadores de la IA (BRICK, ROCCO, GHOST o VEX) con notas simuladas con semilla: media 29 / 35 / 40.
+- Récord por dificultad y mejor mate; premio de 1 moneda por punto y, por ganar por primera vez, 300 + 3 / 600 + 8
+  / 1000 + 15 + bebida pequeña.
+
+## SURVIVAL COURT (v0.19)
+- Partidos 3 contra 3 seguidos (a 11 puntos, 2 minutos) contra los equipos temáticos de la IA en un orden
+  barajado; la IA empieza en 25 % y sube 7 puntos por victoria (tope 110 %).
+- **Cansancio arrastrado**: cada jugador de tu equipo pierde energía máxima tras cada partido:
+  `0,03 + 0,02 × energía gastada − 0,03 (descanso por ganar)`, con tope del 50 % (la energía máxima nunca baja
+  del 50 %). Medido: un jugador gasta 1,8-3,7 de energía en uno de estos partidos, así que son unos 6-8 puntos
+  menos por partido. La pantalla muestra la barra de cada uno.
+- **No hay energía de pago**: no se puede recuperar con monedas, gemas ni bebidas. Solo ganando (descanso) o
+  empezando una serie nueva.
+- Una derrota termina la serie. Salir o reiniciar a mitad de partido cuenta como derrota (se avisa).
+- Hitos una sola vez: 2 victorias (250 monedas + 3 gemas), 4 (500 + 8), 6 (900 + 15 + bebida pequeña),
+  8 (1500 + 25 + bebida grande). Récord de victorias seguidas.
+
+## DRAFT CHALLENGE (v0.19)
+- Eliges tu equipo en 3 rondas de 3 cartas al azar entre todos los personajes listos, **fichados o no**: los
+  que no tienes vienen **prestados** solo para este draft (no se desbloquean). El primero que eliges es el que
+  manejas; si es prestado, la experiencia del partido va a tu personaje elegido.
+- Luego hay que ganar 3 partidos seguidos (a 11, 2 minutos) contra equipos de la IA al 35, 55 y 78 %.
+- Una derrota (o salir a mitad) termina el draft. Premio: la primera vez 800 monedas + 12 gemas; después,
+  250 monedas por draft completado.
+
 ## Pendiente de los modos del encargo (punto 28)
-- TRIPLE CONTEST, DUNK BATTLE, SURVIVAL COURT, DRAFT CHALLENGE, STREET LAB, CUSTOM MATCH ampliado y
-  STORY MODE de 8 capítulos: **no están hechos** y no aparecen en el menú.
+- STREET LAB, CUSTOM MATCH ampliado y STORY MODE de 8 capítulos × 5 desafíos: **no están hechos** y no
+  aparecen en el menú.
 - Más misiones y logros ligados a los modos.

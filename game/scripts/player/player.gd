@@ -73,6 +73,9 @@ var called_t := -99.0          # último momento en que pidió el balón
 var box_on := false            # (v0.16) bloqueando el rebote en este paso (BLOQUEAR mantenido o IA)
 var box_target = null          # (v0.16) rival al que se bloquea
 var boxed_t := 0.0             # (v0.16) le están bloqueando: empujado hacia atrás y con menos alcance de rebote
+var energy_cap := 1.0          # (v0.19) SURVIVAL COURT: el cansancio arrastrado baja la energía máxima
+var energy_used := 0.0         # (v0.19) energía gastada en el partido (la suma Match.step)
+var force_dunk := ""           # (v0.19) DUNK BATTLE: el mate elegido antes del intento
 var box_shot := -1.0           # (v0.16) tiro (su momento) en el que este jugador hizo contacto bloqueando
 var buf := {}                  # pulsación humana guardada mientras está ocupado {f, pid, age, tap, dir}
 var drib_log: Array = []       # momentos de los últimos regates (fatiga por abuso)
@@ -213,7 +216,7 @@ func step(dt: float) -> void:
 	if intent.sprint and vel.length() > 2.0 and state == FREE:
 		energy = maxf(0.0, energy - dt * (0.26 - 0.12 * stam))
 	else:
-		energy = minf(1.0, energy + dt * (0.12 + 0.1 * stam) * (skv("ps_pulmones", "regen") if sk("ps_pulmones") > 0 else 1.0))
+		energy = minf(energy_cap, energy + dt * (0.12 + 0.1 * stam) * (skv("ps_pulmones", "regen") if sk("ps_pulmones") > 0 else 1.0))
 	# algunas acciones van más rápidas o lentas según la posición o una habilidad (st["tempo"])
 	t += dt * float(st.get("tempo", 1.0))
 	match state:
@@ -441,6 +444,8 @@ func _free(dt: float) -> void:
 				else:
 					_res("regate: sin energía")
 					game.on_drib_fail(self, mv, drib_cost(mv))
+	elif str(game.cfg.get("mode", "")) == "contest":
+		pass       # (v0.19) TRIPLE CONTEST: sin balón no se salta (se espera el siguiente del carro)
 	else:
 		if intent.shoot_down:
 			if game.ball.is_free() or (game.ball.state == Ball.S.SHOT):
@@ -548,13 +553,21 @@ func dunk_range_bonus() -> float:
 		+ (skv("dk_tomahawk", "range_bonus") if sk("dk_tomahawk") > 0 else 0.0)
 
 func can_dunk(d: float) -> bool:
-	var dk := a("dunk")
+	var dk := dunk_attr()
 	var extra := dunk_range_bonus()
 	if dk >= 0.6:
-		return d < 3.3 + extra
+		# (v0.19) en DUNK BATTLE la ventana es más amplia: con el dedo y esprintando, 3,3 m se cruzan en medio segundo
+		var reach := 3.9 if game != null and bool(game.cfg.get("dunk_open", false)) else 3.3
+		return d < reach + extra
 	if dk >= 0.45:
 		return d < 2.6 + extra and intent.sprint and game != null and game.lane_open(self, 1.4)
 	return false
+
+## (v0.19) En DUNK BATTLE todos pueden machacar (cfg.dunk_open): el concurso puntúa el mate, no quién llega.
+func dunk_attr() -> float:
+	if game != null and bool(game.cfg.get("dunk_open", false)):
+		return maxf(a("dunk"), 0.62)
+	return a("dunk")
 
 func _shoot(dt: float) -> void:
 	face_rim(dt, 16.0)
@@ -693,6 +706,8 @@ func _start_dunk() -> void:
 ## (v0.9) Qué mate sale: molino si estás solo (habilidad), hachazo con la habilidad, a una mano lanzado en
 ## carrera, y si no el de dos manos.
 func pick_dunk() -> String:
+	if force_dunk != "":
+		return force_dunk
 	var near: float = game.nearest_rival_dist(self) if game != null else 9.0
 	if skill_ready("dk_molino") and near > 2.5:
 		use_skill("dk_molino")
@@ -724,6 +739,8 @@ func begin_alley(jump_at: float, an := "alley") -> void:
 ## molino si nadie llega (habilidad), hachazo con la habilidad, a una mano si entra desde el ala (más de
 ## 35° respecto al eje del aro) sin presión, y si no (de frente o con un defensor cerca) el de dos manos.
 func pick_alley(press: float) -> String:
+	if force_dunk != "":
+		return str(Db.modes.get("dunk", {}).get("dunks", {}).get(force_dunk, {}).get("alley", "alley"))
 	if skill_ready("dk_molino") and press < 0.35:
 		use_skill("dk_molino")
 		return "alley_windmill"
@@ -1265,7 +1282,7 @@ func activate_skill() -> bool:
 	if id == "" or not skill_ready(id):
 		return false
 	if id == "act_aire":
-		energy = minf(1.0, energy + skv(id, "energy"))
+		energy = minf(energy_cap, energy + skv(id, "energy"))
 	else:
 		active_left[id] = skv(id, "duration")
 	use_skill(id)

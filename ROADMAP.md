@@ -114,6 +114,14 @@ Leyenda: ✅ hecho y probado · 🟡 hecho sin probar del todo · ⬜ pendiente 
 - ⬜ Servidor autoritativo (la lógica ya está separada del dibujo y es determinista por semilla)
 - ⬜ Antes de usar cualquier servicio externo se explicarán los requisitos de alojamiento y su coste
 
+## v0.19 · Fase 4 (2): concursos, supervivencia y draft
+- ✅ TRIPLE CONTEST: 5 posiciones, balones RIOT y ESTRELLA, fuego, tiempo, récord y 3 dificultades
+- ✅ DUNK BATTLE: elegir mate y alley-oop, 5 jueces, sin repetir sin fin el mismo mate, clasificación y final
+- ✅ SURVIVAL COURT: cansancio arrastrado sin energía de pago, hitos
+- ✅ DRAFT CHALLENGE: cartas al azar con personajes prestados, 3 partidos
+- ⬜ STREET LAB, CUSTOM MATCH ampliado, STORY MODE (8 × 5 desafíos), misiones y logros de los modos
+- ⬜ Jugar los concursos a mano para ajustar tiempos y notas; probar en un iPhone real
+
 ## v0.18 · Fase 4: modos offline
 - ✅ MODOS en la portada; IA de nivel continuo y 7 estilos de equipo
 - ✅ STREET LEAGUE (13 divisiones), RIOT CUP (8 equipos), KING OF THE COURT, LAST SHOT (20), RIVAL NIGHT

@@ -1,5 +1,32 @@
 # Cambios
 
+## v0.19 · 2026-12-17 · Fase 4 del encargo (2): concursos, supervivencia y draft
+Cuatro modos nuevos en MODOS, todos offline contra la IA. Detalle en `docs/MODES.md`.
+- **TRIPLE CONTEST**:
+  - 5 posiciones × 5 balones; el último de cada carro es RIOT (2 puntos), el tercero de la frontal es la
+    ESTRELLA (3) y eliges una posición RIOT entera;
+  - EN LLAMAS: tras 3 aciertos seguidos, 3 balones a +1;
+  - contra el reloj (65 / 50 / 42 s según la dificultad); el tiro en el aire con la bocina cuenta;
+  - 3 tiradores de la IA, récord por dificultad, trofeos y premios.
+- **DUNK BATTLE**:
+  - antes de cada intento eliges mate (dos manos, a una mano, hachazo, molino) y si quieres alley-oop;
+  - 5 jueces: finalización, dificultad, ejecución, variedad y tiempo (máximo 50). Un tiro, un alley fallido o
+    12 s sin machacar es nulo. Repetir el mismo mate baja la variedad a 5 y luego a 0, y a la tercera la
+    dificultad cuenta la mitad;
+  - clasificación (pasan 2 de 4) y final contra 3 matadores de la IA.
+- **SURVIVAL COURT**: partidos 3x3 seguidos contra la IA cada vez mejor; el cansancio baja la energía máxima de
+  cada jugador de un partido a otro (barras en pantalla) y no se puede recuperar pagando; hitos a 2, 4, 6 y 8.
+- **DRAFT CHALLENGE**: eliges 3 personajes entre cartas al azar (los no fichados vienen prestados) y hay que
+  ganar 3 partidos seguidos.
+- Salir a mitad de un partido de SURVIVAL o DRAFT cuenta como derrota (se avisa al pausar).
+- El jugador guarda la energía gastada por partido (`energy_used`) y puede tener una energía máxima
+  (`energy_cap`).
+- En DUNK BATTLE se puede machacar desde 3,9 m (en el partido, 3,3 m): con el dedo y esprintando, la ventana
+  normal se cruza en medio segundo.
+- Arreglos: el cartel inicial muestra el nombre del concurso en vez de «COURT RIOT · BLOCK 7»; en los concursos
+  no salen «CHECK BALL» ni el silbato entre intentos; en DUNK BATTLE no sale el aviso «¡MATE DE…! +2»; el reloj
+  del concurso de triples ya no marca 0:00 antes de tiempo.
+
 ## v0.18 · 2026-12-17 · Fase 4 del encargo integral: modos offline
 Todos los modos se juegan contra la IA en el dispositivo. No hay jugadores humanos, perfiles conectados,
 emparejamiento ni clasificaciones mundiales, y las pantallas lo dicen. Detalle en `docs/MODES.md`.

@@ -51,7 +51,7 @@ func _ready() -> void:
 		echo_log = bool(JavaScriptBridge.eval("location.search.indexOf('debug=1') >= 0", true))
 	lab = cfg.get("mode", "match") == "lab"
 	var mode: String = cfg.get("mode", "match")
-	training = mode in ["training", "lab", "drill"]
+	training = mode in ["training", "lab", "drill", "contest", "dunk"]   # (v0.19) concursos: sin rival ni posesiones
 	rng.reseed(int(cfg.get("seed", Time.get_ticks_usec() & 0x7fffffff)))
 	match_id = "match:%d:%d" % [int(Time.get_unix_time_from_system()), Time.get_ticks_usec()]
 	var diff: String = cfg.get("difficulty", "normal")
@@ -102,6 +102,12 @@ func _ready() -> void:
 	for i in roster1.size():
 		_spawn(1, i, roster1[i])
 	_equip_skills(diff)
+	# (v0.19) SURVIVAL COURT: el cansancio de la serie baja la energía máxima de tus jugadores
+	if cfg.has("energy_cap"):
+		for p in teams[0]:
+			if (cfg["energy_cap"] as Dictionary).has(p.cid):
+				p.energy_cap = clampf(float(cfg["energy_cap"][p.cid]), 0.3, 1.0)
+				p.energy = p.energy_cap
 	if not headless:
 		for p in players:
 			p.visual.apply_outfit(p.outfit)
@@ -137,6 +143,12 @@ func _ready() -> void:
 		scenario = Scenario.new()
 		scenario.kind = mode
 		scenario.setup(self, cfg.get("scenario_def", {}))
+	elif mode == "contest":
+		scenario = Contest.new()       # (v0.19) TRIPLE CONTEST
+		scenario.setup(self, cfg)
+	elif mode == "dunk":
+		scenario = DunkBattle.new()    # (v0.19) DUNK BATTLE
+		scenario.setup(self, cfg)
 	elif mode == "drill":
 		scenario = Drill.new()
 		scenario.setup(self, Db.drill_def(str(cfg.get("drill", "finta"))))
@@ -162,6 +174,10 @@ func _quests_done() -> void:
 func _exit_tree() -> void:
 	if quests != null:
 		quests.commit()
+
+## (v0.19) Los concursos no suman al contador del TIRO LIBRE.
+func _counts_training() -> bool:
+	return not str(cfg.get("mode", "")) in ["contest", "dunk"]
 
 func _on_scenario_ended(_won: bool) -> void:
 	phase = "over"
@@ -306,7 +322,10 @@ func step(dt: float) -> void:
 			if p.state != Player.CELEBRATE:
 				p.intent.clear()
 	for p in players:
+		var e0: float = p.energy
 		p.step(dt)
+		if p.energy < e0:
+			p.energy_used += e0 - p.energy     # (v0.19) cansancio de SURVIVAL COURT
 	_separate()
 	_box_out(dt)
 	ball.step(dt)
@@ -464,8 +483,10 @@ func _start_check(team: int, first: bool) -> void:
 	if cam != null:
 		cam.cut()
 	if hud != null:
-		hud.banner("CHECK BALL" if not first else "COURT RIOT · BLOCK 7", 0.9)
-	if not headless and not first:
+		var first_t: String = {"contest": "TRIPLE CONTEST", "dunk": "DUNK BATTLE"}.get(str(cfg.get("mode", "")), "COURT RIOT · BLOCK 7")
+		if first or not str(cfg.get("mode", "")) in ["contest", "dunk"]:     # (v0.19) en los concursos no hay saque
+			hud.banner("CHECK BALL" if not first else first_t, 0.9)
+	if not headless and not first and not str(cfg.get("mode", "")) in ["contest", "dunk"]:
 		Sfx.play("whistle", -8.0)
 
 func _place(p, pos: Vector3) -> void:
@@ -873,7 +894,7 @@ func _launch(p, from: Vector3, make: bool, info: Dictionary, arc: float) -> void
 	var shot := {"shooter": p, "team": p.team, "points": 3 if three else 2, "cleared": not rules.need_clear,
 		"make_planned": make, "info": info, "t": sim_time}
 	p.stats["fga"] += 1
-	if training:
+	if training and _counts_training():
 		Save.data["training"]["attempts"] += 1
 	if three:
 		p.stats["tpa"] += 1
@@ -925,7 +946,7 @@ func dunk_slam(p) -> void:
 		"info": {"timing": "alley" if alley else "dunk"}, "t": sim_time, "dunk": true, "alley": alley}
 	p.stats["fga"] += 1
 	p.stats["dnk"] += 1
-	if training:
+	if training and _counts_training():
 		Save.data["training"]["attempts"] += 1
 	ball.launch_shot(rim + Vector3(0, 0.3, 0.02), rim + Vector3(0, -0.5, 0.02), 0.05, shot)
 	ball.vel = Vector3(0, -6.0, 0)
@@ -954,7 +975,7 @@ func dunk_slam(p) -> void:
 	var dk := str(p.st.get("an", "dunk"))
 	if dk == "dunk_windmill" or dk == "alley_windmill":
 		for m in teams[p.team]:
-			m.energy = minf(1.0, m.energy + p.skv("dk_molino", "energy"))
+			m.energy = minf(m.energy_cap, m.energy + p.skv("dk_molino", "energy"))
 		_toast("¡MOLINO!", Color("#ffb21a"))
 	elif dk == "dunk_tomahawk" or dk == "alley_tomahawk":
 		_toast("¡HACHAZO!", Color("#ff6a1a"))
@@ -1012,7 +1033,7 @@ func alley_ok(p, target) -> bool:
 	if not target.state in [Player.FREE]:
 		return false
 	var g: Dictionary = Db.rules["alley"]
-	if target.a("dunk") < float(g["min_dunk"]):
+	if target.dunk_attr() < float(g["min_dunk"]):
 		return false
 	var dr: float = target.dist_rim()
 	var max_r: float = float(g["max_rim"]) + (p.skv("pa_globo", "range") if p.sk("pa_globo") > 0 else 0.0)
@@ -1066,6 +1087,8 @@ func _launch_alley(p, target) -> void:
 	var press := alley_pressure(p, at, T)
 	var fumble_p: float = clampf(float(g["fumble_base"]) - float(g["k_pass"]) * p.a("passing") - float(g["k_dunk"]) * target.a("dunk")
 		+ float(g["k_def"]) * press, float(g["fumble_min"]), float(g["fumble_max"])) * (p.skv("pa_globo", "fumble_mult") if p.sk("pa_globo") > 0 else 1.0)
+	if bool(cfg.get("dunk_open", false)):
+		fumble_p = 0.0      # (v0.19) DUNK BATTLE: sin defensores, el pase sale bien; lo que falla es el corte o el momento
 	var fumble: bool = rng.f() < fumble_p
 	var to := at
 	if fumble:
@@ -1652,7 +1675,8 @@ func _on_scored(shot: Dictionary) -> void:
 		elif is_three:
 			what = "TRIPLE"
 		var txt := "¡%s DE %s! +%d" % [what, TEAM_NAMES[team], pts]
-		_toast(txt, Color("#ff6a1a") if team == 0 else Color("#16c6d8"), 1.2)
+		if str(cfg.get("mode", "")) != "dunk":     # (v0.19) en DUNK BATTLE la nota la dan los jueces
+			_toast(txt, Color("#ff6a1a") if team == 0 else Color("#16c6d8"), 1.2)
 		if not headless:
 			Sfx.play("swish", -2.0)
 			Sfx.play("cheer", -6.0 if team == 0 else -12.0)
@@ -1664,7 +1688,7 @@ func _on_scored(shot: Dictionary) -> void:
 					fx.burst("three", Court.rim() + Vector3(0, -0.25, 0), team_color(team))
 				elif tq == "perfect":
 					fx.burst("perfect", Court.rim() + Vector3(0, -0.2, 0), Color("#ffd27a"))
-		if training:
+		if training and _counts_training():
 			Save.data["training"]["makes"] += 1
 			ball.state = Ball.S.LOOSE
 			return
@@ -1724,7 +1748,8 @@ func _on_rule(kind: String, info: Dictionary) -> void:
 func _finish() -> void:
 	var result := {"score": rules.score.duplicate(), "winner": rules.winner, "players": []}
 	for p in players:
-		result["players"].append({"cid": p.cid, "team": p.team, "stats": p.stats.duplicate(), "human": p == controlled, "pos": p.position_id})
+		result["players"].append({"cid": p.cid, "team": p.team, "stats": p.stats.duplicate(), "human": p == controlled, "pos": p.position_id,
+			"energy_used": snappedf(p.energy_used, 0.001)})
 	result["awards"] = Rating.awards(result)      # (v0.14) valoración por posición, MVP y premios
 	_log("finish", result)
 	_quests_done()

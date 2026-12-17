@@ -232,7 +232,8 @@ func go(name: String) -> void:
 		_build_showcase()
 	# (v0.13) en FICHAR y TIENDA las fichas ocupan el centro: el personaje de fondo se esconde
 	if dummy != null:
-		dummy.visible = not name in ["shop", "inventory", "modes", "kotc", "cup", "league", "lastshot", "events", "rival"]
+		dummy.visible = not name in ["shop", "inventory", "modes", "kotc", "cup", "league", "lastshot", "events", "rival",
+			"contest", "dunk", "survival", "draft"]
 		if ball != null:
 			ball.visible = dummy.visible     # (v0.17) sin personaje, el balón tampoco (antes flotaba solo)
 		_silhouette(false)
@@ -259,6 +260,10 @@ func go(name: String) -> void:
 		"lastshot": _page_lastshot()
 		"events": _page_events()
 		"rival": _page_rival()
+		"contest": _page_contest()
+		"dunk": _page_dunk()
+		"survival": _page_survival()
+		"draft": _page_draft()
 		_: _page_main()
 
 func _app():
@@ -267,6 +272,8 @@ func _app():
 # ------------------------------------------------------------------ páginas
 
 const NEWS_V08 := [
+	"v0.19 · MÁS MODOS en MODOS: TRIPLE CONTEST (5 posiciones contra el reloj, balones RIOT y ESTRELLA, racha EN LLAMAS), DUNK BATTLE (eliges el mate y los jueces puntúan dificultad, ejecución, variedad y tiempo), SURVIVAL COURT (partidos seguidos con cansancio que se arrastra) y DRAFT CHALLENGE (equipo de cartas al azar, también personajes no fichados).",
+	"v0.19 · En SURVIVAL y DRAFT, salir de un partido a medias cuenta como derrota. El cansancio de SURVIVAL no se recupera pagando.",
 	"v0.18 · MODOS OFFLINE (botón MODOS en la portada): STREET LEAGUE (13 divisiones de BRONCE III a LEYENDA, PL, ascensos y retos), RIOT CUP (torneo de 8 con cuadro guardado y trofeos), KING OF THE COURT (1 contra 1 en racha, hitos 3-5-10-15-20), LAST SHOT (20 finales de partido), RIVAL NIGHT (7 equipos con estrategias distintas) y EVENTO DE HOY (uno por día con tema semanal).",
 	"v0.18 · Todos los rivales de los modos son equipos de la IA: no hay jugadores conectados ni clasificación mundial. La IA mejora de forma gradual y cada equipo tiene su estilo (triples, gigantes, regate, defensa, velocidad, mates, pase).",
 	"v0.18 · CANASTA SOBRE LA BOCINA: si el tiempo se acaba con el tiro en el aire, la canasta vale.",
@@ -279,6 +286,9 @@ const NEWS_V08 := [
 	"Antes: v0.13 fichajes, gemas, tienda y grados · v0.12 bote de verdad · v0.11 misiones y logros · v0.10 alley-oop y gancho · v0.9 mates y 31 habilidades · v0.8 personajes anime.",
 ]
 const TIPS := [
+	"TRIPLE CONTEST: tras soltar, el siguiente balón ya es tuyo. 3 aciertos seguidos y estás EN LLAMAS: +1 en los 3 siguientes.",
+	"DUNK BATTLE: repetir el mismo mate puntúa cada vez menos. Alterna mates, lados y alley-oops.",
+	"SURVIVAL COURT: correr y regatear cansa para los partidos siguientes. Dosifica el SPRINT.",
 	"En MODOS → KING OF THE COURT, salir de un partido a medias cuenta como derrota: la racha vuelve a 0.",
 	"LAST SHOT no tiene prórroga: si empatas, pierdes. Un tiro soltado antes de la bocina vale aunque entre después.",
 	"Tras un tiro, mantén BLOQUEAR: te pones entre tu rival y el aro y lo sacas hacia atrás. Suelta y pulsa REBOTE cuando el balón baje.",
@@ -565,7 +575,7 @@ func _page_main() -> void:
 	pl.size = Vector2(500, 30)
 	pl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	p.add_child(pl)
-	var ver := _label("v0.18 · prototipo", 15, Color(WHITE, 0.5), f_semi)
+	var ver := _label("v0.19 · prototipo", 15, Color(WHITE, 0.5), f_semi)
 	ver.position = Vector2(W - 150, H - 26)
 	p.add_child(ver)
 	if not login_shown and Save.login_state()["can"]:
@@ -2258,6 +2268,9 @@ var ls_sel := -1            # LAST SHOT: escenario seleccionado
 var cup_diff := "normal"    # RIOT CUP: dificultad elegida para la próxima copa
 var rival_sel := "vipers"   # RIVAL NIGHT: equipo elegido
 var rival_diff := "normal"
+var contest_diff := "normal"   # (v0.19) TRIPLE CONTEST
+var contest_money := 4
+var dunk_diff := "normal"      # (v0.19) DUNK BATTLE
 
 const STYLE_COL := {"": Color("#16c6d8"), "shooters": Color("#39f28a"), "giants": Color("#9aa6b8"), "dribblers": Color("#ffd23a"),
 	"defenders": Color("#b07cff"), "speed": Color("#5ab0ff"), "dunkers": Color("#ff5a3c"), "passers": Color("#7ee0e8")}
@@ -2298,23 +2311,36 @@ func _page_modes() -> void:
 		["RIVAL NIGHT", "%d / 7 ESTILOS VENCIDOS" % _rival_beaten(), "Elige un equipo temático (triples, gigantes, regate, defensa, velocidad, mates, pase) y gánale.", Color("#7a4cff"), "rival"],
 		["EVENTO DE HOY", "%s · %s%s" % [str(t["day_name"]), str(ev.get("name", "")), "  ✓" if Events.claimed(t) else ""], "Tema de la semana: %s. %s" % [str(t["theme"].get("name", "")), str(t["theme"].get("text", ""))], Color("#2fbf5a"), "events"],
 	]
-	var cw := minf(440.0, (W - 96.0 - 40.0) / 3.0)
+	# (v0.19) concursos y series
+	var ct := Modes.state("contest")
+	var dk := Modes.state("dunk")
+	var sv := Modes.state("survival")
+	var dr := Modes.state("draft")
+	cards += [
+		["TRIPLE CONTEST", "RÉCORD %d · %d TROFEOS" % [_max_val(ct["best"]), (ct["trophies"] as Array).size()], "Concurso de triples: 5 posiciones, balones RIOT y ESTRELLA, contra el reloj.", Color("#39c0ff"), "contest"],
+		["DUNK BATTLE", "MEJOR MATE %d · %d TROFEOS" % [int(dk["best_dunk"]), (dk["trophies"] as Array).size()], "Concurso de mates: los jueces puntúan dificultad, ejecución, variedad y tiempo.", Color("#ff4a6a"), "dunk"],
+		["SURVIVAL COURT", ("SERIE EN CURSO · %d VICTORIAS" % int(sv["wins"])) if bool(sv["active"]) else "RÉCORD %d VICTORIAS" % int(sv["best"]), "Partidos seguidos con cansancio que se arrastra. Una derrota y se acaba.", Color("#c0a040"), "survival"],
+		["DRAFT CHALLENGE", ("DRAFT EN CURSO · %d/3" % int(dr["game"])) if bool(dr["active"]) else "%d COMPLETADOS" % int(dr["done"]), "Elige equipo entre cartas al azar (también no fichados) y gana 3 seguidos.", Color("#7ee08a"), "draft"],
+	]
+	var ncol := 4
+	var cw := minf(380.0, (W - 96.0 - 18.0 * (ncol - 1)) / ncol)
 	for i in cards.size():
 		var c: Array = cards[i]
-		var col := i % 3
-		var row := i / 3
-		var x := 48.0 + col * (cw + 20.0)
-		var y := 140.0 + row * 232.0
+		var col := i % ncol
+		var row := i / ncol
+		var x := 48.0 + col * (cw + 18.0)
+		var y := 134.0 + row * 192.0
 		var dest: String = c[4]
-		var b := _ink(p, Rect2(x, y, cw, 132), c[0], func(): go(dest), c[3], 38 if c[0].length() < 14 else 32)
+		var fs := 32 if c[0].length() < 12 else (28 if c[0].length() < 16 else 24)
+		var b := _ink(p, Rect2(x, y, cw, 112), c[0], func(): go(dest), c[3], fs)
 		b.subtitle = c[1]
-		b.sub_size = 19
+		b.sub_size = 17
 		b.text_left = 0.05
 		b.name = "Mode_" + dest
-		var d := _outlined(_wrap(c[2], 16, Color(WHITE, 0.9)))
-		d.position = Vector2(x + 8, y + 140)
+		var d := _outlined(_wrap(c[2], 15, Color(WHITE, 0.9)))
+		d.position = Vector2(x + 8, y + 116)
 		d.custom_minimum_size = Vector2(cw - 16, 0)
-		d.size = Vector2(cw - 16, 60)
+		d.size = Vector2(cw - 16, 56)
 		p.add_child(d)
 
 func _face(parent: Control, cid: String, rect: Rect2) -> void:
@@ -2345,10 +2371,8 @@ func _rival_line(cfg: Dictionary) -> String:
 ## KING OF THE COURT
 func _page_kotc() -> void:
 	var s := Modes.state("kotc")
-	if bool(s["pending"]):
-		# un partido que quedó a medias (salir o cerrar la app) cuenta como derrota
-		Modes._kotc_lose(s, "El último partido quedó a medias: cuenta como derrota y la racha volvió a 0.")
-		Save.save_game()
+	# un partido que quedó a medias (salir o cerrar la app) cuenta como derrota
+	Modes.abandon("kotc")
 	var p := _new_page()
 	_header(p, "KING OF THE COURT")
 	_back_to_modes(p)
@@ -2788,3 +2812,261 @@ func _page_rival() -> void:
 	play.alignment = HORIZONTAL_ALIGNMENT_CENTER
 	play.name = "Play"
 	c2.add_child(play)
+
+# ------------------------------------------------------------------ (v0.19) concursos y series
+
+func _max_val(d: Dictionary) -> int:
+	var m := 0
+	for k in d.keys():
+		m = maxi(m, int(d[k]))
+	return m
+
+func _diff_row(parent: Control, D: Dictionary, cur: String, on_pick: Callable) -> void:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
+	parent.add_child(row)
+	for dk in ["easy", "normal", "hard"]:
+		var dd: Dictionary = D["diffs"][dk]
+		var k: String = dk
+		var b := _button(str(dd["name"]), func(): on_pick.call(k), ORANGE if cur == dk else PANEL, 24, 170)
+		b.alignment = HORIZONTAL_ALIGNMENT_CENTER
+		b.name = "Diff_" + dk
+		row.add_child(b)
+
+## TRIPLE CONTEST
+func _page_contest() -> void:
+	var p := _new_page()
+	_header(p, "TRIPLE CONTEST")
+	_back_to_modes(p)
+	_offline_note(p, 92)
+	var C := Modes.D("contest")
+	var st := Modes.state("contest")
+	var cols := HBoxContainer.new()
+	cols.position = Vector2(48, 134)
+	cols.add_theme_constant_override("separation", 14)
+	p.add_child(cols)
+	var c1 := _col(cols, "CONCURSO", 640)
+	c1.add_child(_wrap(str(C.get("text", "")), 17, Color(WHITE, 0.8)))
+	c1.add_child(_label("DIFICULTAD", 20, WHITE, f_txt))
+	_diff_row(c1, C, contest_diff, func(k): contest_diff = k; go("contest"))
+	var dd: Dictionary = C["diffs"][contest_diff]
+	c1.add_child(_label("%d SEGUNDOS · rivales de la IA al %d%% · récord %d" % [int(dd["time"]), int(round(float(dd["rival_p"]) * 100)), int(st["best"].get(contest_diff, 0))], 20, Color(str(dd.get("color", "#ffffff"))), f_big))
+	c1.add_child(_label("POSICIÓN RIOT (todos sus balones valen 2)", 20, WHITE, f_txt))
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 6)
+	c1.add_child(row)
+	var short := ["ESQ. IZQ.", "ALA IZQ.", "FRONTAL", "ALA DCHA.", "ESQ. DCHA."]
+	for i in 5:
+		var k: int = i
+		var b := _button(short[i], func(): contest_money = k; go("contest"), CYAN if contest_money == i else PANEL, 17, 118)
+		b.alignment = HORIZONTAL_ALIGNMENT_CENTER
+		b.name = "Money_%d" % i
+		row.add_child(b)
+	c1.add_child(_wrap("Premio: +%d monedas por punto en cada concurso · ganar por primera vez en %s: %s" % [int(C.get("per_point", 4)), str(dd["name"]), Modes._reward_text(dd.get("win", {}))], 17, ORANGE))
+	var play := _button("JUGAR", func(): _app().start_match(Modes.contest_cfg(contest_diff, contest_money)), ORANGE, 28, 400)
+	play.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	play.name = "Play"
+	c1.add_child(play)
+	var c2 := _col(cols, "BALONES", 420)
+	c2.add_child(_label("○ NORMAL · 1 punto", 20, WHITE, f_semi))
+	c2.add_child(_label("◎ RIOT · 2 puntos (el último de cada carro)", 20, Color("#ff9a4a"), f_semi))
+	c2.add_child(_label("★ ESTRELLA · 3 puntos (el del centro del frontal)", 20, Color("#ffe04a"), f_semi))
+	c2.add_child(_wrap("RACHA: 3 aciertos seguidos y te pones EN LLAMAS: los 3 balones siguientes valen +1. Máximo sin llamas: %d puntos." % Contest.max_points(contest_money), 17, Color(WHITE, 0.8)))
+	c2.add_child(_wrap("Juegas con %s. Tira desde la posición marcada (si entras en el arco vuelves a ella), coge el siguiente balón y corre al siguiente carro." % Db.chars[Save.data["selected"]]["name"], 16, Color(WHITE, 0.7)))
+	var tr: Array = st["trophies"]
+	if not tr.is_empty():
+		var names := []
+		for dk in ["hard", "normal", "easy"]:
+			if dk in tr:
+				names.append(str(C["diffs"][dk]["name"]))
+		c2.add_child(_label("★ CAMPEÓN EN: " + ", ".join(names), 20, ORANGE, f_big))
+
+## DUNK BATTLE
+func _page_dunk() -> void:
+	var p := _new_page()
+	_header(p, "DUNK BATTLE")
+	_back_to_modes(p)
+	_offline_note(p, 92)
+	var C := Modes.D("dunk")
+	var st := Modes.state("dunk")
+	var cols := HBoxContainer.new()
+	cols.position = Vector2(48, 134)
+	cols.add_theme_constant_override("separation", 14)
+	p.add_child(cols)
+	var c1 := _col(cols, "CONCURSO DE MATES", 640)
+	c1.add_child(_wrap(str(C.get("text", "")), 17, Color(WHITE, 0.8)))
+	c1.add_child(_label("DIFICULTAD", 20, WHITE, f_txt))
+	_diff_row(c1, C, dunk_diff, func(k): dunk_diff = k; go("dunk"))
+	var dd: Dictionary = C["diffs"][dunk_diff]
+	c1.add_child(_label("RIVALES: media de %d por mate · tu récord %d · mejor mate %d" % [int(dd["mean"]), int(st["best"].get(dunk_diff, 0)), int(st["best_dunk"])], 20, Color(str(dd.get("color", "#ffffff"))), f_big))
+	c1.add_child(_wrap("Premio: +%d moneda por punto en cada concurso · ganar por primera vez en %s: %s" % [int(C.get("per_point", 1)), str(dd["name"]), Modes._reward_text(dd.get("win", {}))], 17, ORANGE))
+	var play := _button("JUGAR", func(): _app().start_match(Modes.dunk_cfg(dunk_diff)), ORANGE, 28, 400)
+	play.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	play.name = "Play"
+	c1.add_child(play)
+	var c2 := _col(cols, "JUECES (máx. 50)", 440)
+	for l in ["FINALIZACIÓN 10 · machacar (un tiro o el tiempo agotado = nulo)",
+			"DIFICULTAD 0-15 · el mate, +%d alley-oop, +%d de lejos, +%d desde el fondo" % [int(C.get("alley_bonus", 3)), int(C.get("far_bonus", 2)), int(C.get("baseline_bonus", 1))],
+			"EJECUCIÓN 0-10 · velocidad de la carrera y regates (o pase cogido en el aire)",
+			"VARIEDAD 0-10 · mate nuevo 10, repetido 5, a la tercera 0 y dificultad a la mitad",
+			"TIEMPO 0-5 · machaca rápido: %d s por intento" % int(C.get("attempt_time", 12.0))]:
+		c2.add_child(_wrap(l, 17, WHITE))
+	var dn := []
+	for id in (C.get("dunks", {}) as Dictionary).keys():
+		dn.append("%s %d" % [str(C["dunks"][id]["name"]), int(C["dunks"][id]["diff"])])
+	c2.add_child(_wrap("Mates: " + " · ".join(dn) + ". Todos los personajes pueden machacar en el concurso.", 16, Color(WHITE, 0.7)))
+
+## SURVIVAL COURT
+func _page_survival() -> void:
+	Modes.abandon("survival")
+	var p := _new_page()
+	_header(p, "SURVIVAL COURT")
+	_back_to_modes(p)
+	_offline_note(p, 92)
+	var V := Modes.D("survival")
+	var s := Modes.state("survival")
+	var cols := HBoxContainer.new()
+	cols.position = Vector2(48, 134)
+	cols.add_theme_constant_override("separation", 14)
+	p.add_child(cols)
+	var c1 := _col(cols, "LA SERIE", 600)
+	c1.add_child(_wrap(str(V.get("text", "")), 17, Color(WHITE, 0.8)))
+	c1.add_child(_label("VICTORIAS: %d   ·   RÉCORD: %d" % [int(s["wins"]), maxi(int(s["best"]), int(s["wins"]))], 22, WHITE, f_big))
+	if str(s.get("note", "")) != "":
+		c1.add_child(_wrap(str(s["note"]), 17, Color("#ff8a4a")))
+	c1.add_child(_label("HITOS (una vez)", 20, ORANGE, f_txt))
+	var ms: Dictionary = V.get("milestones", {})
+	for m in ms.keys():
+		var got := Save.was_granted("survival:m%s" % m)
+		c1.add_child(_label("%s %s VICTORIAS SEGUIDAS · %s" % ["✓" if got else "○", m, Modes._reward_text(ms[m])], 18, Color("#7ee08a") if got else WHITE, f_semi))
+	var c2 := _col(cols, "TU EQUIPO" if bool(s["active"]) else "EMPEZAR", 560)
+	if bool(s["active"]):
+		for cid in s["team"]:
+			var cap := Modes.survival_cap(s, cid)
+			var hb := HBoxContainer.new()
+			hb.add_theme_constant_override("separation", 10)
+			c2.add_child(hb)
+			var fr := Control.new()
+			fr.custom_minimum_size = Vector2(64, 64)
+			hb.add_child(fr)
+			_face(fr, cid, Rect2(0, 0, 64, 64))
+			var vb := VBoxContainer.new()
+			hb.add_child(vb)
+			vb.add_child(_label("%s · ENERGÍA MÁXIMA %d%%" % [str(Db.chars[cid]["name"]), int(round(cap * 100))], 20, WHITE, f_big))
+			var bar := ProgressBar.new()
+			bar.min_value = 0
+			bar.max_value = 100
+			bar.value = cap * 100
+			bar.show_percentage = false
+			bar.custom_minimum_size = Vector2(360, 14)
+			vb.add_child(bar)
+		var nxt := Modes.survival_cfg()
+		c2.add_child(_label("SIGUIENTE: %s" % _rival_line(nxt), 18, CYAN, f_semi))
+		c2.add_child(_wrap("El cansancio no se recupera pagando: cada victoria da un pequeño descanso. Si pierdes o sales del partido, la serie termina.", 16, Color(WHITE, 0.7)))
+		var play := _button("SIGUIENTE PARTIDO", func(): _app().start_match(Modes.survival_cfg()), ORANGE, 28, 440)
+		play.alignment = HORIZONTAL_ALIGNMENT_CENTER
+		play.name = "Play"
+		c2.add_child(play)
+	else:
+		var lu: Array = Match.build_lineups(Save.data["selected"], 3, 0)[0]
+		c2.add_child(_wrap("Juegas con %s y tus compañeros %s. Empiezas con la energía al 100 %%; cada partido deja cansancio según lo que corráis." % [
+			Db.chars[lu[0]]["name"], " y ".join(lu.slice(1).map(func(c): return str(Db.chars[c]["name"])))], 17, Color(WHITE, 0.8)))
+		var go_b := _button("EMPEZAR SERIE", func():
+			Modes.survival_start()
+			_app().start_match(Modes.survival_cfg()), ORANGE, 28, 440)
+		go_b.alignment = HORIZONTAL_ALIGNMENT_CENTER
+		go_b.name = "Play"
+		c2.add_child(go_b)
+
+## DRAFT CHALLENGE
+func _page_draft() -> void:
+	Modes.abandon("draft")
+	var p := _new_page()
+	_header(p, "DRAFT CHALLENGE")
+	_back_to_modes(p)
+	_offline_note(p, 92)
+	var Dd := Modes.D("draft")
+	var s := Modes.state("draft")
+	var W := _page_w(p)
+	if not bool(s["active"]):
+		var cols := HBoxContainer.new()
+		cols.position = Vector2(48, 134)
+		cols.add_theme_constant_override("separation", 14)
+		p.add_child(cols)
+		var c1 := _col(cols, "NUEVO DRAFT", 640)
+		c1.add_child(_wrap(str(Dd.get("text", "")), 17, Color(WHITE, 0.8)))
+		var lv: Array = Dd.get("levels", [])
+		c1.add_child(_label("3 PARTIDOS · IA %s" % " → ".join(lv.map(func(x): return "%d%%" % int(round(float(x) * 100)))), 20, CYAN, f_big))
+		c1.add_child(_wrap("Premio: la primera vez %s; después %s por draft completado." % [Modes._reward_text(Dd.get("first", {})), Modes._reward_text(Dd.get("repeat", {}))], 17, ORANGE))
+		if str(s.get("note", "")) != "":
+			c1.add_child(_wrap(str(s["note"]), 17, Color("#ff8a4a")))
+		var go_b := _button("EMPEZAR DRAFT", func():
+			Modes.draft_start()
+			go("draft"), ORANGE, 28, 400)
+		go_b.alignment = HORIZONTAL_ALIGNMENT_CENTER
+		go_b.name = "Play"
+		c1.add_child(go_b)
+		var c2 := _col(cols, "TU HISTORIAL", 400)
+		c2.add_child(_label("%d DRAFTS COMPLETADOS" % int(s["done"]), 22, WHITE, f_big))
+		c2.add_child(_label("MEJOR: %d VICTORIAS" % int(s["best"]), 20, Color(WHITE, 0.8), f_semi))
+		return
+	# equipo elegido hasta ahora
+	var team: Array = s["team"]
+	var tl := _outlined(_label("TU EQUIPO: " + ("—" if team.is_empty() else ", ".join(team.map(func(c): return str(Db.chars[c]["name"])))) + ("   (manejas a %s)" % Db.chars[team[0]]["name"] if not team.is_empty() else ""), 22, WHITE, f_big))
+	tl.position = Vector2(48, 128)
+	p.add_child(tl)
+	if s["stage"] == "pick":
+		var off := Modes.draft_offer()
+		var head := _outlined(_label("ELECCIÓN %d DE %d · %s" % [team.size() + 1, int(Dd.get("rounds", 3)), "la primera carta es el jugador que manejas" if team.is_empty() else "compañero"], 22, ORANGE, f_big))
+		head.position = Vector2(48, 164)
+		p.add_child(head)
+		var cw := minf(330.0, (W - 96.0 - 40.0) / 3.0)
+		for i in off.size():
+			var cid: String = off[i]
+			var x := 48.0 + i * (cw + 20.0)
+			var box := PanelContainer.new()
+			box.add_theme_stylebox_override("panel", _panel_style(0.9))
+			box.position = Vector2(x, 204)
+			box.custom_minimum_size = Vector2(cw, 0)
+			p.add_child(box)
+			var vb := VBoxContainer.new()
+			vb.add_theme_constant_override("separation", 4)
+			box.add_child(vb)
+			var fr := Control.new()
+			fr.custom_minimum_size = Vector2(cw - 24, 150)
+			vb.add_child(fr)
+			_face(fr, cid, Rect2((cw - 24 - 150) * 0.5, 0, 150, 150))
+			vb.add_child(_label(str(Db.chars[cid]["name"]), 34, WHITE, f_big))
+			vb.add_child(_label("%s · %s" % [str(Db.pos_profile(cid).get("name", "")).to_upper(), str(Save.category_def(Save.category(cid)).get("name", Save.category(cid))).to_upper()], 17, CYAN, f_semi))
+			var a: Dictionary = Db.chars[cid]["attr"]
+			vb.add_child(_label("TRIPLE %d · MATE %d · REGATE %d · DEFENSA %d" % [int(a["three"]), int(a["dunk"]), int(a["handling"]), int((int(a["steal"]) + int(a["block"])) / 2)], 16, Color(WHITE, 0.8), f_semi))
+			vb.add_child(_label("FICHADO" if Save.is_unlocked(cid) else "NO FICHADO · prestado para este draft", 16, Color("#7ee08a") if Save.is_unlocked(cid) else ORANGE, f_semi))
+			var b := _button("ELEGIR", func():
+				Modes.draft_pick(cid)
+				go("draft"), ORANGE, 24, cw - 24)
+			b.alignment = HORIZONTAL_ALIGNMENT_CENTER
+			b.name = "Pick_%d" % i
+			vb.add_child(b)
+		return
+	# partidos
+	var nxt := Modes.draft_cfg()
+	var cols2 := HBoxContainer.new()
+	cols2.position = Vector2(48, 170)
+	cols2.add_theme_constant_override("separation", 14)
+	p.add_child(cols2)
+	var c3 := _col(cols2, "PARTIDO %d DE %d" % [int(s["game"]) + 1, int(Dd.get("games", 3))], 620)
+	for cid in team:
+		var hb := HBoxContainer.new()
+		hb.add_theme_constant_override("separation", 10)
+		c3.add_child(hb)
+		var fr2 := Control.new()
+		fr2.custom_minimum_size = Vector2(60, 60)
+		hb.add_child(fr2)
+		_face(fr2, cid, Rect2(0, 0, 60, 60))
+		hb.add_child(_label("%s%s" % [str(Db.chars[cid]["name"]), "" if Save.is_unlocked(cid) else "  (prestado)"], 22, WHITE, f_big))
+	c3.add_child(_label("RIVAL: " + _rival_line(nxt), 18, CYAN, f_semi))
+	c3.add_child(_wrap("Si pierdes o sales del partido, el draft termina.", 16, Color(WHITE, 0.7)))
+	var play := _button("JUGAR", func(): _app().start_match(Modes.draft_cfg()), ORANGE, 28, 420)
+	play.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	play.name = "Play"
+	c3.add_child(play)

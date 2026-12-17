@@ -13,7 +13,15 @@ const DEFAULTS := {
 	"league": {"div": 0, "lp": 0, "games": 0, "wins": 0, "best": 0, "seq": 0, "last": ""},
 	"lastshot": {},
 	"events": {"kotc_day": "", "kotc_today": 0},
+	# (v0.19)
+	"contest": {"best": {}, "runs": 0, "trophies": []},
+	"dunk": {"best": {}, "runs": 0, "trophies": [], "best_dunk": 0},
+	"survival": {"active": false, "wins": 0, "best": 0, "runs": 0, "wear": {}, "team": [], "pending": false, "last": "",
+		"note": "", "seed": 0},
+	"draft": {"active": false, "stage": "", "team": [], "game": 0, "runs": 0, "done": 0, "best": 0, "pending": false,
+		"last": "", "note": "", "seed": 0},
 }
+const SERIES_PENDING := ["kotc", "survival", "draft"]   # abandonar un partido de estas series cuenta como derrota
 const ME := "riot"
 const KOTC_MILESTONES := [3, 5, 10, 15, 20]
 
@@ -95,12 +103,25 @@ static func _give(key: String, r: Dictionary) -> String:
 ## Lo llama App.start_match. KING OF THE COURT: si el partido anterior quedó a medias (abandonado o
 ## reiniciado), cuenta como derrota: así no se puede esquivar una derrota saliendo del partido.
 static func on_start(cfg: Dictionary) -> void:
-	if str(cfg.get("series", "")) != "kotc":
+	var series := str(cfg.get("series", ""))
+	if not series in SERIES_PENDING:
 		return
-	var s := state("kotc")
+	var s := state(series)
 	if bool(s["pending"]):
-		_kotc_lose(s, "Partido abandonado: cuenta como derrota y la racha vuelve a 0.")
+		abandon(series)
 	s["pending"] = true
+	Save.save_game()
+
+## (v0.19) Un partido de KOTC, SURVIVAL o DRAFT que quedó a medias cuenta como derrota.
+static func abandon(series: String) -> void:
+	var s := state(series)
+	if not bool(s.get("pending", false)):
+		return
+	match series:
+		"kotc": _kotc_lose(s, "Partido abandonado (quedó a medias): cuenta como derrota y la racha volvió a 0.")
+		"survival": _survival_end(s, "Partido abandonado (quedó a medias): cuenta como derrota y la serie terminó.")
+		"draft": _draft_end(s, "Partido abandonado (quedó a medias): cuenta como derrota y el draft terminó.")
+	s["pending"] = false
 	Save.save_game()
 
 ## Resultado de un partido de modo. match_id evita procesarlo dos veces.
@@ -112,6 +133,8 @@ static func on_result(cfg: Dictionary, result: Dictionary, match_id: String) -> 
 		"cup": out = _cup_result(cfg, result, match_id)
 		"league": out = _league_result(cfg, result, match_id)
 		"rival": out = _rival_result(cfg, result, match_id)
+		"survival": out = _survival_result(cfg, result, match_id)
+		"draft": out = _draft_result(cfg, result, match_id)
 	var ev := event_on_result(series, result, match_id)
 	if ev != "":
 		out["lines"] = (out.get("lines", []) as Array) + [ev]
@@ -459,3 +482,223 @@ static func _rival_result(cfg: Dictionary, result: Dictionary, _mid: String) -> 
 
 static func event_on_result(series: String, result: Dictionary, mid: String) -> String:
 	return Events.on_mode_result(series, result, mid)
+
+# ------------------------------------------------------------------ (v0.19) TRIPLE CONTEST y DUNK BATTLE
+
+static func contest_cfg(diff: String, money_rack := 4) -> Dictionary:
+	return {"mode": "contest", "human": Save.data["selected"], "contest_diff": diff, "money_rack": clampi(money_rack, 0, 4),
+		"court": "", "seed": int(Time.get_ticks_usec() & 0x7fffffff)}
+
+static func dunk_cfg(diff: String) -> Dictionary:
+	var me: String = Save.data["selected"]
+	# el pasador para los alley-oops: el mejor pasador que no seas tú
+	var passer := "kai" if me != "kai" else "vex"
+	return {"mode": "dunk", "human": me, "dunk_diff": diff, "dunk_open": true, "roster0": [me, passer], "roster1": [],
+		"seed": int(Time.get_ticks_usec() & 0x7fffffff)}
+
+# ------------------------------------------------------------------ (v0.19) SURVIVAL COURT
+
+static func survival_start(seed := -1) -> void:
+	var s := state("survival")
+	if seed < 0:
+		seed = int(Time.get_ticks_usec() & 0x7fffffff)
+	s["active"] = true
+	s["wins"] = 0
+	s["runs"] = int(s["runs"]) + 1
+	s["team"] = Match.build_lineups(Save.data["selected"], 3, 0)[0]
+	var w := {}
+	for c in s["team"]:
+		w[c] = 0.0
+	s["wear"] = w
+	s["pending"] = false
+	s["note"] = ""
+	s["seed"] = seed
+	Save.save_game()
+
+static func survival_level(wins: int) -> float:
+	var v := D("survival")
+	return minf(float(v.get("level_max", 1.1)), float(v.get("level_start", 0.25)) + float(v.get("level_step", 0.07)) * wins)
+
+## Rival del partido n de la serie: los equipos de la IA en un orden barajado con la semilla de la serie.
+static func survival_rival(s := {}) -> Dictionary:
+	if s.is_empty():
+		s = state("survival")
+	var teams: Array = Db.modes.get("teams", [])
+	if teams.is_empty():
+		return team_def("block7")
+	var order := []
+	for i in teams.size():
+		order.append(i)
+	var rng := Rng.new(int(s["seed"]) * 5 + 3)
+	for i in range(order.size() - 1, 0, -1):
+		var j := int(rng.f() * (i + 1)) % (i + 1)
+		var tmp = order[i]
+		order[i] = order[j]
+		order[j] = tmp
+	return teams[order[int(s["wins"]) % order.size()]]
+
+static func survival_cap(s: Dictionary, cid: String) -> float:
+	return clampf(1.0 - float((s["wear"] as Dictionary).get(cid, 0.0)), 0.3, 1.0)
+
+static func survival_cfg() -> Dictionary:
+	var s := state("survival")
+	var v := D("survival")
+	var td := survival_rival(s)
+	var c := _base_cfg("survival", 3, str(td.get("style", "")), str(td["name"]), survival_level(int(s["wins"])))
+	c["roster0"] = (s["team"] as Array).duplicate()
+	c["target"] = int(v.get("target", 11))
+	c["minutes"] = float(v.get("minutes", 2))
+	var cap := {}
+	for cid in s["team"]:
+		cap[cid] = survival_cap(s, cid)
+	c["energy_cap"] = cap
+	return c
+
+static func _survival_end(s: Dictionary, note: String) -> void:
+	s["best"] = maxi(int(s["best"]), int(s["wins"]))
+	s["active"] = false
+	s["pending"] = false
+	s["note"] = note
+
+## Cansancio que deja un partido: una parte fija y otra por la energía gastada (sprints, regates, cortes).
+static func survival_wear_gain(used: float) -> float:
+	var w: Dictionary = D("survival").get("wear", {})
+	return float(w.get("base", 0.05)) + float(w.get("per_energy", 0.05)) * used
+
+static func _survival_result(_cfg: Dictionary, result: Dictionary, mid: String) -> Dictionary:
+	var s := state("survival")
+	var w: Dictionary = D("survival").get("wear", {})
+	if s["last"] == mid:
+		return {"title": "SURVIVAL COURT", "lines": ["Resultado ya registrado."], "next": {}, "menu": "survival"}
+	s["last"] = mid
+	s["pending"] = false
+	var won: bool = int(result["winner"]) == 0
+	var lines := []
+	if not won:
+		var at := int(s["wins"])
+		_survival_end(s, "")
+		lines.append("Fin de la serie: %d victorias. Récord: %d." % [at, int(s["best"])])
+		return {"title": "SURVIVAL COURT", "lines": lines, "next": {}, "menu": "survival", "next_text": ""}
+	s["wins"] = int(s["wins"]) + 1
+	s["best"] = maxi(int(s["best"]), int(s["wins"]))
+	var wear: Dictionary = s["wear"]
+	var parts := []
+	for p in result.get("players", []):
+		if int(p["team"]) != 0 or not wear.has(str(p["cid"])):
+			continue
+		var cid := str(p["cid"])
+		var gain := survival_wear_gain(float(p.get("energy_used", 0.0))) - float(w.get("win_rest", 0.04))
+		wear[cid] = clampf(float(wear[cid]) + gain, 0.0, float(w.get("max", 0.6)))
+		parts.append("%s %d%%" % [str(Db.chars[cid]["name"]), int(round(survival_cap(s, cid) * 100))])
+	lines.append("VICTORIA %d SEGUIDA  ·  récord %d" % [int(s["wins"]), int(s["best"])])
+	lines.append("Energía máxima para el siguiente: " + ", ".join(parts))
+	for m in (D("survival").get("milestones", {}) as Dictionary).keys():
+		if int(s["wins"]) >= int(m):
+			var t := _give("survival:m%s" % m, D("survival")["milestones"][m])
+			if t != "":
+				lines.append("HITO DE %s VICTORIAS: %s" % [m, t])
+	var nxt := survival_cfg()
+	lines.append("Siguiente: %s · IA %d%%" % [str(nxt["rival_name"]), int(round(float(nxt["ai_level"]) * 100))])
+	return {"title": "SURVIVAL COURT", "lines": lines, "next": nxt, "next_text": "SIGUIENTE PARTIDO"}
+
+# ------------------------------------------------------------------ (v0.19) DRAFT CHALLENGE
+
+static func draft_start(seed := -1) -> void:
+	var s := state("draft")
+	if seed < 0:
+		seed = int(Time.get_ticks_usec() & 0x7fffffff)
+	s["active"] = true
+	s["stage"] = "pick"
+	s["team"] = []
+	s["game"] = 0
+	s["runs"] = int(s["runs"]) + 1
+	s["pending"] = false
+	s["note"] = ""
+	s["seed"] = seed
+	Save.save_game()
+
+## Cartas que se ofrecen en la elección actual: personajes listos que aún no están en el equipo, al azar
+## con la semilla (pueden no estar fichados).
+static func draft_offer(s := {}) -> Array:
+	if s.is_empty():
+		s = state("draft")
+	var pool := []
+	for c in Db.chars.keys():
+		if Db.chars[c].get("ready", false) and not c in s["team"]:
+			pool.append(c)
+	pool.sort()
+	var rng := Rng.new(int(s["seed"]) * 31 + (s["team"] as Array).size() * 7 + 1)
+	var out := []
+	while out.size() < int(D("draft").get("offer", 3)) and not pool.is_empty():
+		var i := int(rng.f() * pool.size()) % pool.size()
+		out.append(pool[i])
+		pool.remove_at(i)
+	return out
+
+static func draft_pick(cid: String) -> bool:
+	var s := state("draft")
+	if not bool(s["active"]) or s["stage"] != "pick" or not cid in draft_offer(s):
+		return false
+	(s["team"] as Array).append(cid)
+	if (s["team"] as Array).size() >= int(D("draft").get("rounds", 3)):
+		s["stage"] = "play"
+		s["game"] = 0
+	Save.save_game()
+	return true
+
+static func draft_rival(s := {}) -> Dictionary:
+	if s.is_empty():
+		s = state("draft")
+	var teams: Array = Db.modes.get("teams", [])
+	if teams.is_empty():
+		return team_def("block7")
+	return teams[(int(s["seed"]) + int(s["game"]) * 4) % teams.size()]
+
+static func draft_cfg() -> Dictionary:
+	var s := state("draft")
+	var dd := D("draft")
+	var td := draft_rival(s)
+	var levels: Array = dd.get("levels", [0.4, 0.55, 0.75])
+	var c := _base_cfg("draft", 3, str(td.get("style", "")), str(td["name"]), float(levels[clampi(int(s["game"]), 0, levels.size() - 1)]))
+	c["roster0"] = (s["team"] as Array).duplicate()
+	c["human"] = str(s["team"][0])
+	c["loan"] = not Save.is_unlocked(str(s["team"][0]))
+	c["target"] = int(dd.get("target", 11))
+	c["minutes"] = float(dd.get("minutes", 2))
+	return c
+
+static func _draft_end(s: Dictionary, note: String) -> void:
+	s["best"] = maxi(int(s["best"]), int(s["game"]))
+	s["active"] = false
+	s["stage"] = ""
+	s["pending"] = false
+	s["note"] = note
+
+static func _draft_result(_cfg: Dictionary, result: Dictionary, mid: String) -> Dictionary:
+	var s := state("draft")
+	var dd := D("draft")
+	if s["last"] == mid:
+		return {"title": "DRAFT CHALLENGE", "lines": ["Resultado ya registrado."], "next": {}, "menu": "draft"}
+	s["last"] = mid
+	s["pending"] = false
+	var won: bool = int(result["winner"]) == 0
+	var games := int(dd.get("games", 3))
+	if not won:
+		var at := int(s["game"])
+		_draft_end(s, "")
+		return {"title": "DRAFT CHALLENGE", "lines": ["Derrota en el partido %d de %d: el draft termina. Haz otro con cartas nuevas." % [at + 1, games]], "next": {}, "menu": "draft"}
+	s["game"] = int(s["game"]) + 1
+	if int(s["game"]) >= games:
+		s["done"] = int(s["done"]) + 1
+		_draft_end(s, "")
+		var lines := ["¡DRAFT COMPLETADO! %d de %d victorias con %s." % [games, games, ", ".join((s["team"] as Array).map(func(c): return str(Db.chars[c]["name"])))]]
+		var t := _give("draft:first", dd.get("first", {}))
+		if t == "":
+			t = _give("draft:run:%d" % int(s["runs"]), dd.get("repeat", {}))
+		if t != "":
+			lines.append("Premio: " + t)
+		return {"title": "DRAFT CHALLENGE", "lines": lines, "next": {}, "menu": "draft"}
+	var nxt := draft_cfg()
+	return {"title": "DRAFT CHALLENGE", "lines": ["VICTORIA %d de %d" % [int(s["game"]), games],
+		"Siguiente: %s (%s) · IA %d%%" % [str(nxt["rival_name"]), str(style_def(str(nxt["rival_style"])).get("name", "")).to_lower(), int(round(float(nxt["ai_level"]) * 100))]],
+		"next": nxt, "next_text": "SIGUIENTE PARTIDO"}
