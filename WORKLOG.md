@@ -894,5 +894,5 @@ Petición: «Sigue» (siguiente fase del encargo integral, puntos 20-24).
   - capturas en partido (GREEN PARK) y en PERSONAJES (`tools/shots_v24.tscn`).
 ### No probado
 - Móvil real.
-- Web y artefacto (no se republicaron).
+- Web en Safari (solo Chromium de escritorio con toques emulados; artefacto actualizado a 1797564644-b461).
 - El resto de animaciones con la interpolación nueva, una a una.
