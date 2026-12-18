@@ -102,6 +102,14 @@ PULSACIONES / PERDIDAS / DUPLICADAS / IGNORADAS.
 - Tras cada canasta el rival hace **check ball** en lo alto de la zona (8,3 m del aro).
 - **Fuera de banda:** posesión para el equipo que no tocó el balón el último.
 - **Interferencia:** tocar un tiro que ya baja hacia el aro, encima del aro, concede la canasta.
+- **(v0.23) Pisar fuera:** con el balón en las manos no se puede salir de la pista (el jugador se queda en la
+  línea). Coger un balón suelto o recibir un pase con los pies fuera es fuera: saque para el otro equipo.
+- **(v0.23) Mates que se salen:** probabilidad `0,03 + 0,55·defensa − 0,1·mate − 0,06·fuerza (+0,05 alley-oop)`,
+  entre 1 % y 45 %. Cuenta como tiro fallado y el balón queda en juego para el rebote.
+- **(v0.23) Desequilibrio por grados:** según cuánto se pasa el defensor del umbral de lectura (menos de 0,7 →
+  grado 1, menos de 1,6 → grado 2, más → grado 3); duración ×0,7 / ×1 / ×1,65.
+- **(v0.23) Órdenes:** PANTALLA, CORTE y ABRIR (botón sobre el joystick o teclas 1, 2 y 3), solo con la
+  posesión. La IA las cumple 8 s (ABRIR, 14 s).
 
 ## El balón: una sola autoridad
 

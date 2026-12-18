@@ -45,7 +45,7 @@ func _ready() -> void:
 
 static func new_agg() -> Dictionary:
 	return {"games": 0, "unfinished": 0, "time": 0.0, "shots": {}, "timing": {}, "contest": {}, "team": {},
-		"char": {}, "pos": {}, "mvp_pos": {}, "zone": {}, "events": {}, "energy": [0.0, 0], "points": 0}
+		"char": {}, "pos": {}, "mvp_pos": {}, "zone": {}, "events": {}, "energy": [0.0, 0, 0, 0.0], "points": 0}
 
 ## Juega un partido entero sin dibujar y devuelve lo que se necesita para las estadísticas.
 func play(cfg: Dictionary) -> Dictionary:
@@ -67,20 +67,28 @@ func play(cfg: Dictionary) -> Dictionary:
 	var result := {}       # (las funciones anónimas no pueden reasignar variables de fuera: se rellena el diccionario)
 	m.finished.connect(func(r: Dictionary) -> void: result.merge(r, true))
 	var limit := int((float(cfg["minutes"]) * 60.0 * 2.0 + 180.0) / DT)
-	var en := [0.0, 0]
+	var en := [0.0, 0, 0, 0.0]     # suma, muestras, muestras por debajo de 0,3, segundos esprintando
 	for i in limit:
 		m.step(DT)
 		if i % 30 == 0:
 			for p in m.players:
 				en[0] += p.energy
 				en[1] += 1
+				if p.energy < 0.3:
+					en[2] += 1
+
 		if m.phase == "over":
 			break
 	# los tiros que entraron: «shot» dice si estaba previsto que entrase; se cruzan con los puntos al final
 	var players := []
 	for p in m.players:
+		en[3] += p.energy_used / float(m.players.size())
 		players.append({"cid": p.cid, "team": p.team, "pos": p.position_id, "stats": p.stats.duplicate(), "name": p.name})
-	var out := {"score": m.rules.score.duplicate(), "winner": m.rules.winner, "over": m.phase == "over", "t": m.sim_time,
+	var rec := 0
+	for t_ai in m.ai:
+		if t_ai != null:
+			rec += int(t_ai.recover_n)
+	var out := {"recover": rec, "score": m.rules.score.duplicate(), "winner": m.rules.winner, "over": m.phase == "over", "t": m.sim_time,
 		"players": players, "shots": shots, "events": events, "energy": en, "awards": result.get("awards", {}),
 		"result_players": result.get("players", [])}
 	m.queue_free()
@@ -98,9 +106,13 @@ static func add(agg: Dictionary, r: Dictionary) -> void:
 	agg["time"] += float(r["t"])
 	agg["energy"][0] += float(r["energy"][0])
 	agg["energy"][1] += int(r["energy"][1])
+	agg["energy"][2] += int(r["energy"][2])
+	agg["energy"][3] += float(r["energy"][3])
+	agg["recover"] = int(agg.get("recover", 0)) + int(r.get("recover", 0))
 	for s in r["shots"]:
 		var k: String = s["kind"]
 		_inc(agg["shots"], k, "att")
+		_inc(agg["shots"], k, "prob_x100", int(round(100.0 * s["prob"])))
 		if s["make"]:
 			_inc(agg["shots"], k, "made")
 		if k == "jump":
@@ -167,15 +179,24 @@ static func report(agg: Dictionary) -> Dictionary:
 		float(ev.get("drib", 0)) / g, float(ev.get("ankle", 0)) / g, float(ev.get("fake", 0)) / g, int(ev.get("alley_catch", 0)), int(ev.get("alley_pass", 0)),
 		float(ev.get("rule_shot_clock", 0)) / g, float(ev.get("out", 0)) / g])
 	data["events"] = ev
-	L.append("Energía media de los jugadores: %.2f" % (float(agg["energy"][0]) / maxi(1, int(agg["energy"][1]))))
+	L.append("Energía media de los jugadores: %.2f · por debajo de 0,3: %.1f %% del tiempo · energía gastada por jugador y partido %.2f" % [float(agg["energy"][0]) / maxi(1, int(agg["energy"][1])),
+		100.0 * float(agg["energy"][2]) / maxi(1, int(agg["energy"][1])), float(agg["energy"][3]) / maxi(1, int(agg["games"]))])
 	L.append("— Por tipo de tiro —")
 	for k in agg["shots"].keys():
 		var s: Dictionary = agg["shots"][k]
-		L.append("  %-8s %s (%d/%d)" % [k, _pct(int(s.get("made", 0)), int(s.get("att", 0))), int(s.get("made", 0)), int(s.get("att", 0))])
+		L.append("  %-8s %s (%d/%d) · modelo %d%%" % [k, _pct(int(s.get("made", 0)), int(s.get("att", 0))), int(s.get("made", 0)), int(s.get("att", 0)),
+			int(round(float(s.get("prob_x100", 0)) / maxf(1.0, float(s.get("att", 0)))))])
+	ev = agg["events"]
+	L.append("  mates    %d metidos · %d se salen · %d taponados (aprox.)" % [int(ev.get("dunk", 0)), int(ev.get("dunk_miss", 0)), int(ev.get("block_dunk", 0))])
+	L.append("  bloqueo y continuación: %.1f por partido (rueda %d · se abre %d · pases al que sale %d) · esprint para recuperar en defensa %.1f s por partido" % [
+		float(int(ev.get("roll", 0)) + int(ev.get("pop", 0))) / maxf(1.0, float(agg["games"])), int(ev.get("roll", 0)), int(ev.get("pop", 0)), int(ev.get("pnr_pass", 0)), float(agg.get("recover", 0)) / 60.0 / maxf(1.0, float(agg["games"]))])
 	L.append("— Tiros en suspensión por momento de soltar (lo que la IA consigue) —")
 	for k in agg["timing"].keys():
 		var s: Dictionary = agg["timing"][k]
-		L.append("  %-8s %s (%d/%d)" % [k, _pct(int(s.get("made", 0)), int(s.get("att", 0))), int(s.get("made", 0)), int(s.get("att", 0))])
+		L.append("  %-8s %s (%d/%d) · modelo %d%%" % [k, _pct(int(s.get("made", 0)), int(s.get("att", 0))), int(s.get("made", 0)), int(s.get("att", 0)),
+			int(round(float(s.get("prob_x100", 0)) / maxf(1.0, float(s.get("att", 0)))))])
+	ev = agg["events"]
+	L.append("  mates    %d metidos · %d se salen · %d taponados (aprox.)" % [int(ev.get("dunk", 0)), int(ev.get("dunk_miss", 0)), int(ev.get("block_dunk", 0))])
 	L.append("— Tiros en suspensión por zona y presión (acierto real · probabilidad media del modelo) —")
 	var zk: Array = agg["zone"].keys()
 	zk.sort()

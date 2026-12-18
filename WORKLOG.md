@@ -823,3 +823,24 @@ Petición: «Sigue» (siguiente fase del encargo integral, puntos 20-24).
   - soak de 30 partidos: 0 problemas;
   - capturas en `docs/media/v0.22/` (portada, pase, perfil, ajustes, repetición, celebración).
 - Sin probar: la música de oído; la repetición en un móvil.
+
+## v0.23 · 2026-12-18 · IA y juego: órdenes, bloqueo y continuación, fueras, mates que se salen
+- Investigación de los «triples cogidos bajo el aro»: `tools/diag_threes.tscn` mostró que eran tiros desde detrás
+  de la línea de fondo (z ≈ -3,7) porque el que llevaba el balón podía salir de la pista. `Court.clamp_in_court`
+  en `player.gd` (solo con balón) y regla de fuera en `try_grab` y `_on_pass_arrived` (`Match._out_by`).
+  Pasó de 7 a 2 de ~150 (los 2 restantes son tapones legales).
+- Mates: `Match.dunk_miss_chance` y `_dunk_miss` (tiro fallado con `touched_rim`, cuenta como intento).
+- Regates: `on_drib_cut` calcula el grado con lo que se pasa del umbral; `lose_balance(dur, dir, grade)`;
+  dibujo distinto por grado en `player_visual.gd`.
+- `PlayerVisual.blend_for(from, to, asked)` para el tiempo de mezcla de las animaciones.
+- IA (`team_ai.gd`): `clutch`, `reserve`, `tired`; órdenes (`give_order`, `ORDER_NAMES`, `_order_for`);
+  bloqueo y continuación (planes `screening` → `roll` / `pop`, `_three_spot`, pase con `pnr_pass`).
+- Mandos (`touch_controls.gd`): botón «order», menú con 3 botones, teclas 1-3; el aviso usa el nombre del
+  personaje (la captura mostraba el nombre interno «P0_1_rocco»; corregido).
+- Gancho más castigado con defensor cerca; `data/rating.json` con pesos por posición para el PF.
+- `tools/balance.gd`: energía, «modelo %» por tipo de tiro, mates que se salen y bloqueo y continuación.
+- Resultados:
+  - `--solo-v23` 50/50; batería completa 1276 bien, 0 fallos;
+  - equilibrio (40 partidos): de 2 54 %, gancho 52 %, triple 35 %, 28,4 puntos, 3,8 bloqueos y continuación;
+  - capturas en `docs/media/v0.23/` (órdenes, corte, pide el balón, tobillos rotos, mate que se sale).
+- Sin probar: las órdenes con el dedo; nada en un móvil real.

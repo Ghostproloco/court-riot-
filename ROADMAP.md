@@ -150,6 +150,15 @@ Leyenda: ✅ hecho y probado · 🟡 hecho sin probar del todo · ⬜ pendiente 
 - ⬜ Personajes ICON y SECRET (y los desafíos que desbloquean SECRET)
 - ⬜ Probar en un iPhone real
 
+## v0.23 · IA y juego
+- ✅ ÓRDENES a los compañeros (pantalla, corte, abrir)
+- ✅ Bloqueo y continuación de la IA
+- ✅ Energía de la IA (reserva y final de partido)
+- ✅ Con balón dentro de la pista; fueras al coger o recibir pisando fuera
+- ✅ Mates que se salen; desequilibrio por grados
+- 🟡 Energía que se note en IA contra IA; PF como MVP
+- ⬜ Probar las órdenes con el dedo en un móvil real
+
 ## v0.22 · Repeticiones, celebraciones, música, RIOT PASS gratis y perfil
 - ✅ Repetición a cámara lenta de los mates (se salta tocando; se apaga en AJUSTES)
 - ✅ 3 celebraciones nuevas en los 7 personajes

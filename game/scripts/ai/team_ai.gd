@@ -33,6 +33,9 @@ var look_ahead := 1.3      # a qué distancia ve el defensor un cuerpo en su cam
 var read_delay := 0.17     # segundos de retraso con que ve al atacante con balón
 var drib_rate := 1.0       # cuánto regatea la IA con balón (×perfil de la posición)
 var hesi_bite := {}        # regate de hesitación -> si este defensor se ha acercado al verlo frenar
+var recover_n := 0          # (v0.23) fotogramas de esprint para recuperar en defensa (pruebas y equilibrio)
+var pnr_n := 0             # (v0.23) bloqueos y continuación (pruebas y equilibrio)
+var order := {}            # (v0.23) orden del jugador a sus compañeros: {kind, who, until, poss}
 var moves_seen := {}       # atacante -> [[tiempo, regate]]: si repites el mismo, te lee antes
 
 func _init(g, t: int, difficulty: String) -> void:
@@ -235,6 +238,54 @@ func think(dt: float) -> void:
 		elif they_have or b.state == Ball.S.PASS:
 			_defend(p, b)
 
+## (v0.23) ÓRDENES del jugador a sus compañeros (solo en ataque):
+##  - "screen": el compañero más adecuado (los interiores antes) viene a ponerte una pantalla y luego rueda al aro
+##    o se abre al triple (bloqueo y continuación);
+##  - "cut": el mejor finalizador corta al aro ya (puedes pasársela o lanzarle el alley-oop);
+##  - "spread": todos se abren a la línea de triple (esquinas y alas) para dejarte el centro.
+## Dura hasta que se pierde el balón o pasan 8 s (abrir: 14 s).
+const ORDER_NAMES := {"screen": "PANTALLA", "cut": "CORTE", "spread": "ABRIR"}
+func give_order(kind: String) -> bool:
+	var h = game.controlled
+	if h == null or h.team != team or not ORDER_NAMES.has(kind) or game.rules.possession != team:
+		return false
+	var mates := []
+	for m in mine():
+		if m != h and not m.human:
+			mates.append(m)
+	if mates.is_empty():
+		return false
+	var who = null
+	var bv := 1e9
+	for m in mates:
+		var v := 0.0
+		if kind == "screen":
+			v = m.dist_to(h) - (1.6 if m.position_id in ["C", "PF"] else 0.0)
+		elif kind == "cut":
+			v = -(m.a("finish") + m.a("dunk")) * 3.0 + m.dist_rim() * 0.15
+		if v < bv:
+			bv = v
+			who = m
+	if kind == "spread":
+		who = null
+	order = {"kind": kind, "who": who, "until": game.sim_time + (14.0 if kind == "spread" else 8.0), "poss": team}
+	if who != null:
+		plan[who] = {}
+		if kind == "cut":
+			cut_t[who] = -0.01
+	game._log("order", {"kind": kind, "who": who.name if who != null else ""})
+	return true
+
+func _order_for(p) -> String:
+	if order.is_empty():
+		return ""
+	if game.sim_time > float(order["until"]) or game.rules.possession != team:
+		order = {}
+		return ""
+	if order["who"] != null and order["who"] != p:
+		return ""
+	return str(order["kind"])
+
 func _go(p, target: Vector3, slow_radius := 1.0, sprint_far := 4.0) -> void:
 	var d : Vector3 = target - p.position
 	d.y = 0
@@ -247,7 +298,23 @@ func _go(p, target: Vector3, slow_radius := 1.0, sprint_far := 4.0) -> void:
 	if p.defending:
 		dir = _avoid(p, dir, l)
 	p.intent.move = dir * k
-	p.intent.sprint = l > sprint_far and p.energy > 0.3
+	p.intent.sprint = l > sprint_far and p.energy > reserve(p)
+
+## (v0.23) Gestión de la energía. La IA guarda una reserva (más si aguanta poco) para defender y para el final;
+## en los momentos decisivos (últimos 20 s o posesión a punto de agotarse) la gasta casi toda.
+func clutch() -> bool:
+	var r = game.rules
+	return float(r.time_left) < 20.0 or (r.shot_clock_on and float(r.shot_clock) < 4.0)
+
+func reserve(p) -> float:
+	if clutch():
+		return 0.08
+	# proporcional a la energía máxima (con el 50 % de SURVIVAL o de un desafío, la reserva también baja)
+	return (0.32 + 0.12 * (1.0 - p.a("stamina"))) * clampf(float(p.energy_cap), 0.3, 1.0)
+
+## Cansado: por debajo de la reserva (fuera de los momentos decisivos). Pasa más, regatea menos y descansa sin balón.
+func tired(p) -> bool:
+	return not clutch() and p.energy < reserve(p) + 0.08 * clampf(float(p.energy_cap), 0.3, 1.0)
 
 ## Rodear cuerpos (sobre todo pantallas): si un jugador quieto o lento está en la línea hacia el destino,
 ## a menos de `look_ahead`, el defensor se abre por el lado más corto. Lo hace con el mismo joystick
@@ -369,7 +436,7 @@ func _handler(p) -> void:
 			_go(p, dir * 7.8, 1.0, 99.0)
 		"drive":
 			_go(p, Vector3(0, 0, 0.6), 0.5, 99.0)
-			p.intent.sprint = p.energy > 0.25
+			p.intent.sprint = p.energy > reserve(p) * 0.6
 			if p.dist_rim() < 2.7:
 				p.intent.shoot_down = true
 				plan[p] = {"kind": "hold"}
@@ -435,6 +502,12 @@ func _decide(p) -> Dictionary:
 			return {"kind": "pass", "to": c}
 	if clock < 2.2:
 		return {"kind": "drive"} if d < 4.0 and game.lane_open(p, 1.0) else {"kind": "shoot"}
+	# (v0.23) bloqueo y continuación: el que rueda o se abre tras la pantalla, si está solo, recibe
+	for q in mine():
+		if q != p and str(plan.get(q, {}).get("kind", "")) in ["roll", "pop"] and game.sim_time - float(plan[q]["t"]) > 0.35:
+			if game.openness(q) > 1.15 and game.rng.f() < 0.55 + 0.3 * p.a("passing"):
+				game._log("pnr_pass", {"p": p.name, "to": q.name})
+				return {"kind": "pass", "to": q}
 	# (v0.7) alley-oop: un compañero que machaca corre hacia el aro y la recepción está libre. Lo ve más
 	# quien pasa mejor; con un defensor junto a la recepción casi nunca se arriesga.
 	for q in game.teams[team]:
@@ -468,6 +541,8 @@ func _decide(p) -> Dictionary:
 	# ¿un compañero tiene mejor tiro?
 	var best = null
 	var best_v := my_p * pts + 0.25 * _sty("pass_bar")    # (v0.18) los asistentes pasan antes
+	if tired(p):
+		best_v -= 0.2          # (v0.23) cansado: pasa antes a un compañero con aire
 	for m in mine():
 		if m == p or m.busy():
 			continue
@@ -487,7 +562,9 @@ func _decide(p) -> Dictionary:
 		# defensor delante (entre el aro y yo) a menos de 2,2 m: hay alguien a quien regatear
 		if o.dist_to(p) < 2.2 and to_o.normalized().dot((p.drib_basis()[0] as Vector3)) > 0.2:
 			near = o
-	if near != null and game.rng.f() < (0.25 + 0.55 * p.a("handling")) * maxf(_aip(p, "dribble"), 0.1) * drib_rate:
+	# (v0.23) los regates gastan energía: cansado, regatea mucho menos
+	var e_k := 0.35 if tired(p) else 1.0
+	if near != null and game.rng.f() < (0.25 + 0.55 * p.a("handling")) * maxf(_aip(p, "dribble"), 0.1) * drib_rate * e_k:
 		return _pick_dribble(p, near)
 	if game.rng.f() < 0.35:
 		var side := 1.0 if game.rng.f() < 0.5 else -1.0
@@ -515,9 +592,43 @@ func _off_ball(p) -> void:
 	if game.lab:
 		_go(p, Vector3(5.4 if game.controlled == null or game.controlled.position.x < 0 else -5.4, 0, 4.6), 1.0, 4.0)
 		return
+	var ord := _order_for(p)
 	# pantalla para el compañero con balón (sobre todo los interiores)
 	if handler != null and handler.team == team and handler != p:
 		var sc: Dictionary = plan.get(p, {})
+		if ord == "screen" and not str(sc.get("kind", "")) in ["screen", "screening", "roll", "pop"]:
+			sc = {"kind": "screen", "t": game.sim_time, "ordered": true}
+			plan[p] = sc
+		# (v0.23) bloqueo y continuación: al acabar la pantalla rueda al aro (interiores) o se abre al triple
+		if sc.get("kind", "") == "screening":
+			var pop: bool = not p.position_id in ["C", "PF"] and p.a("three") > 0.55
+			sc = {"kind": "pop" if pop else "roll", "t": game.sim_time, "from": p.position}
+			plan[p] = sc
+			pnr_n += 1
+			game._log("pop" if pop else "roll", {"p": p.name})
+			if bool(order.get("who") == p) and ord == "screen":
+				order = {}
+		if sc.get("kind", "") in ["roll", "pop"]:
+			if game.sim_time - float(sc["t"]) > 1.8:
+				plan[p] = {}
+			else:
+				var to: Vector3
+				if sc["kind"] == "roll":
+					to = Vector3(signf(p.position.x + 0.01) * 0.9, 0, 1.3)
+					p.cutting_t = 0.3          # puede recibir un alley-oop
+				else:
+					var f: Vector3 = sc["from"]
+					var fl := Vector2(f.x, f.z)
+					fl = fl.normalized() * 7.1 if fl.length() > 0.1 else Vector2(0, 7.1)
+					to = Vector3(fl.x, 0, maxf(fl.y, 0.6))
+				_go(p, to, 0.5, 1.5)
+				p.intent.sprint = p.energy > reserve(p) * 0.5
+				if game.sim_time - float(sc["t"]) > 0.5 and game.openness(p) > 1.25:
+					if handler.human:
+						p.wants_ball_t = game.sim_time      # el HUD lo señala: está solo
+					else:
+						call_for_ball(p)
+				return
 		if sc.get("kind", "") == "screen":
 			var hd = _defender_of(handler)
 			if hd == null or game.sim_time - float(sc["t"]) > 3.0:
@@ -527,7 +638,7 @@ func _off_ball(p) -> void:
 				_go(p, spot, 0.5, 3.0)
 				if p.position.distance_to(spot) < 0.55:
 					p.intent.screen_down = true
-					plan[p] = {}
+					plan[p] = {"kind": "screening", "t": game.sim_time}
 				return
 		elif timers.get(p, 0.0) <= 0.0:
 			timers[p] = 1.0 + game.rng.range_f(0.0, 1.0)
@@ -538,19 +649,50 @@ func _off_ball(p) -> void:
 	var ct: float = cut_t.get(p, game.rng.range_f(2.0, 5.0))
 	ct -= 1.0 / 60.0
 	cut_t[p] = ct
+	if ct < 0.0 and tired(p) and ord != "cut":
+		cut_t[p] = game.rng.range_f(2.0, 4.0)     # (v0.23) cansado: no corta, recupera
+		ct = cut_t[p]
 	if ct < 0.0 and ct > -1.4:
 		_go(p, Vector3(signf(p.position.x) * 0.8, 0, 1.0), 0.6, 2.0)
-		p.intent.sprint = true
+		p.intent.sprint = p.energy > reserve(p) * 0.5
 		p.cutting_t = 0.3      # (v0.7) cortando: puede recibir un alley-oop
-		if ct < -1.2 and game.openness(p) > 1.4 and handler != null and not handler.human:
-			call_for_ball(p)
+		if ct < -1.2 and game.openness(p) > 1.4 and handler != null:
+			if handler.human:
+				p.wants_ball_t = game.sim_time
+			else:
+				call_for_ball(p)
+		if ord == "cut" and ct < -1.3:
+			order = {}
 		return
 	if ct <= -1.4:
 		cut_t[p] = game.rng.range_f(3.0, 7.0)
 	var spot := _spot_for(p, handler)
+	if _order_for(p) == "spread":
+		spot = _three_spot(p)
 	_go(p, spot, 1.2, 4.0)
+	if tired(p):
+		p.intent.sprint = false
 	if p.intent.move.length() < 0.1:
 		p.intent.face = Vector2(b.position.x - p.position.x, b.position.z - p.position.z)
+
+## (v0.23) Sitio en la línea de triple para la orden ABRIR: esquinas y alas, cada compañero el suyo.
+func _three_spot(p) -> Vector3:
+	var spots := [Vector3(-6.75, 0, 0.6), Vector3(6.75, 0, 0.6), Vector3(-5.0, 0, 5.2), Vector3(5.0, 0, 5.2), Vector3(0, 0, 7.6)]
+	var idx := 0
+	var k := 0
+	for m in mine():
+		if m.human:
+			continue
+		if m == p:
+			idx = k
+		k += 1
+	# el primero a la esquina del lado contrario al balón, el segundo a la otra
+	var h = game.ball.holder
+	var side := -signf(h.position.x) if h != null and absf(h.position.x) > 0.5 else 1.0
+	var sp: Vector3 = spots[idx % spots.size()]
+	if idx < 2:
+		sp.x = absf(sp.x) * (side if idx == 0 else -side)
+	return sp
 
 func _defender_of(h):
 	for q in rivals():
@@ -655,6 +797,10 @@ func _defend(p, b: Ball) -> void:
 				if handler.state in [Player.LAYUP, Player.DUNK] and p.dist_to(handler) < 1.8:
 					_maybe_contest_jump(p, handler)
 	_go(p, target, 0.8, 3.0)
+	# (v0.23) recuperar: si mi par me ha ganado la espalda camino del aro, esprinta aunque gaste la reserva
+	if man.dist_rim() < p.dist_rim() - 0.6 and p.position.distance_to(target) > 1.2 and p.energy > 0.06:
+		p.intent.sprint = true
+		recover_n += 1
 	p.intent.face = Vector2(man.position.x - p.position.x, man.position.z - p.position.z)
 
 ## Retraso de lectura sobre este atacante: menor si repite el mismo regate (lee el patrón, no el botón).

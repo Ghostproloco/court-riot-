@@ -275,6 +275,9 @@ func _app():
 # ------------------------------------------------------------------ páginas
 
 const NEWS_V08 := [
+	"v0.23 · ÓRDENES a tus compañeros (botón sobre el joystick, o teclas 1, 2 y 3): PANTALLA, CORTE y ABRIR. El compañero que pide el balón se marca en verde.",
+	"v0.23 · La IA juega bloqueo y continuación (rueda al aro o se abre al triple) y guarda energía para el final. Los mates con un defensor encima se pueden salir del aro.",
+	"v0.23 · Con el balón ya no te sales de la pista, y tocarlo pisando fuera es fuera. Los regates desequilibran por grados, hasta los TOBILLOS ROTOS.",
 	"v0.22 · RIOT PASS gratis (botón de la portada): 30 niveles que se llenan con la misma XP de cuenta que ganas jugando. Monedas, gemas, objetos y 3 celebraciones nuevas (Bíceps, Silencio y Corazón). No hay pase de pago.",
 	"v0.22 · Repetición a cámara lenta de los mates y alley-oops, desde una cámara junto al aro. Toca la pantalla para saltarla; se apaga en AJUSTES.",
 	"v0.22 · Música propia en el menú y en el partido, con su volumen en AJUSTES. PERFIL nuevo: historial de los 30 últimos partidos, mejor partido, MVP y personaje favorito.",
@@ -297,6 +300,10 @@ const NEWS_V08 := [
 	"Antes: v0.13 fichajes, gemas, tienda y grados · v0.12 bote de verdad · v0.11 misiones y logros · v0.10 alley-oop y gancho · v0.9 mates y 31 habilidades · v0.8 personajes anime.",
 ]
 const TIPS := [
+	"ÓRDENES: toca el botón sobre el joystick con el balón. PANTALLA trae a un compañero a bloquear a tu defensor: espera a que llegue y sal por su lado.",
+	"Tras una PANTALLA, el compañero rueda al aro o se abre al triple. Si su anillo se pone verde, está pidiendo el balón.",
+	"Un mate con un defensor saltando encima puede salirse. Si te tapan el aro, bandeja o pase.",
+	"Coger un balón suelto o recibir un pase pisando fuera de la pista es fuera: saque para el rival.",
 	"RIOT PASS: no hace falta jugar a nada especial; cada partido, desafío o misión suma. Recoge los niveles con RECOGER TODO.",
 	"Celebraciones: se equipan en HABILIDADES, en el hueco de la estética. No cambian nada del juego.",
 	"STORY MODE: en los finales ajustados el empate es derrota. Mira el marcador y el reloj antes de elegir tiro.",
@@ -593,7 +600,7 @@ func _page_main() -> void:
 	pl.size = Vector2(500, 30)
 	pl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	p.add_child(pl)
-	var ver := _label("v0.22 · prototipo", 15, Color(WHITE, 0.5), f_semi)
+	var ver := _label("v0.23 · prototipo", 15, Color(WHITE, 0.5), f_semi)
 	ver.position = Vector2(W - 150, H - 26)
 	p.add_child(ver)
 	if not login_shown and Save.login_state()["can"]:

@@ -797,7 +797,7 @@ func shot_chance(p, timing: float, speed0: float, kind := "jump") -> Dictionary:
 		tq = "auto"
 		tm = 1.0
 		if kind == "hook":
-			base -= 0.1 + 0.07 * maxf(0.0, d - 1.6)     # (v0.14) antes 0,05 + 0,06: el gancho entraba el 66 %
+			base -= 0.15 + 0.07 * maxf(0.0, d - 1.6)    # (v0.14) antes 0,05 + 0,06: el gancho entraba el 66 %; (v0.23) 0,1 → 0,15 (seguía en el 65 %)
 			if p.st.get("run_hook", false):
 				base += p.skv("lay_gancho", "bonus")
 		elif kind == "floater":
@@ -959,6 +959,13 @@ func dunk_slam(p) -> void:
 				return
 	var rim := Court.rim()
 	var alley: bool = str(p.st.get("an", "")).begins_with("alley")
+	# (v0.23) un mate con un defensor encima también se puede salir: antes entraba siempre que no lo taponaran y
+	# el tiro de dos llegaba al 65 % (4 mates por partido). Sin nadie cerca casi nunca falla.
+	if not training:
+		var c := _raw_contest(p)
+		if rng.f() < dunk_miss_chance(p, alley, c):
+			_dunk_miss(p, alley, c)
+			return
 	var shot := {"shooter": p, "team": p.team, "points": 2, "cleared": not rules.need_clear, "make_planned": true,
 		"info": {"timing": "alley" if alley else "dunk"}, "t": sim_time, "dunk": true, "alley": alley}
 	p.stats["fga"] += 1
@@ -997,6 +1004,32 @@ func dunk_slam(p) -> void:
 	elif dk == "dunk_tomahawk" or dk == "alley_tomahawk":
 		_toast("¡HACHAZO!", Color("#ff6a1a"))
 	_log("dunk", {"p": p.name, "alley": alley, "move": dk})
+
+## (v0.23) Probabilidad de que un mate se salga, según la defensa encima (0-1), el mate y la fuerza del jugador.
+func dunk_miss_chance(p, alley: bool, contest_v: float) -> float:
+	return clampf(0.03 + 0.55 * contest_v - 0.1 * p.a("dunk") - 0.06 * p.a("strength") + (0.05 if alley else 0.0), 0.01, 0.45)
+
+## (v0.23) Mate que se sale: el balón golpea el hierro y salta hacia fuera (rebote en juego).
+func _dunk_miss(p, alley: bool, contest: float) -> void:
+	var rim := Court.rim()
+	var out := Vector3(p.position.x - rim.x, 0, p.position.z - rim.z)
+	out = out.normalized() if out.length() > 0.05 else Vector3(0, 0, 1)
+	var shot := {"shooter": p, "team": p.team, "points": 2, "cleared": not rules.need_clear, "make_planned": false,
+		"info": {"timing": "alley" if alley else "dunk", "three": false}, "t": sim_time, "dunk": true, "alley": alley}
+	p.stats["fga"] += 1
+	ball.launch_shot(rim + out * 0.3 + Vector3(0, 0.12, 0), rim + out * 1.6, 0.6, shot)
+	ball.vel = out * rng.range_f(1.6, 2.6) + Vector3(rng.range_f(-0.6, 0.6), rng.range_f(2.6, 3.6), 0)
+	ball.shot["touched_rim"] = true
+	rules.shot_released()
+	rules.rim_touched()
+	last_shot = shot
+	if not headless:
+		Sfx.play("rim", 2.0, 0.8)
+		Sfx.play("crowd_ooh", -8.0)
+		cam.shake(0.25)
+	if p.team == 0 or p.human:
+		_toast("¡SE SALE!", Color("#f2ede4"), 0.9)
+	_log("dunk_miss", {"p": p.name, "alley": alley, "contest": snappedf(contest, 0.01)})
 
 func lane_open(p, width: float) -> bool:
 	var a := Vector2(p.position.x, p.position.z)
@@ -1209,6 +1242,9 @@ func _on_pass_arrived(target) -> void:
 		_alley_arrived(target)
 		return
 	if target != null and ball.state == Ball.S.PASS and target.dist_to_point(ball.position) < 1.4 and not target.state in [Player.DUNK, Player.STUN]:
+		if phase == "live" and not training and not Court.in_court(target.position, -0.1):
+			_out_by(target)
+			return
 		var intercepted: bool = target.team != ball.last_touch_team
 		var passer0 = ball.pass_info.get("passer", null)
 		ball.give(target)
@@ -1494,6 +1530,13 @@ func try_grab(p, high: bool) -> bool:
 	var r : float = 0.55 + (0.25 * p.a("rebound") if high else 0.0)
 	if high:
 		r *= rebound_factor(p)
+	# (v0.23) quien coge el balón pisando fuera de la pista lo saca fuera (como en la realidad)
+	if phase == "live" and not training and not Court.in_court(p.position, -0.1) and (ball.position.distance_to(reach) < r or (not high and _low_reach(p))):
+		_out_by(p)
+		return true
+	r = 0.55 + (0.25 * p.a("rebound") if high else 0.0)
+	if high:
+		r *= rebound_factor(p)
 	if ball.position.distance_to(reach) < r or (not high and _low_reach(p)):
 		var was_shot := not ball.shot.is_empty()
 		var shooter_team: int = int(ball.shot.get("team", -1))
@@ -1640,10 +1683,16 @@ func on_drib_cut(p, mv: String, exit_dir: Vector3) -> void:
 		_log("drib_read", {"p": p.name, "d": d.name, "move": mv, "wrong": snappedf(wrong, 0.01), "need": snappedf(need_d, 0.01), "arc": snappedf(gq, 0.01),
 			"dist": snappedf(dist, 0.01), "broke": broke})
 		if broke:
-			d.lose_balance(float(br["dur"]), -exit_dir)
-			_log("ankle", {"p": p.name, "d": d.name, "move": mv})
+			# (v0.23) por grados, según cuánto se pasó del umbral: 1 ligero (se recompone rápido), 2 medio,
+			# 3 «tobillos rotos» (se le va el peso del todo, resbala y tarda en volver)
+			var margin: float = wrong - need_d
+			var grade := 1 if margin < 0.7 else (2 if margin < 1.6 else 3)
+			d.lose_balance(float(br["dur"]) * [0.7, 1.0, 1.65][grade - 1], -exit_dir, grade)
+			_log("ankle", {"p": p.name, "d": d.name, "move": mv, "grade": grade})
 			if p.human or d.human or p.team == 0:
-				_toast("¡DESEQUILIBRADO!", Color("#f2ede4"), 0.8)
+				_toast(["¡LO DEJA ATRÁS!", "¡DESEQUILIBRADO!", "¡TOBILLOS ROTOS!"][grade - 1], Color("#ffb21a") if grade == 3 else Color("#f2ede4"), 0.8 + 0.2 * grade)
+				if grade == 3 and not headless:
+					Sfx.play("crowd_ooh", -6.0)
 
 func on_crossover(p) -> void:
 	_log("cross", {"p": p.name})
@@ -1722,6 +1771,13 @@ func _on_scored(shot: Dictionary) -> void:
 	_log("score", {"p": p.name, "pts": pts, "counted": res["counted"], "score": rules.score.duplicate()})
 	if not rules.over:
 		_dead(rules.possession)
+
+## (v0.23) Un jugador toca el balón pisando fuera: saque para el otro equipo.
+func _out_by(p) -> void:
+	ball.last_touch_team = p.team
+	ball.last_toucher = p
+	ball.kill()
+	_on_out(p.team)
 
 func _on_out(last_team: int) -> void:
 	if phase != "live":

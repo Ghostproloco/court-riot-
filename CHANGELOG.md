@@ -1,5 +1,27 @@
 # Cambios
 
+## v0.23 · 2026-12-18 · IA y juego: órdenes, bloqueo y continuación, fueras, mates que se salen
+- **ÓRDENES a los compañeros**: botón nuevo sobre el joystick (teclas 1, 2 y 3) con el balón en tu equipo.
+  **PANTALLA** (el compañero más cercano viene a bloquear a tu defensor y luego rueda o se abre), **CORTE** (tu mejor
+  finalizador corta al aro y pide el balón) y **ABRIR** (los compañeros se van a las esquinas y alas). Dura 8 s
+  (ABRIR, 14 s). El menú se cierra solo a los 3 s.
+- **El compañero que pide el balón se marca en verde** (anillo) durante 1 s.
+- **La IA juega bloqueo y continuación**: tras la pantalla, los interiores ruedan al aro y los tiradores se abren
+  al triple; quien lleva el balón se lo pasa si queda libre. Medido: 3,8 por partido.
+- **La IA guarda energía**: no esprinta por debajo de una reserva (más baja en los últimos 20 s o con la posesión
+  a punto de acabar); cansada, pasa antes y regatea menos. En defensa superada, esprinta para recuperar.
+- **Con el balón ya no te sales de la pista.** Antes un jugador podía ir con el balón por detrás del tablero y
+  tirar desde allí (eran los «triples cogidos bajo el aro»). Además, **coger un balón suelto o recibir un pase
+  pisando fuera es fuera**: saque para el rival.
+- **Los mates se pueden salir** con un defensor encima (de 1 % a 45 %, según la defensa, el mate y la fuerza):
+  el balón golpea el hierro y sale rebotado. Aviso «¡SE SALE!».
+- **Desequilibrio por grados** al regatear: «¡LO DEJA ATRÁS!» (ligero), «¡DESEQUILIBRADO!» y «¡TOBILLOS ROTOS!»
+  (resbala, baja el cuerpo y tarda más en volver).
+- Transiciones de animación con tiempos según el tipo (los cambios bruscos más rápidos, salir de una caída o de
+  una celebración más suave).
+- El tiro de dos bajaba demasiado poco con un defensor cerca: ahora 54 % (antes 63-65 %). Gancho 52 %.
+- La valoración del MVP cuenta más los rebotes, pantallas y bloqueos de rebote del PF.
+
 ## v0.22 · 2026-12-18 · Repeticiones, celebraciones, música, RIOT PASS gratis y perfil
 - **Repetición de los mates** y alley-oops: a cámara lenta (×0,5), desde una cámara baja que encuadra la carrera
   y el aro y gira despacio, con bandas negras. Graba los últimos 4 s (posición, giro, animación y su punto, balón)

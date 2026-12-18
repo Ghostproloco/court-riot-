@@ -41,6 +41,15 @@ static func clamp_player(p: Vector3) -> Vector3:
 		p.z = pole.y + d.y
 	return p
 
+## (v0.23) Con el balón no se sale de la pista: el jugador se queda en las líneas (antes podía irse detrás del
+## tablero, a 3,7 m de la línea de fondo, y tirar triples desde ahí que daban en la parte de atrás del tablero).
+static func clamp_in_court(p: Vector3, margin := 0.05) -> Vector3:
+	var c: Dictionary = Db.court["court"]
+	var hw := float(c["half_width"]) - margin
+	p.x = clampf(p.x, -hw, hw)
+	p.z = clampf(p.z, float(c["baseline_z"]) + margin, float(c["halfcourt_z"]) - margin)
+	return p
+
 static func check_spot() -> Vector3:
 	return Vector3(0, 0, 8.3)
 

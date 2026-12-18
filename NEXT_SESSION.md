@@ -1,9 +1,14 @@
 # Para la próxima sesión (continuar exactamente desde aquí)
 
 ## Estado
-- Rama `claude/court-riot-v0-1` del repositorio `Ghostproloco/court-riot-`. Última versión: **v0.22** (repeticiones de
-  mates, 3 celebraciones, música propia, RIOT PASS gratis y perfil con historial; antes, v0.21: STORY MODE de 8 × 5).
-  **Lee primero `DESARROLLO.md`** (sección 15 para la v0.22, 14 para la v0.21), `docs/MODES.md` y `docs/ECONOMY.md`.
+- Rama `claude/court-riot-v0-1` del repositorio `Ghostproloco/court-riot-`. Última versión: **v0.23** (órdenes a los
+  compañeros, bloqueo y continuación de la IA, energía de la IA, fueras al pisar fuera, mates que se salen,
+  desequilibrio por grados; antes, v0.22: repeticiones, celebraciones, música, RIOT PASS y perfil).
+  **Lee primero `DESARROLLO.md`** (sección 16 para la v0.23, 15 para la v0.22), `docs/MODES.md` y `docs/ECONOMY.md`.
+  - v0.23: `Court.clamp_in_court`, `Match._out_by`, `Match.dunk_miss_chance` / `_dunk_miss`, grados en
+    `on_drib_cut` y `Player.lose_balance(dur, dir, grade)`, `PlayerVisual.blend_for`; IA: `TeamAI.give_order`,
+    `reserve`, `clutch`, planes `screening`/`roll`/`pop`; mandos: botón «order» en `touch_controls.gd`;
+    pruebas `--solo-v23` (50); capturas `tools/shots_v23.tscn`; diagnóstico `tools/diag_threes.tscn`.
   - v0.22: `scripts/fx/replay.gd` (`Replay`), `Sfx.music`, `tools/gen_music.py`, `Save.pass_*` y `add_history`,
     `menu._page_riotpass` y `_profile_history`; pruebas `--solo-v22` (137); capturas `tools/shots_v22.tscn`.
   - v0.20:
@@ -14,8 +19,8 @@
     - pruebas `-- --solo-v20` (56); capturas `tools/shots_v20.tscn -- --out=DIR`.
   - v0.21: `data/career.json` (8 capítulos), `Career.match_cfg` con `type` contest/dunk y reglas, `story` en
     `Contest`/`DunkBattle`; pruebas `--solo-v21` (35); capturas `tools/shots_v21.tscn`.
-  - **Siguiente**: IA y juego (v0.23: energía, órdenes, pick and roll, triples cogidos sin tocar aro, MVP del PF,
-    tiro de dos); contenido (v0.24); técnico, web, artefacto y prompt para ChatGPT.
+  - **Siguiente**: contenido (v0.24: personajes ICON y SECRET, más canchas, regates, prendas); técnico, web,
+    artefacto y prompt para ChatGPT.
 
   Antes, **v0.19** (concursos, supervivencia y draft):
   - v0.19:

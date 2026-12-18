@@ -26,6 +26,11 @@ func _ready() -> void:
 		print("RESULTADO: %d bien, %d fallos" % [passes, fails])
 		get_tree().quit(1 if fails > 0 else 0)
 		return
+	if "--solo-v23" in OS.get_cmdline_user_args():
+		await _v23()
+		print("RESULTADO: %d bien, %d fallos" % [passes, fails])
+		get_tree().quit(1 if fails > 0 else 0)
+		return
 	if "--solo-v22" in OS.get_cmdline_user_args():
 		await _v22()
 		print("RESULTADO: %d bien, %d fallos" % [passes, fails])
@@ -155,8 +160,15 @@ func _ready() -> void:
 	await _v20()
 	await _v21()
 	await _v22()
+	await _v23()
 	print("RESULTADO: %d bien, %d fallos" % [passes, fails])
 	get_tree().quit(1 if fails > 0 else 0)
+
+func _v23() -> void:
+	var t23 = load("res://tests/tests_v23.gd").new()
+	add_child(t23)
+	await t23.run(self)
+	t23.queue_free()
 
 func _v22() -> void:
 	var t22 = load("res://tests/tests_v22.gd").new()

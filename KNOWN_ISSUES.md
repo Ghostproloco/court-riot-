@@ -13,6 +13,13 @@
   probable es la política de seguridad del visor con WebAssembly o la memoria de Safari (~40 MB de descarga).
 - Al cargar la web no hay barra de progreso real mientras baja el motor (solo una barra indeterminada).
 
+## v0.23 (IA y juego)
+- En IA contra IA la energía casi nunca baja (media 0,99): la IA guarda energía, pero se recupera tan deprisa
+  que la reserva apenas entra en juego. Con una persona que esprinta mucho sí se nota.
+- Las ÓRDENES solo se han probado por código y en capturas, **no con el dedo** ni en un móvil.
+- El PF sigue saliendo poco de MVP (5 de 40 partidos) aunque su valoración cuenta más rebotes y bloqueos.
+- En la captura de «¡TOBILLOS ROTOS!» la caída se ve poco: el cuerpo baja 16 cm y resbala; puede hacer falta más.
+
 ## v0.22 (repeticiones, música, RIOT PASS)
 - **La música no la ha escuchado nadie**: está comprobada por números (volumen, sin recorte, bucle sin salto),
   no de oído. Puede sonar repetitiva (40-45 s en bucle).

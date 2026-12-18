@@ -68,6 +68,7 @@ var skill_cd := {}             # id -> segundos de recarga
 var caught_t := -99.0          # momento en que recibió el último pase (recibir y tirar)
 var screened_t := 0.0          # desequilibrio tras chocar con una pantalla (acelera menos)
 var cut_t := 0.0               # corte hacia el aro en curso
+var wants_ball_t := -9.0       # (v0.23) momento en que pidió el balón estando solo (corte, rodar tras pantalla)
 var cutting_t := 0.0           # (v0.7) está cortando (CORTE o corte de la IA) en los últimos segundos: puede recibir un alley-oop
 var called_t := -99.0          # último momento en que pidió el balón
 var box_on := false            # (v0.16) bloqueando el rebote en este paso (BLOQUEAR mantenido o IA)
@@ -223,7 +224,8 @@ func step(dt: float) -> void:
 		FREE:
 			_free(dt)
 		STUN:
-			_move(dt, 0.0, 6.0)
+			# (v0.23) con los tobillos rotos resbala más (frena menos)
+			_move(dt, 0.0, 3.2 if int(st.get("grade", 2)) == 3 else 6.0)
 			if t >= st.get("dur", 0.4):
 				_set_state(FREE)
 		SHOOT:
@@ -269,6 +271,8 @@ func step(dt: float) -> void:
 			_spin(dt)
 		DRIB:
 			_dribble(dt)
+	if has_ball:
+		position = Court.clamp_in_court(position)
 	position = Court.clamp_player(position)
 
 ## (v0.16) Bloqueo de rebote: mientras se mantiene BLOQUEAR (o la IA lo decide) con el balón en el aire,
@@ -1105,10 +1109,10 @@ func _end_dribble() -> void:
 	_set_state(FREE)
 
 ## Pierde el equilibrio (defensor que mordió un amago): sigue un instante hacia donde iba y se recompone.
-func lose_balance(dur: float, toward: Vector3) -> void:
+func lose_balance(dur: float, toward: Vector3, grade := 2) -> void:
 	broke_t = game.sim_time if game != null else 0.0
 	var side := "R" if toward.dot(right()) > 0.0 else "L"
-	_set_state(STUN, {"dur": dur, "stumble": true, "side": side})
+	_set_state(STUN, {"dur": dur, "stumble": true, "side": side, "grade": clampi(grade, 1, 3)})
 
 
 # ------------------------------------------------------------------ sin balón y movimientos base

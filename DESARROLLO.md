@@ -142,6 +142,22 @@ AUTOMÁTICAMENTE desde la v0.4.
 - `match.gd`, `menu.gd` y `player.gd` son demasiado grandes.
 - Nada probado en un móvil real: controles, rendimiento, vibración, zonas seguras.
 
+## 16. v0.23: IA y juego
+
+| Qué | Estado |
+|---|---|
+| Con balón dentro de la pista; coger o recibir pisando fuera es fuera | IMPLEMENTADO · VERIFICADO AUTOMÁTICAMENTE (`--solo-v23`) · los triples «bajo el aro» bajaron de 7 a 2 de ~150 en `tools/diag_threes.tscn` (los 2 que quedan son tapones legales) |
+| Mates que se salen (1-45 % según defensa, mate y fuerza) | IMPLEMENTADO · VERIFICADO AUTOMÁTICAMENTE · medido: 123 metidos y 34 fuera en 40 partidos · revisado en captura |
+| Energía de la IA (reserva, final de partido, cansada pasa antes, esprint para recuperar) | IMPLEMENTADO · VERIFICADO AUTOMÁTICAMENTE · **en IA contra IA la energía media sigue en 0,99**: la reserva casi nunca se toca porque la energía se recupera rápido |
+| ÓRDENES (pantalla, corte, abrir) con botón y teclas 1-3 | IMPLEMENTADO · VERIFICADO AUTOMÁTICAMENTE (la orden llega a la IA y cambia el plan) · revisado en capturas · **no probado con el dedo** |
+| Bloqueo y continuación de la IA (rueda / se abre / pase al que sale) | IMPLEMENTADO · VERIFICADO AUTOMÁTICAMENTE · 3,8 por partido |
+| Compañero que pide el balón en verde | IMPLEMENTADO · revisado en captura |
+| Desequilibrio por grados 1-3 | IMPLEMENTADO · VERIFICADO AUTOMÁTICAMENTE (umbral, duración y aviso) · revisado en captura |
+| Transiciones de animación por tipo | IMPLEMENTADO · VERIFICADO AUTOMÁTICAMENTE (tiempos de `blend_for`) · no revisado a ojo en movimiento |
+| Tiro de dos 54 %, triple 35 %, 28,4 puntos por partido | VERIFICADO AUTOMÁTICAMENTE (`tools/balance.tscn -- --n=40`) |
+| MVP del PF (5 de 40; PG 13, C 9) | IMPLEMENTADO (pesos en `data/rating.json`) · sigue por debajo de las otras posiciones |
+| Todo en un iPhone o Android | PENDIENTE DE IPHONE REAL · PENDIENTE DE ANDROID REAL |
+
 ## 15. v0.22: repeticiones, celebraciones, música, RIOT PASS gratis y perfil
 
 | Qué | Estado |

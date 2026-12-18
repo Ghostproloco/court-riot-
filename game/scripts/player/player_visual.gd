@@ -147,15 +147,40 @@ func apply_outfit(o: Dictionary) -> void:
 			var slot: String = parts[parts.size() - 2]
 			mi.visible = parts[parts.size() - 1] == str(o.get(slot, "base"))
 
+## (v0.23) Transiciones de animación: el fundido depende de lo que se deja y de lo que empieza. Tras un salto
+## (mate, tiro, tapón, rebote, bandeja) la caída se funde despacio con la carrera; entre parado, andar y correr el
+## paso cambia suave; las reacciones (recepción, robo, pase, desequilibrio) entran rápidas para que se lean.
+const HEAVY := ["dunk", "dunk_one", "dunk_tomahawk", "dunk_windmill", "alley_one", "alley_windmill", "alley_tomahawk",
+	"shoot", "fadeaway", "layup", "euro", "floater", "hook", "block", "rebound"]
+const LOCO := ["idle", "walk", "run", "idle_ball", "run_ball", "idle_ball_L", "run_ball_L", "defense", "brake"]
+const SNAP := ["catch", "steal", "stumble", "stumble_L", "pass", "pass_bounce", "pass_nolook", "pass_behind"]
+
+static func blend_for(from: String, to: String, asked: float) -> float:
+	if to in SNAP:
+		return minf(asked, 0.07)
+	if from in HEAVY and to in LOCO:
+		return maxf(asked, 0.24)
+	if from.begins_with("stumble"):
+		return maxf(asked, 0.18)
+	if from.begins_with("cel_") or from == "celebrate":
+		return maxf(asked, 0.3)
+	if from in LOCO and to in LOCO:
+		return maxf(asked, 0.16)
+	return asked
+
 func play(name: String, blend := 0.12, speed := 1.0) -> void:
 	if cur != name:
-		ap.play(name, blend, speed)
+		ap.play(name, blend_for(cur, name, blend), speed)
 		cur = name
 	else:
 		ap.speed_scale = speed
 
 func set_controlled(on: bool) -> void:
-	ring.visible = on
+	# (v0.23) un compañero que está solo tras cortar o rodar (y pide el balón) se marca en verde
+	var open: bool = not on and p.game != null and p.game.controlled != null and p.team == p.game.controlled.team \
+		and p.game.sim_time - p.wants_ball_t < 1.0 and p.game.controlled.has_ball
+	ring.visible = on or open
+	(ring.material_override as StandardMaterial3D).albedo_color = Color("#16c6d8") if on else Color("#3ad17a")
 
 func update(dt: float) -> void:
 	_upd_n += 1
@@ -192,7 +217,18 @@ func update(dt: float) -> void:
 		if p.st.get("stumble", false):
 			# desequilibrio: el peso se le va hacia el lado al que iba y se recompone
 			play("stumble" if p.st.get("side", "R") == "L" else "stumble_L", 0.06)
-			ap.seek(clampf(p.t, 0.0, ap.current_animation_length - 0.001), true)
+			# (v0.23) por grados: el ligero solo inclina (media animación, deprisa); el fuerte la estira entera a
+			# lo largo de su duración y baja el cuerpo, como si se le fueran los pies
+			var grade := int(p.st.get("grade", 2))
+			var k := clampf(p.t / maxf(float(p.st.get("dur", 0.55)), 0.05), 0.0, 1.0)
+			var L := ap.current_animation_length
+			var at: float = clampf(p.t, 0.0, L - 0.001)
+			if grade == 1:
+				at = L * 0.55 * sin(k * PI)          # se inclina y vuelve sin llegar al final
+			elif grade == 3:
+				at = (L - 0.001) * minf(1.0, k * 1.15)
+				model.position.y = p.air - 0.16 * sin(k * PI)
+			ap.seek(clampf(at, 0.0, L - 0.001), true)
 		else:
 			play("brake", 0.08)
 	elif p.state == Player.DRIB:

@@ -16,6 +16,9 @@ var stick_on := false
 var visible_now := true
 var _last_lab := {}
 var _flash := {}        # botón -> segundos de destello tras cambiar de función
+var orders_open := false     # (v0.23) menú de ÓRDENES abierto
+var orders_t := 0.0
+const ORDERS := [["screen", "PANTALLA"], ["cut", "CORTE"], ["spread", "ABRIR"]]
 
 func setup(g) -> void:
 	game = g
@@ -52,6 +55,7 @@ func layout() -> Dictionary:
 		"sprint": [br + Vector2(-112, -300) * s, 50.0 * s],
 		"skill": [br + Vector2(-432, -176) * s, 42.0 * s],     # (v0.9) habilidad activa (solo si llevas una)
 		"stick": [Vector2(r.position.x, r.end.y) + Vector2(175, -170) * s, 100.0 * s],
+		"order": [Vector2(r.position.x, r.end.y) + Vector2(62, -372) * s, 34.0 * s],   # (v0.23) ÓRDENES
 	}
 	if lefty():
 		# (v0.14) zurdo: todo en espejo dentro de la zona segura (joystick a la derecha, botones a la izquierda)
@@ -59,6 +63,34 @@ func layout() -> Dictionary:
 			var c: Vector2 = L[k][0]
 			L[k][0] = Vector2(r.position.x + r.end.x - c.x, c.y)
 	return L
+
+## (v0.23) Botones del menú de ÓRDENES, a la derecha del botón (a la izquierda con los controles de zurdo).
+func order_buttons() -> Array:
+	var L := layout()
+	var c: Vector2 = L["order"][0]
+	var s := _scale()
+	var out := []
+	for i in ORDERS.size():
+		var dx := (88.0 * (i + 1)) * s * (-1.0 if lefty() else 1.0)
+		out.append([ORDERS[i][0], ORDERS[i][1], c + Vector2(dx, 0), 38.0 * s])
+	return out
+
+func orders_ok() -> bool:
+	if game == null or game.controlled == null or game.training or game.lab:
+		return false
+	var t: int = game.controlled.team
+	return (game.teams[t] as Array).size() > 1 and game.rules.possession == t and game.phase in ["live", "check"]
+
+func give_order(kind: String) -> void:
+	orders_open = false
+	if not orders_ok():
+		return
+	var ai = game.ai[game.controlled.team]
+	if ai != null and ai.give_order(kind):
+		var o: Dictionary = ai.order
+		var who = o.get("who")
+		game._toast("%s%s" % [ai.ORDER_NAMES[kind], (": " + str(Db.chars[who.cid]["name"]).to_upper()) if who != null and Db.chars.has(who.cid) else ""], Color("#3ad17a"), 0.9)
+		_flash["order"] = 0.35
 
 static func lefty() -> bool:
 	return bool(Save.setting("lefty"))
@@ -75,6 +107,10 @@ func labels() -> Dictionary:
 func _input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo and (event as InputEventKey).keycode == KEY_Q:
 		_fire_skill()
+	if event is InputEventKey and event.pressed and not event.echo:
+		var kc := (event as InputEventKey).keycode
+		if kc in [KEY_1, KEY_2, KEY_3]:
+			give_order(ORDERS[int(kc - KEY_1)][0])     # (v0.23) teclado: 1 pantalla, 2 corte, 3 abrir
 	if event is InputEventKey or event is InputEventJoypadButton:
 		if visible_now:
 			visible_now = false
@@ -103,6 +139,18 @@ func _touch_down(idx: int, pos: Vector2) -> void:
 	if pos.y < 90 and pos.x > vs.x - 140:
 		return   # botón de pausa
 	var L := layout()
+	if orders_ok():
+		if orders_open:
+			for ob in order_buttons():
+				if pos.distance_to(ob[2]) < float(ob[3]) * 1.15:
+					touches[idx] = "order_btn"
+					give_order(ob[0])
+					return
+		if pos.distance_to(L["order"][0]) < L["order"][1] * 1.3:
+			touches[idx] = "order_btn"
+			orders_open = not orders_open
+			orders_t = 3.0
+			return
 	if _skill_id() != "" and pos.distance_to(L["skill"][0]) < L["skill"][1] * 1.2:
 		touches[idx] = "skill_btn"
 		_fire_skill()
@@ -133,7 +181,7 @@ func _touch_up(idx: int, pos := Vector2(-1, -1)) -> void:
 	if what == "stick":
 		stick_on = false
 		VInput.stick = Vector2.ZERO
-	elif what == "skill_btn":
+	elif what == "skill_btn" or what == "order_btn":
 		pass
 	elif what != "":
 		VInput.release(what, real_ms)
@@ -160,6 +208,10 @@ func _update_stick() -> void:
 	VInput.stick = Vector2.ZERO if l < dz else d.normalized() * ((l - dz) / (1.0 - dz))
 
 func _process(dt: float) -> void:
+	if orders_open:
+		orders_t -= dt
+		if orders_t <= 0.0 or not orders_ok():
+			orders_open = false
 	for k in _flash.keys():
 		_flash[k] = maxf(0.0, _flash[k] - dt)
 	pad.queue_redraw()
@@ -230,6 +282,28 @@ func _draw_pad() -> void:
 		var sfl: float = _flash.get("skill", 0.0)
 		if sfl > 0.0:
 			pad.draw_arc(sc, sr + 6.0 + (0.35 - sfl) * 30.0, 0, TAU, 40, Color(c0, sfl * 2.0 * op), 3.0)
+	# (v0.23) ÓRDENES: botón pequeño sobre el joystick; al tocarlo salen PANTALLA, CORTE y ABRIR
+	if orders_ok():
+		var oc: Vector2 = L["order"][0]
+		var orr: float = L["order"][1]
+		pad.draw_circle(oc, orr, Color(Color("#3ad17a") if orders_open else Color("#2a2d33"), 0.7 * op))
+		pad.draw_arc(oc, orr, 0, TAU, 36, Color(c0, 0.6 * op), 3.0)
+		var ofs := int(orr * 0.34)
+		var otx := "ÓRDENES"
+		var ow := font.get_string_size(otx, HORIZONTAL_ALIGNMENT_CENTER, -1, ofs).x
+		pad.draw_string(font, oc + Vector2(-ow / 2.0, ofs * 0.36), otx, HORIZONTAL_ALIGNMENT_LEFT, -1, ofs, Color(c0, op))
+		var ofl: float = _flash.get("order", 0.0)
+		if ofl > 0.0:
+			pad.draw_arc(oc, orr + 6.0 + (0.35 - ofl) * 30.0, 0, TAU, 36, Color(c0, ofl * 2.0 * op), 3.0)
+		if orders_open:
+			for ob in order_buttons():
+				var bc: Vector2 = ob[2]
+				var brr: float = ob[3]
+				pad.draw_circle(bc, brr, Color(Color("#1d1f24"), 0.85 * op))
+				pad.draw_arc(bc, brr, 0, TAU, 36, Color(Color("#3ad17a"), 0.9 * op), 3.0)
+				var bfs := int(brr * 0.3)
+				var bw := font.get_string_size(ob[1], HORIZONTAL_ALIGNMENT_CENTER, -1, bfs).x
+				pad.draw_string(font, bc + Vector2(-bw / 2.0, bfs * 0.36), ob[1], HORIZONTAL_ALIGNMENT_LEFT, -1, bfs, Color(c0, op))
 	# botones
 	for b in BTN:
 		var c: Vector2 = L[b][0]
