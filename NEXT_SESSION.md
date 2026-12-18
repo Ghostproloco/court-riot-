@@ -10,6 +10,11 @@
     `claim_secret`; `Player.drib_variant` y `dribbles.json → variants`; canchas con `blender/build_court.py
     underpass park beach` y `blender/textures.py`; pruebas `--solo-v24` (72); capturas `tools/shots_v24.tscn
     -- --solo=canchas|personajes`.
+  - Web v0.24: rama `claude/web` 6eb37ac; artefacto versión **1797559695-9c50** (próxima `base_version`). El
+    paquete va en **trozos de 20 MB** (`index.data.js`, `index.data2.js`…) porque el visor no acepta archivos de
+    más de 32 MiB: al republicar, sube `index.html` y **todos** los `index.data*.js` (y `index.wasm` / `index.js`
+    si cambia el motor). Pruebas web: `scratchpad/webv24a.js` … `webv24e.js` (carga, red lenta, fichajes,
+    partido con toques y vuelta al `<script>` si XHR falla).
   - **Siguiente** (lo que queda y se puede hacer aquí): partir `match.gd` y `player.gd`; variantes de cara y pelo
     para ZURI y OMEN; más regates; ver los variantes en movimiento. Lo que **no** se puede hacer aquí: probar en
     iPhone o Android reales, generar el APK (red bloqueada) y el online (necesita servidor de pago; ver

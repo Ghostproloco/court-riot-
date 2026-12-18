@@ -19,9 +19,19 @@ s = s.replace('<html lang="en">', '<html lang="es">', 1)
 # El visor de artefactos no sirve archivos .pck: el paquete del juego va en base64 dentro de un .js
 # (index.data.js) y se entrega al motor con su API preloadFile() antes de arrancar.
 import base64, os
+# (v0.24) En trozos de 20 MB (unos 27 MB en base64): el visor no acepta archivos de más de 32 MiB.
+# index.data.js, index.data2.js, index.data3.js… Cada trozo es base64 independiente y se unen en memoria.
 pck = open("build/web/index.pck", "rb").read()
-with open("build/web/index.data.js", "w") as f:
-    f.write("window.COURT_RIOT_PCK=\"" + base64.b64encode(pck).decode() + "\";\n")
+for old_part in os.listdir("build/web"):
+    if re.fullmatch(r"index\.data\d*\.js", old_part):
+        os.remove("build/web/" + old_part)
+CHUNK = 20 * 1024 * 1024
+parts = []
+for i in range(0, len(pck), CHUNK):
+    name = "index.data.js" if i == 0 else "index.data%d.js" % (i // CHUNK + 1)
+    with open("build/web/" + name, "w") as f:
+        f.write("window.COURT_RIOT_PCK=\"" + base64.b64encode(pck[i:i + CHUNK]).decode() + "\";\n")
+    parts.append(name)
 os.remove("build/web/index.pck")
 old = "engine.startGame({"
 assert old in s
@@ -39,8 +49,11 @@ s = s.replace("""		}).then(() => {
 # (v0.24) Barra de carga REAL: el paquete se baja con XMLHttpRequest para saber cuántos bytes llevan (si el
 # visor no lo deja, se vuelve al <script> de antes con la barra indeterminada) y el motor (.wasm) informa con
 # onProgress. Se muestran porcentaje y MB.
-data_size = os.path.getsize("build/web/index.data.js")
-s = s.replace("const engine = new Engine(GODOT_CONFIG);", """const CR_PROG = {pack: 0, packTotal: %d, wasm: 0, wasmTotal: (GODOT_CONFIG.fileSizes || {})['index.wasm'] || 0};
+data_size = sum(os.path.getsize("build/web/" + n) for n in parts)
+import json as _json
+parts_js = _json.dumps(parts)
+s = s.replace("const engine = new Engine(GODOT_CONFIG);", """const CR_PARTS = %s;
+const CR_PROG = {pack: 0, packTotal: %d, wasm: 0, wasmTotal: (GODOT_CONFIG.fileSizes || {})['index.wasm'] || 0};
 function crShowProgress() {
 	const bar = document.getElementById('status-progress');
 	const txt = document.getElementById('cr-load');
@@ -63,35 +76,43 @@ function crDecode(b64) {
 	for (let i = 0; i < bin.length; i++) { out[i] = bin.charCodeAt(i); }
 	return out.buffer;
 }
-function loadPackScript() {
+function crJoin(bufs) {
+	let n = 0;
+	for (const b of bufs) { n += b.byteLength; }
+	const out = new Uint8Array(n);
+	let o = 0;
+	for (const b of bufs) { out.set(new Uint8Array(b), o); o += b.byteLength; }
+	return out.buffer;
+}
+function loadPartScript(name) {
 	return new Promise(function (resolve, reject) {
 		const sc = document.createElement('script');
-		sc.src = 'index.data.js';
+		sc.src = name;
 		sc.onload = function () {
 			const buf = crDecode(window.COURT_RIOT_PCK);
 			window.COURT_RIOT_PCK = null;
-			CR_PROG.pack = CR_PROG.packTotal;
-			crShowProgress();
 			resolve(buf);
 		};
-		sc.onerror = function () { reject(new Error('No se pudo cargar index.data.js')); };
+		sc.onerror = function () { reject(new Error('No se pudo cargar ' + name)); };
 		document.head.appendChild(sc);
 	});
 }
-function loadPack() {
+function loadPart(name, base) {
 	return new Promise(function (resolve, reject) {
+		const fallback = function () {
+			loadPartScript(name).then(resolve, reject);
+		};
 		let xhr;
 		try {
 			xhr = new XMLHttpRequest();
-			xhr.open('GET', 'index.data.js');
+			xhr.open('GET', name);
 			xhr.responseType = 'text';
 		} catch (e) {
-			loadPackScript().then(resolve, reject);
+			fallback();
 			return;
 		}
 		xhr.onprogress = function (e) {
-			CR_PROG.pack = e.loaded;
-			if (e.lengthComputable && e.total > 0) { CR_PROG.packTotal = e.total; }
+			CR_PROG.pack = base + e.loaded;
 			crShowProgress();
 		};
 		xhr.onload = function () {
@@ -99,17 +120,34 @@ function loadPack() {
 			const a = t.indexOf('"');
 			const b = t.lastIndexOf('"');
 			if (xhr.status >= 400 || a < 0 || b <= a) {
-				loadPackScript().then(resolve, reject);
+				fallback();
 				return;
 			}
-			CR_PROG.pack = CR_PROG.packTotal;
-			crShowProgress();
 			resolve(crDecode(t.substring(a + 1, b)));
 		};
-		xhr.onerror = function () { loadPackScript().then(resolve, reject); };
+		xhr.onerror = fallback;
 		xhr.send();
 	});
-}""" % data_size, 1)
+}
+function loadPack() {
+	const bufs = [];
+	let base = 0;
+	let chain = Promise.resolve();
+	CR_PARTS.forEach(function (name) {
+		chain = chain.then(function () {
+			return loadPart(name, base);
+		}).then(function (buf) {
+			bufs.push(buf);
+			base = CR_PROG.pack = Math.max(CR_PROG.pack, base + Math.ceil(buf.byteLength * 4 / 3));
+			crShowProgress();
+		});
+	});
+	return chain.then(function () {
+		CR_PROG.pack = CR_PROG.packTotal;
+		crShowProgress();
+		return crJoin(bufs);
+	});
+}""" % (parts_js, data_size), 1)
 s = s.replace('<progress id="status-progress"></progress>', '<progress id="status-progress"></progress>\n\t\t\t<div id="cr-load" style="position:absolute;left:0;right:0;top:calc(50% + 28px);text-align:center;color:#f2ede4;font:600 15px system-ui,sans-serif;letter-spacing:.04em">Cargando COURT RIOT…</div>', 1)
 s = s.replace("""			'onProgress': function (current, total) {
 				if (current > 0 && total > 0) {

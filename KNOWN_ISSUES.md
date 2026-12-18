@@ -11,7 +11,9 @@
 - **Versión web en el visor de Claude:** no se pudo comprobar que arranque dentro del visor (el navegador de
   comprobación no tiene WebGL). En Chromium normal sí arranca y se juega. Si en el iPhone no carga, el motivo más
   probable es la política de seguridad del visor con WebAssembly o la memoria de Safari (~40 MB de descarga).
-- (v0.24) La web ya tiene barra de carga con porcentaje y MB. Probada en Chromium de escritorio; **no en Safari**.
+- (v0.24) La web ya tiene barra de carga con porcentaje y MB. Probada en Chromium de escritorio (también con la red
+  frenada a 4 MB/s); **no en Safari**. La descarga total es de **73,6 MB** (paquete de 45 MB en base64 + motor de
+  32 MB): en datos móviles es mucho, y en un iPhone con poca memoria puede no arrancar (sin probar).
 
 ## v0.24 (contenido)
 - ZURI y OMEN tienen 8 prendas cada uno, pero no hay variantes de cara ni de pelo nuevas para ellos.

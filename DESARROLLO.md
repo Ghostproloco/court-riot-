@@ -153,7 +153,7 @@ AUTOMÁTICAMENTE desde la v0.4.
 | 16 prendas nuevas (8 por personaje nuevo); 72 en total | IMPLEMENTADO · VERIFICADO AUTOMÁTICAMENTE (datos y mallas) |
 | Retratos de ZURI y OMEN | IMPLEMENTADO (`tools/portraits.tscn`) · revisado en captura |
 | `menu.gd` partido en 3 archivos (`menu_core.gd` 408, `menu_modes.gd` 961, `menu.gd` 2143) | IMPLEMENTADO · VERIFICADO AUTOMÁTICAMENTE (batería completa y mono) |
-| Barra de carga web con porcentaje y MB | IMPLEMENTADO (`tools/export_web.sh`) · ver el informe de la web |
+| Barra de carga web con porcentaje y MB; paquete en trozos de 20 MB | IMPLEMENTADO (`tools/export_web.sh`) · VERIFICADO EN NAVEGADOR DE ESCRITORIO (Chromium, también con red lenta y sin XHR) · VERIFICADO CON TOQUES EMULADOS (fichajes y partido en UNDERPASS a 844x390) · **no en Safari** |
 | Online (cuentas, emparejamiento, rankings) | **PENDIENTE: solo documentado** en `docs/ONLINE.md` (requisitos y costes orientativos; nada contratado ni activado) |
 | Todo en un iPhone o Android | PENDIENTE DE IPHONE REAL · PENDIENTE DE ANDROID REAL |
 
