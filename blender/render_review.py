@@ -274,6 +274,21 @@ def main():
         kind = "manos" if "--manos" in sys.argv else "detalle"
         grid(tiles, os.path.join(REV, f"{cid}_{kind}{tag}.png"), 6, f"{cid.upper()} · {kind}", labels)
         return
+    if "--celebra" in sys.argv:      # (v0.22) celebraciones nuevas
+        tiles, labels = [], []
+        for anim, fr in [("cel_flex", 15), ("cel_flex", 27), ("cel_shh", 20), ("cel_shh", 30), ("cel_chest", 12), ("cel_chest", 32)]:
+            arm.animation_data.action = bpy.data.actions[anim]
+            sc.frame_set(fr)
+            bpy.context.view_layer.update()
+            ball.location = Vector((0, 0, -50))
+            a = math.radians(20)
+            look(cam, (math.sin(a) * 5.0, -math.cos(a) * 5.0, H * 0.7), (0, 0, H * 0.62), 50)
+            pth = os.path.join(TMP, f"c_{anim}_{fr}.png")
+            render(sc, pth, 300, 400)
+            tiles.append(pth)
+            labels.append(f"{anim} {fr}")
+        grid(tiles, os.path.join(REV, f"{cid}_celebraciones.png"), 6, f"{cid.upper()} · celebraciones (v0.22)", labels)
+        return
     new_only = "--new" in sys.argv   # solo los movimientos propios de v0.3 (giro, pantalla, espaldas, gancho)
     if "--poses" in sys.argv or new_only or len(sys.argv) == 2:
         tiles = []

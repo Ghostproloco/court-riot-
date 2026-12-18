@@ -102,6 +102,15 @@ resultados no paga dos veces.
 - ACERCAR enseña el torso y la cabeza de cerca.
 - Desde la v0.17 VEX y MIRA también tienen sus 8 prendas.
 
+## RIOT PASS gratuito (v0.22)
+- Datos en `game/data/economy.json` → `riot_pass`: temporada 1 «ASFALTO», 30 niveles de 350 XP (10.500 XP en total).
+- La XP del pase es la **misma XP de cuenta** de los partidos, desafíos, ejercicios y misiones (`Save.add_xp` suma
+  a las dos). No hay XP propia que comprar ni misiones exclusivas.
+- Premios: monedas (200-2.000), gemas (5-40), objetos de la bolsa y 3 celebraciones (nivel 5 Bíceps, 15
+  Silencio, 25 Corazón; también se pueden comprar con monedas en HABILIDADES: 1.200, 1.500 y 1.800).
+- Cada nivel se entrega con la clave `pass:1:N` (`Save.grant`): una sola vez aunque se borre la lista de recogidos.
+- **No hay pase de pago, ni gemas por dinero, ni temporada en línea.** Es local, como todo lo demás.
+
 ## Ritmo aproximado (sin probar con personas)
 - Una victoria 3x3 da 200 monedas y 4 gemas; la primera del día suma 300 monedas y 15 gemas.
 - Con 3 misiones y el premio diario, unas 40–60 gemas al día jugando 5–6 partidos.

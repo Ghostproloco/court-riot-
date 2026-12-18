@@ -1,242 +1,394 @@
 {
-  "_nota": "(v0.13, revisada en v0.17) Economía local y GRATUITA. Monedas y gemas solo se ganan jugando: no hay compras con dinero real ni pagos. Todo vive en el guardado del dispositivo y se puede manipular editándolo: no vale para nada competitivo. Ver docs/ECONOMY.md.",
-  "start": {
-    "coins": 2000,
-    "gems": 100,
-    "unlocked": [
-      "kai"
-    ],
-    "bag": {
-      "drink_s": 2,
-      "ball": 1
-    }
-  },
-  "items": {
-    "drink_s": {
-      "name": "BEBIDA PEQUEÑA",
-      "text": "+250 XP de personaje",
-      "rarity": "común",
-      "color": "#3ad17a",
-      "use": "char",
-      "char_xp": 250,
-      "shop_coins": 200,
-      "shop_gems": 4
-    },
-    "drink_l": {
-      "name": "BEBIDA GRANDE",
-      "text": "+1.000 XP de personaje",
-      "rarity": "rara",
-      "color": "#1f8fff",
-      "use": "char",
-      "char_xp": 1000,
-      "shop_coins": 750,
-      "shop_gems": 15
-    },
-    "ball": {
-      "name": "BALÓN DE ENTRENAMIENTO",
-      "text": "+500 XP para una habilidad equipada",
-      "rarity": "común",
-      "color": "#ff7a1a",
-      "use": "skill",
-      "skill_xp": 500,
-      "shop_coins": 400,
-      "shop_gems": 8
-    },
-    "manual": {
-      "name": "MANUAL TÁCTICO",
-      "text": "+1.000 XP para una habilidad equipada",
-      "rarity": "rara",
-      "color": "#b45cff",
-      "use": "skill",
-      "skill_xp": 1000,
-      "shop_coins": 800,
-      "shop_gems": 16
-    }
-  },
-  "exchange": {
-    "_nota": "Cambiar gemas por monedas (como en la referencia). No hay cambio al revés.",
-    "gems": 10,
-    "coins": 500
-  },
-  "login": {
-    "_nota": "Premio por entrar, uno al día en un ciclo de 7 días. Si un día no entras, el ciclo sigue donde lo dejaste (no se pierde). Usa la fecha del dispositivo.",
-    "days": [
-      {
-        "coins": 300
-      },
-      {
-        "bag": {
-          "drink_s": 1
-        }
-      },
-      {
-        "gems": 10
-      },
-      {
-        "bag": {
-          "ball": 2
-        }
-      },
-      {
-        "coins": 500
-      },
-      {
-        "bag": {
-          "drink_l": 1
-        }
-      },
-      {
-        "gems": 30
-      }
-    ]
-  },
-  "gems_rewards": {
-    "_nota": "De dónde salen las gemas (todas jugando).",
-    "account_level": 10,
-    "career_first": 15,
-    "mission": 3,
-    "achievement_tiers": [
-      5,
-      10,
-      20
-    ]
-  },
-  "mvp_bonus": {
-    "coins": 40,
-    "gems": 1,
-    "xp": 30
-  },
-  "recruit": {
-    "_nota": "(v0.17) STREET RECRUITMENT. Precio por categoría del personaje (data/characters.json → category). Street y Pro también se pueden fichar con monedas. Secret: solo con desafíos (aún no hay ninguno). Al fichar DIRECTO recibes el regalo de bienvenida.",
-    "order": [
-      "street",
-      "pro",
-      "elite",
-      "icon",
-      "secret"
-    ],
-    "categories": {
-      "street": {
-        "name": "STREET",
-        "color": "#9aa3ad",
-        "gems": 150,
-        "coins": 4000
-      },
-      "pro": {
-        "name": "PRO",
-        "color": "#16c6d8",
-        "gems": 300,
-        "coins": 8000
-      },
-      "elite": {
-        "name": "ELITE",
-        "color": "#b45cff",
-        "gems": 500
-      },
-      "icon": {
-        "name": "ICON",
-        "color": "#ffc21a",
-        "gems": 750
-      },
-      "secret": {
-        "name": "SECRET",
-        "color": "#ff3a5c",
-        "challenge": true
-      }
-    },
-    "gift": {
-      "drink_s": 1,
-      "ball": 1
-    },
-    "surprise": {
-      "_nota": "Fichaje sorpresa opcional: 100 gemas, sin dinero real, nunca repite personaje (solo salen los que no tienes), probabilidades a la vista antes de pagar, confirmación, sin animaciones de «casi». Más barato que el directo a cambio de no elegir y SIN regalo de bienvenida. Se desactiva si no queda nadie elegible o con enabled=false.",
-      "enabled": true,
-      "gems": 100,
-      "categories": [
-        "street",
-        "pro"
-      ],
-      "weights": {
-        "street": 60,
-        "pro": 40
-      }
-    }
-  },
-  "stars": {
-    "_nota": "(v0.17) Estrellas 1-5 (sustituyen a los grados C/B/A/S). Cada estrella sube el nivel máximo del personaje y suma a todos sus atributos. Para ascender: nivel máximo de la estrella actual y monedas. Límite total de progresión (estrellas + talentos): 12 % del atributo base, y nunca más de 99. La IA no tiene estrellas.",
-    "max_level": [
-      10,
-      15,
-      20,
-      25,
-      30
-    ],
-    "ascend_coins": [
-      0,
-      1500,
-      3500,
-      7000,
-      12000
-    ],
-    "bonus": [
-      0,
-      2,
-      4,
-      6,
-      8
-    ],
-    "progress_cap": 0.12
-  },
-  "skill_xp": {
-    "_nota": "(v0.17) XP de habilidad para pasar de nivel (índice = nivel actual). Nivel máximo 3. También se puede mejorar con monedas como antes.",
-    "need": [
-      0,
-      1000,
-      2000
-    ]
-  },
-  "match": {
-    "_nota": "(v0.17) Premios por partido según formato (monedas, gemas, XP de cuenta). El personaje usado recibe la misma XP. Una sola liquidación por partido (clave única del partido). La bonificación por nivel de cuenta (+5 % por nivel, máx. +25 %) se aplica a las monedas.",
-    "1": {
-      "win": {
-        "coins": 100,
-        "gems": 2,
-        "xp": 80
-      },
-      "loss": {
-        "coins": 50,
-        "gems": 1,
-        "xp": 40
-      }
-    },
-    "2": {
-      "win": {
-        "coins": 150,
-        "gems": 3,
-        "xp": 120
-      },
-      "loss": {
-        "coins": 75,
-        "gems": 1,
-        "xp": 60
-      }
-    },
-    "3": {
-      "win": {
-        "coins": 200,
-        "gems": 4,
-        "xp": 160
-      },
-      "loss": {
-        "coins": 100,
-        "gems": 2,
-        "xp": 80
-      }
-    },
-    "first_win": {
-      "coins": 300,
-      "gems": 15,
-      "xp": 200
-    }
+ "_nota": "(v0.13, revisada en v0.17) Economía local y GRATUITA. Monedas y gemas solo se ganan jugando: no hay compras con dinero real ni pagos. Todo vive en el guardado del dispositivo y se puede manipular editándolo: no vale para nada competitivo. Ver docs/ECONOMY.md.",
+ "start": {
+  "coins": 2000,
+  "gems": 100,
+  "unlocked": [
+   "kai"
+  ],
+  "bag": {
+   "drink_s": 2,
+   "ball": 1
   }
+ },
+ "items": {
+  "drink_s": {
+   "name": "BEBIDA PEQUEÑA",
+   "text": "+250 XP de personaje",
+   "rarity": "común",
+   "color": "#3ad17a",
+   "use": "char",
+   "char_xp": 250,
+   "shop_coins": 200,
+   "shop_gems": 4
+  },
+  "drink_l": {
+   "name": "BEBIDA GRANDE",
+   "text": "+1.000 XP de personaje",
+   "rarity": "rara",
+   "color": "#1f8fff",
+   "use": "char",
+   "char_xp": 1000,
+   "shop_coins": 750,
+   "shop_gems": 15
+  },
+  "ball": {
+   "name": "BALÓN DE ENTRENAMIENTO",
+   "text": "+500 XP para una habilidad equipada",
+   "rarity": "común",
+   "color": "#ff7a1a",
+   "use": "skill",
+   "skill_xp": 500,
+   "shop_coins": 400,
+   "shop_gems": 8
+  },
+  "manual": {
+   "name": "MANUAL TÁCTICO",
+   "text": "+1.000 XP para una habilidad equipada",
+   "rarity": "rara",
+   "color": "#b45cff",
+   "use": "skill",
+   "skill_xp": 1000,
+   "shop_coins": 800,
+   "shop_gems": 16
+  }
+ },
+ "exchange": {
+  "_nota": "Cambiar gemas por monedas (como en la referencia). No hay cambio al revés.",
+  "gems": 10,
+  "coins": 500
+ },
+ "login": {
+  "_nota": "Premio por entrar, uno al día en un ciclo de 7 días. Si un día no entras, el ciclo sigue donde lo dejaste (no se pierde). Usa la fecha del dispositivo.",
+  "days": [
+   {
+    "coins": 300
+   },
+   {
+    "bag": {
+     "drink_s": 1
+    }
+   },
+   {
+    "gems": 10
+   },
+   {
+    "bag": {
+     "ball": 2
+    }
+   },
+   {
+    "coins": 500
+   },
+   {
+    "bag": {
+     "drink_l": 1
+    }
+   },
+   {
+    "gems": 30
+   }
+  ]
+ },
+ "gems_rewards": {
+  "_nota": "De dónde salen las gemas (todas jugando).",
+  "account_level": 10,
+  "career_first": 15,
+  "mission": 3,
+  "achievement_tiers": [
+   5,
+   10,
+   20
+  ]
+ },
+ "mvp_bonus": {
+  "coins": 40,
+  "gems": 1,
+  "xp": 30
+ },
+ "recruit": {
+  "_nota": "(v0.17) STREET RECRUITMENT. Precio por categoría del personaje (data/characters.json → category). Street y Pro también se pueden fichar con monedas. Secret: solo con desafíos (aún no hay ninguno). Al fichar DIRECTO recibes el regalo de bienvenida.",
+  "order": [
+   "street",
+   "pro",
+   "elite",
+   "icon",
+   "secret"
+  ],
+  "categories": {
+   "street": {
+    "name": "STREET",
+    "color": "#9aa3ad",
+    "gems": 150,
+    "coins": 4000
+   },
+   "pro": {
+    "name": "PRO",
+    "color": "#16c6d8",
+    "gems": 300,
+    "coins": 8000
+   },
+   "elite": {
+    "name": "ELITE",
+    "color": "#b45cff",
+    "gems": 500
+   },
+   "icon": {
+    "name": "ICON",
+    "color": "#ffc21a",
+    "gems": 750
+   },
+   "secret": {
+    "name": "SECRET",
+    "color": "#ff3a5c",
+    "challenge": true
+   }
+  },
+  "gift": {
+   "drink_s": 1,
+   "ball": 1
+  },
+  "surprise": {
+   "_nota": "Fichaje sorpresa opcional: 100 gemas, sin dinero real, nunca repite personaje (solo salen los que no tienes), probabilidades a la vista antes de pagar, confirmación, sin animaciones de «casi». Más barato que el directo a cambio de no elegir y SIN regalo de bienvenida. Se desactiva si no queda nadie elegible o con enabled=false.",
+   "enabled": true,
+   "gems": 100,
+   "categories": [
+    "street",
+    "pro"
+   ],
+   "weights": {
+    "street": 60,
+    "pro": 40
+   }
+  }
+ },
+ "stars": {
+  "_nota": "(v0.17) Estrellas 1-5 (sustituyen a los grados C/B/A/S). Cada estrella sube el nivel máximo del personaje y suma a todos sus atributos. Para ascender: nivel máximo de la estrella actual y monedas. Límite total de progresión (estrellas + talentos): 12 % del atributo base, y nunca más de 99. La IA no tiene estrellas.",
+  "max_level": [
+   10,
+   15,
+   20,
+   25,
+   30
+  ],
+  "ascend_coins": [
+   0,
+   1500,
+   3500,
+   7000,
+   12000
+  ],
+  "bonus": [
+   0,
+   2,
+   4,
+   6,
+   8
+  ],
+  "progress_cap": 0.12
+ },
+ "skill_xp": {
+  "_nota": "(v0.17) XP de habilidad para pasar de nivel (índice = nivel actual). Nivel máximo 3. También se puede mejorar con monedas como antes.",
+  "need": [
+   0,
+   1000,
+   2000
+  ]
+ },
+ "match": {
+  "_nota": "(v0.17) Premios por partido según formato (monedas, gemas, XP de cuenta). El personaje usado recibe la misma XP. Una sola liquidación por partido (clave única del partido). La bonificación por nivel de cuenta (+5 % por nivel, máx. +25 %) se aplica a las monedas.",
+  "1": {
+   "win": {
+    "coins": 100,
+    "gems": 2,
+    "xp": 80
+   },
+   "loss": {
+    "coins": 50,
+    "gems": 1,
+    "xp": 40
+   }
+  },
+  "2": {
+   "win": {
+    "coins": 150,
+    "gems": 3,
+    "xp": 120
+   },
+   "loss": {
+    "coins": 75,
+    "gems": 1,
+    "xp": 60
+   }
+  },
+  "3": {
+   "win": {
+    "coins": 200,
+    "gems": 4,
+    "xp": 160
+   },
+   "loss": {
+    "coins": 100,
+    "gems": 2,
+    "xp": 80
+   }
+  },
+  "first_win": {
+   "coins": 300,
+   "gems": 15,
+   "xp": 200
+  }
+ },
+ "riot_pass": {
+  "_nota": "(v0.22) RIOT PASS gratuito: no hay pase de pago. Los puntos del pase son la misma experiencia de cuenta que ganas jugando (partidos, desafíos, misiones). Cada nivel se recoge una vez.",
+  "season": 1,
+  "name": "TEMPORADA 1 · ASFALTO",
+  "xp_per_tier": 350,
+  "tiers": [
+   {
+    "coins": 200,
+    "tier": 1
+   },
+   {
+    "bag": {
+     "drink_s": 1
+    },
+    "tier": 2
+   },
+   {
+    "coins": 300,
+    "tier": 3
+   },
+   {
+    "gems": 5,
+    "tier": 4
+   },
+   {
+    "skill": "cel_biceps",
+    "tier": 5
+   },
+   {
+    "coins": 400,
+    "tier": 6
+   },
+   {
+    "bag": {
+     "ball": 1
+    },
+    "tier": 7
+   },
+   {
+    "gems": 8,
+    "tier": 8
+   },
+   {
+    "coins": 500,
+    "tier": 9
+   },
+   {
+    "bag": {
+     "drink_l": 1
+    },
+    "gems": 10,
+    "tier": 10
+   },
+   {
+    "coins": 500,
+    "tier": 11
+   },
+   {
+    "bag": {
+     "drink_s": 2
+    },
+    "tier": 12
+   },
+   {
+    "gems": 8,
+    "tier": 13
+   },
+   {
+    "coins": 600,
+    "tier": 14
+   },
+   {
+    "skill": "cel_silencio",
+    "tier": 15
+   },
+   {
+    "bag": {
+     "ball": 2
+    },
+    "tier": 16
+   },
+   {
+    "coins": 700,
+    "tier": 17
+   },
+   {
+    "gems": 10,
+    "tier": 18
+   },
+   {
+    "bag": {
+     "manual": 1
+    },
+    "tier": 19
+   },
+   {
+    "coins": 1000,
+    "gems": 15,
+    "tier": 20
+   },
+   {
+    "coins": 700,
+    "tier": 21
+   },
+   {
+    "bag": {
+     "drink_l": 1
+    },
+    "tier": 22
+   },
+   {
+    "gems": 12,
+    "tier": 23
+   },
+   {
+    "coins": 800,
+    "tier": 24
+   },
+   {
+    "skill": "cel_pecho",
+    "tier": 25
+   },
+   {
+    "bag": {
+     "manual": 1
+    },
+    "tier": 26
+   },
+   {
+    "coins": 900,
+    "tier": 27
+   },
+   {
+    "gems": 15,
+    "tier": 28
+   },
+   {
+    "bag": {
+     "drink_l": 2
+    },
+    "tier": 29
+   },
+   {
+    "coins": 2000,
+    "gems": 40,
+    "bag": {
+     "manual": 2
+    },
+    "tier": 30
+   }
+  ]
+ }
 }

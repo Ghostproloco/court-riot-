@@ -9,6 +9,13 @@ var streams := {}
 var pool: Array[AudioStreamPlayer] = []
 var crowd: AudioStreamPlayer
 var next := 0
+# (v0.22) música propia (tools/gen_music.py): un reproductor con fundido entre pistas
+var music_player: AudioStreamPlayer
+var music_name := ""
+var music_gain := 0.0
+var music_want := ""        # pista pedida (aunque el volumen esté a 0, para volver a ponerla)
+var _music_cache := {}
+var _fade := 0.0
 
 func _ready() -> void:
 	for n in NAMES:
@@ -23,6 +30,52 @@ func _ready() -> void:
 	s.loop_end = s.get_length() * s.mix_rate
 	crowd.stream = s
 	add_child(crowd)
+	music_player = AudioStreamPlayer.new()
+	add_child(music_player)
+
+func music_vol() -> float:
+	return float(Save.setting("music")) if Save.data.size() > 0 else 0.5
+
+## Pone una pista en bucle («menu» o «match»); si ya suena, solo ajusta el volumen. "" la para.
+func music(name: String, gain_db := 0.0) -> void:
+	music_gain = gain_db
+	music_want = name
+	if name == "" or music_vol() <= 0.01:
+		music_player.stop()
+		music_name = ""
+		return
+	if name == music_name and music_player.playing:
+		music_player.volume_db = gain_db + linear_to_db(music_vol())
+		return
+	if not _music_cache.has(name):
+		var path := "res://assets/music/%s.ogg" % name
+		if not ResourceLoader.exists(path):
+			return
+		var st = load(path)
+		if st is AudioStreamOggVorbis:
+			st.loop = true
+		_music_cache[name] = st
+	music_name = name
+	music_player.stream = _music_cache[name]
+	music_player.volume_db = -40.0
+	_fade = 1.0
+	music_player.play()
+
+## Volumen cambiado en AJUSTES.
+func music_refresh() -> void:
+	if music_vol() <= 0.01:
+		music_player.stop()
+		music_name = ""
+	elif music_player.playing:
+		music_player.volume_db = music_gain + linear_to_db(music_vol())
+	elif music_want != "":
+		music(music_want, music_gain)
+
+func _process(dt: float) -> void:
+	if _fade > 0.0 and music_player != null and music_player.playing:
+		_fade = maxf(0.0, _fade - dt / 1.2)
+		var target := music_gain + linear_to_db(music_vol())
+		music_player.volume_db = lerpf(target, -40.0, _fade * _fade)
 
 func vol() -> float:
 	return float(Save.setting("sfx")) if Save.data.size() > 0 else 0.8

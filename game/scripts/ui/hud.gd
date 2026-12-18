@@ -378,6 +378,9 @@ func _draw_overlay() -> void:
 func toggle_pause() -> void:
 	if game.phase == "over":
 		return
+	if game.replay != null and game.replay.playing:
+		game.replay.stop()        # (v0.22) pausa durante la repetición: la salta
+		return
 	game.paused = not game.paused
 	if game.paused:
 		VInput.clear()
@@ -462,6 +465,23 @@ func menu_page() -> String:
 
 # ------------------------------------------------------------------ resultados
 
+## (v0.22) Nombre del modo de un partido, para el historial del perfil.
+static func mode_label(cfg: Dictionary) -> String:
+	if bool(cfg.get("custom", false)):
+		return "CUSTOM MATCH"
+	match str(cfg.get("series", "")):
+		"league": return "STREET LEAGUE"
+		"cup": return "RIOT CUP"
+		"kotc": return "KING OF THE COURT"
+		"rival": return "RIVAL NIGHT"
+		"survival": return "SURVIVAL COURT"
+		"draft": return "DRAFT CHALLENGE"
+	match str(cfg.get("mode", "")):
+		"career": return "STORY MODE"
+		"lastshot": return "LAST SHOT"
+		"event": return "EVENTO"
+	return "PARTIDO RÁPIDO"
+
 ## XP: 100 por jugar, +150 si ganas, +5 por punto, +8 por asistencia, +4 por rebote, +10 por robo o tapón.
 ## Monedas (economía local de prueba, ver KNOWN_ISSUES): 20 por jugar, +30 si ganas, +1 por punto propio.
 static func coins_for(result: Dictionary) -> int:
@@ -537,6 +557,16 @@ func show_results(result: Dictionary) -> void:
 					var key: String = {"pts": "points", "ast": "assists", "reb": "rebounds", "stl": "steals", "blk": "blocks", "fgm": "fgm", "fga": "fga",
 						"tov": "turnovers", "tpm": "tpm", "dnk": "dunks"}[k]
 					prof[key] += p["stats"][k]
+		# (v0.22) historial del PERFIL
+		var mine: Dictionary = {}
+		for p in result["players"]:
+			if p["human"]:
+				mine = p["stats"]
+		Save.add_history({"id": game.match_id, "date": Time.get_date_string_from_system(), "mode": mode_label(game.cfg),
+			"cid": my_cid, "won": won, "score": [int(result["score"][0]), int(result["score"][1])],
+			"rival": str(game.cfg.get("rival_name", "BLOCK 7")), "fmt": int(game.cfg.get("format", 3)), "mvp": my_mvp,
+			"pts": int(mine.get("pts", 0)), "reb": int(mine.get("reb", 0)), "ast": int(mine.get("ast", 0)),
+			"stl": int(mine.get("stl", 0)), "blk": int(mine.get("blk", 0))})
 		Save.save_game()
 	var lv: Dictionary = g.get("account", {"level_before": Save.data["profile"]["level"], "level": Save.data["profile"]["level"], "xp": Save.data["profile"]["xp"], "next": Save.xp_for_next(Save.data["profile"]["level"])})
 	var clv: Dictionary = g.get("char", {"level_before": Save.char_level(xp_cid), "level": Save.char_level(xp_cid)})

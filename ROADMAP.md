@@ -149,3 +149,12 @@ Leyenda: ✅ hecho y probado · 🟡 hecho sin probar del todo · ⬜ pendiente 
 - ✅ Premios por partido según formato y primera victoria del día
 - ⬜ Personajes ICON y SECRET (y los desafíos que desbloquean SECRET)
 - ⬜ Probar en un iPhone real
+
+## v0.22 · Repeticiones, celebraciones, música, RIOT PASS gratis y perfil
+- ✅ Repetición a cámara lenta de los mates (se salta tocando; se apaga en AJUSTES)
+- ✅ 3 celebraciones nuevas en los 7 personajes
+- ✅ Música propia para menú y partido, con volumen
+- ✅ RIOT PASS gratuito de 30 niveles (sin pase de pago)
+- ✅ PERFIL con récords e historial de 30 partidos
+- ⬜ Escuchar la música y ver la repetición en un iPhone real
+

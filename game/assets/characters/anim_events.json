@@ -122,9 +122,24 @@
     "length": 0.3333333333333333,
     "loop": false
    },
+   "cel_chest": {
+    "events": {},
+    "length": 1.5333333333333334,
+    "loop": false
+   },
    "cel_cool": {
     "events": {},
     "length": 1.3333333333333333,
+    "loop": false
+   },
+   "cel_flex": {
+    "events": {},
+    "length": 1.4666666666666666,
+    "loop": false
+   },
+   "cel_shh": {
+    "events": {},
+    "length": 1.4666666666666666,
     "loop": false
    },
    "cel_sky": {
@@ -835,9 +850,24 @@
     "length": 0.3333333333333333,
     "loop": false
    },
+   "cel_chest": {
+    "events": {},
+    "length": 1.5333333333333334,
+    "loop": false
+   },
    "cel_cool": {
     "events": {},
     "length": 1.3333333333333333,
+    "loop": false
+   },
+   "cel_flex": {
+    "events": {},
+    "length": 1.4666666666666666,
+    "loop": false
+   },
+   "cel_shh": {
+    "events": {},
+    "length": 1.4666666666666666,
     "loop": false
    },
    "cel_sky": {
@@ -1548,9 +1578,24 @@
     "length": 0.3333333333333333,
     "loop": false
    },
+   "cel_chest": {
+    "events": {},
+    "length": 1.5333333333333334,
+    "loop": false
+   },
    "cel_cool": {
     "events": {},
     "length": 1.3333333333333333,
+    "loop": false
+   },
+   "cel_flex": {
+    "events": {},
+    "length": 1.4666666666666666,
+    "loop": false
+   },
+   "cel_shh": {
+    "events": {},
+    "length": 1.4666666666666666,
     "loop": false
    },
    "cel_sky": {
@@ -2261,9 +2306,24 @@
     "length": 0.3333333333333333,
     "loop": false
    },
+   "cel_chest": {
+    "events": {},
+    "length": 1.5333333333333334,
+    "loop": false
+   },
    "cel_cool": {
     "events": {},
     "length": 1.3333333333333333,
+    "loop": false
+   },
+   "cel_flex": {
+    "events": {},
+    "length": 1.4666666666666666,
+    "loop": false
+   },
+   "cel_shh": {
+    "events": {},
+    "length": 1.4666666666666666,
     "loop": false
    },
    "cel_sky": {
@@ -2974,9 +3034,24 @@
     "length": 0.3333333333333333,
     "loop": false
    },
+   "cel_chest": {
+    "events": {},
+    "length": 1.5333333333333334,
+    "loop": false
+   },
    "cel_cool": {
     "events": {},
     "length": 1.3333333333333333,
+    "loop": false
+   },
+   "cel_flex": {
+    "events": {},
+    "length": 1.4666666666666666,
+    "loop": false
+   },
+   "cel_shh": {
+    "events": {},
+    "length": 1.4666666666666666,
     "loop": false
    },
    "cel_sky": {
@@ -3687,9 +3762,24 @@
     "length": 0.3333333333333333,
     "loop": false
    },
+   "cel_chest": {
+    "events": {},
+    "length": 1.5333333333333334,
+    "loop": false
+   },
    "cel_cool": {
     "events": {},
     "length": 1.3333333333333333,
+    "loop": false
+   },
+   "cel_flex": {
+    "events": {},
+    "length": 1.4666666666666666,
+    "loop": false
+   },
+   "cel_shh": {
+    "events": {},
+    "length": 1.4666666666666666,
     "loop": false
    },
    "cel_sky": {
@@ -4400,9 +4490,24 @@
     "length": 0.3333333333333333,
     "loop": false
    },
+   "cel_chest": {
+    "events": {},
+    "length": 1.5333333333333334,
+    "loop": false
+   },
    "cel_cool": {
     "events": {},
     "length": 1.3333333333333333,
+    "loop": false
+   },
+   "cel_flex": {
+    "events": {},
+    "length": 1.4666666666666666,
+    "loop": false
+   },
+   "cel_shh": {
+    "events": {},
+    "length": 1.4666666666666666,
     "loop": false
    },
    "cel_sky": {

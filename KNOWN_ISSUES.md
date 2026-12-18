@@ -13,6 +13,15 @@
   probable es la política de seguridad del visor con WebAssembly o la memoria de Safari (~40 MB de descarga).
 - Al cargar la web no hay barra de progreso real mientras baja el motor (solo una barra indeterminada).
 
+## v0.22 (repeticiones, música, RIOT PASS)
+- **La música no la ha escuchado nadie**: está comprobada por números (volumen, sin recorte, bucle sin salto),
+  no de oído. Puede sonar repetitiva (40-45 s en bucle).
+- La repetición solo se ha visto en escritorio con render por software. En el móvil guarda unos 240 fotogramas
+  × 6 jugadores (poca memoria), pero no se ha medido si la cámara lenta va fluida.
+- La repetición usa la animación y la posición grabadas, no las partículas ni los efectos del momento.
+- Los 7 modelos pesan unos 3,4 MB más en total por las 3 celebraciones (la web también).
+- El RIOT PASS es local: la «temporada» no caduca ni cambia sola. Una temporada 2 necesitaría datos nuevos.
+
 ## v0.21 (STORY MODE)
 - Nadie ha jugado los 30 desafíos nuevos a mano. Las metas (puntos de concurso, mate mínimo, niveles de la IA,
   segundos de los finales ajustados) están puestas a ojo y con el «mono»; algunas pueden ser demasiado fáciles o

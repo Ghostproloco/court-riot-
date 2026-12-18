@@ -1016,6 +1016,75 @@
     "+{bonus%} de acierto en triples",
     "sin castigo por distancia hasta {range} m más lejos"
    ]
+  },
+  {
+   "id": "cel_biceps",
+   "name": "Bíceps",
+   "activation": "estetica",
+   "positions": [
+    "PG",
+    "SG",
+    "SF",
+    "PF",
+    "C"
+   ],
+   "anim": "cel_flex",
+   "cooldown": 0.0,
+   "unlock": 1200,
+   "icon": "✓",
+   "desc": "Celebración: los dos puños arriba, sacando músculo. Solo estética.",
+   "trigger": "Al encestar.",
+   "values": {},
+   "show": [
+    "solo estética: no da ventaja",
+    "gratis en el RIOT PASS (nivel 5)"
+   ]
+  },
+  {
+   "id": "cel_silencio",
+   "name": "Silencio",
+   "activation": "estetica",
+   "positions": [
+    "PG",
+    "SG",
+    "SF",
+    "PF",
+    "C"
+   ],
+   "anim": "cel_shh",
+   "cooldown": 0.0,
+   "unlock": 1500,
+   "icon": "✓",
+   "desc": "Celebración: el dedo en los labios mirando a la grada. Solo estética.",
+   "trigger": "Al encestar.",
+   "values": {},
+   "show": [
+    "solo estética: no da ventaja",
+    "gratis en el RIOT PASS (nivel 15)"
+   ]
+  },
+  {
+   "id": "cel_pecho",
+   "name": "Corazón",
+   "activation": "estetica",
+   "positions": [
+    "PG",
+    "SG",
+    "SF",
+    "PF",
+    "C"
+   ],
+   "anim": "cel_chest",
+   "cooldown": 0.0,
+   "unlock": 1800,
+   "icon": "✓",
+   "desc": "Celebración: dos golpes en el pecho y señalas al público. Solo estética.",
+   "trigger": "Al encestar.",
+   "values": {},
+   "show": [
+    "solo estética: no da ventaja",
+    "gratis en el RIOT PASS (nivel 25)"
+   ]
   }
  ],
  "ai_extra": {

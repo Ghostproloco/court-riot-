@@ -142,6 +142,18 @@ AUTOMÁTICAMENTE desde la v0.4.
 - `match.gd`, `menu.gd` y `player.gd` son demasiado grandes.
 - Nada probado en un móvil real: controles, rendimiento, vibración, zonas seguras.
 
+## 15. v0.22: repeticiones, celebraciones, música, RIOT PASS gratis y perfil
+
+| Qué | Estado |
+|---|---|
+| Repetición de mates: graba 4 s, empieza 0,9 s después del mate, ×0,5, cámara propia dentro de la valla, se salta, restaura cámara/HUD/pausa | IMPLEMENTADO · VERIFICADO AUTOMÁTICAMENTE (con un partido falso: recorte a 4 s, sin grabar en pausa ni durante la repetición, duración, salto, sin repetición con el partido terminado) · VERIFICADO EN ESCRITORIO bajo xvfb (mate real en DUNK BATTLE, capturas) |
+| 3 celebraciones nuevas en los 7 GLB (57 animaciones; las 54 anteriores sin cambios) | IMPLEMENTADO · VERIFICADO AUTOMÁTICAMENTE (cada GLB las trae; al celebrar se usa la elegida) · pose revisada en render de Blender |
+| Música propia (2 pistas en bucle, fundido, volumen 0 la para y al subir vuelve) | IMPLEMENTADO · VERIFICADO AUTOMÁTICAMENTE (carga, bucle, cambios de pista y volumen) · medida por números (RMS, sin recorte, costura). **Nadie la ha escuchado** |
+| RIOT PASS gratis: 30 niveles, XP compartida, recoger una vez, RECOGER TODO, celebraciones | IMPLEMENTADO · VERIFICADO AUTOMÁTICAMENTE (lógica y pantalla con botones pulsados) · revisado en capturas |
+| PERFIL con récords e historial de 30 partidos | IMPLEMENTADO · VERIFICADO AUTOMÁTICAMENTE · revisado en capturas |
+| Repetición, pase y música en la web y con toques | ver el informe final (exportación conjunta) |
+| Todo en un iPhone o Android (incluido si la música suena bien y si la repetición va fluida) | PENDIENTE DE IPHONE REAL · PENDIENTE DE ANDROID REAL |
+
 ## 14. v0.21: STORY MODE de 8 capítulos × 5 desafíos
 
 | Qué | Estado |

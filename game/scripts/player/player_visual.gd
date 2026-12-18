@@ -8,7 +8,7 @@ const TEAM_COLORS := [
 	[Color("#f2ede4"), Color("#16c6d8")],   # BLOCK 7 (blanco cálido y cian)
 ]
 const ACTIONS := ["shoot", "layup", "dunk", "pass", "catch", "steal", "block", "rebound", "crossover", "celebrate", "hook", "spin",
-	"dunk_one", "dunk_tomahawk", "dunk_windmill", "euro", "floater", "fadeaway", "pass_bounce", "pass_nolook", "cel_sky", "cel_cool",
+	"dunk_one", "dunk_tomahawk", "dunk_windmill", "euro", "floater", "fadeaway", "pass_bounce", "pass_nolook", "cel_sky", "cel_cool", "cel_flex", "cel_shh", "cel_chest",
 	"alley_one", "alley_windmill", "alley_tomahawk", "pass_behind",
 	"legs", "behind", "hesi", "retreat", "stumble"]
 

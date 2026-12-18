@@ -1,9 +1,11 @@
 # Para la próxima sesión (continuar exactamente desde aquí)
 
 ## Estado
-- Rama `claude/court-riot-v0-1` del repositorio `Ghostproloco/court-riot-`. Última versión: **v0.21** (STORY MODE de
-  8 capítulos × 5 desafíos; antes, v0.20: STREET LAB, CUSTOM MATCH y misiones de modos). **Lee primero
-  `DESARROLLO.md`** (sección 14 para la v0.21, 13 para la v0.20), `docs/MODES.md` (modos) y `docs/ECONOMY.md`.
+- Rama `claude/court-riot-v0-1` del repositorio `Ghostproloco/court-riot-`. Última versión: **v0.22** (repeticiones de
+  mates, 3 celebraciones, música propia, RIOT PASS gratis y perfil con historial; antes, v0.21: STORY MODE de 8 × 5).
+  **Lee primero `DESARROLLO.md`** (sección 15 para la v0.22, 14 para la v0.21), `docs/MODES.md` y `docs/ECONOMY.md`.
+  - v0.22: `scripts/fx/replay.gd` (`Replay`), `Sfx.music`, `tools/gen_music.py`, `Save.pass_*` y `add_history`,
+    `menu._page_riotpass` y `_profile_history`; pruebas `--solo-v22` (137); capturas `tools/shots_v22.tscn`.
   - v0.20:
     - `scripts/modes/street_lab.gd` (`StreetLab`, `cfg.mode` = `streetlab`, cuenta como `training`);
       `Modes.lab_cfg(cid, skills, nivel, defensor, situación, infinita)`; `cfg.skill_lv` en `_equip_skills`;
@@ -12,8 +14,8 @@
     - pruebas `-- --solo-v20` (56); capturas `tools/shots_v20.tscn -- --out=DIR`.
   - v0.21: `data/career.json` (8 capítulos), `Career.match_cfg` con `type` contest/dunk y reglas, `story` en
     `Contest`/`DunkBattle`; pruebas `--solo-v21` (35); capturas `tools/shots_v21.tscn`.
-  - **Siguiente**: repeticiones, celebraciones,
-    música, RIOT PASS gratis, perfil e historial (v0.22); IA y juego (v0.23); contenido (v0.24); técnico.
+  - **Siguiente**: IA y juego (v0.23: energía, órdenes, pick and roll, triples cogidos sin tocar aro, MVP del PF,
+    tiro de dos); contenido (v0.24); técnico, web, artefacto y prompt para ChatGPT.
 
   Antes, **v0.19** (concursos, supervivencia y draft):
   - v0.19:

@@ -97,6 +97,16 @@ static func draw_glyph(ci: CanvasItem, kind: String, c: Vector2, r: float, col: 
 			ci.draw_rect(Rect2(c + Vector2(-r * 0.7, -r * 0.45), Vector2(r * 1.4, r * 1.35)), col)
 			ci.draw_arc(c + Vector2(0, -r * 0.45), r * 0.38, PI, TAU, 12, col, w)
 			ci.draw_rect(Rect2(c + Vector2(-r * 0.45, r * 0.1), Vector2(r * 0.9, r * 0.5)), Color(INK, 0.55), false, w * 0.7)
+		"ticket":  # (v0.22) RIOT PASS: entrada con muescas y una estrella
+			var pts := PackedVector2Array()
+			var hw := r * 0.95
+			var hh := r * 0.6
+			pts.append(c + Vector2(-hw, -hh)); pts.append(c + Vector2(hw, -hh))
+			pts.append(c + Vector2(hw, -r * 0.18)); pts.append(c + Vector2(hw - r * 0.2, 0)); pts.append(c + Vector2(hw, r * 0.18))
+			pts.append(c + Vector2(hw, hh)); pts.append(c + Vector2(-hw, hh))
+			pts.append(c + Vector2(-hw, r * 0.18)); pts.append(c + Vector2(-hw + r * 0.2, 0)); pts.append(c + Vector2(-hw, -r * 0.18))
+			ci.draw_colored_polygon(pts, col)
+			draw_glyph(ci, "star", c, r * 0.42, Color(INK, 0.75))
 		"arrow_l":
 			ci.draw_colored_polygon(PackedVector2Array([c + Vector2(r * 0.35, -r * 0.6), c + Vector2(-r * 0.35, 0), c + Vector2(r * 0.35, r * 0.6)]), col)
 		"arrow_r":

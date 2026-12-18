@@ -801,3 +801,25 @@ Petición: «Sigue» (siguiente fase del encargo integral, puntos 20-24).
   - Paquete de datos: 24,7 → 29,1 MB por los dos modelos; `index.wasm` e `index.js` sin cambios.
 - Rama `claude/web` 21b3310; artefacto actualizado a la versión 1797529811-6d03 (solo `index.html` e
   `index.data.js`; `index.wasm` e `index.js` iguales).
+
+## v0.22 · 2026-12-18 · Repeticiones, celebraciones, música, RIOT PASS gratis y perfil
+- Blender: `cel_flex`, `cel_shh` y `cel_chest` en `blender/anims.py` (tras `cel_cool`); `render_review.py
+  --celebra` para revisar las poses (`docs/media/v0.22/kai_celebraciones.png`). Los 7 personajes reconstruidos con
+  `build_vroid.py` (57 animaciones; se comparó `anim_events.json` con el anterior: solo 3 nuevas, ninguna cambiada).
+- Música: `tools/gen_music.py` (numpy + ffmpeg/libvorbis) → `game/assets/music/{menu,match}.ogg`. `Sfx.music()`
+  con fundido; `music_want` para que vuelva al subir el volumen desde 0 (lo destapó la prueba).
+- Repetición: `scripts/fx/replay.gd` (`Replay`), creada por `Match` solo con pantalla. La primera cámara miraba
+  entre el aro y el jugador y, con el jugador lejos, se quedaba de espaldas a él; después se metía detrás de la
+  valla. Arreglado con encuadre lateral del tramo jugador-aro (máx. 6 m) y la cámara dentro de `court.bounds`.
+  Se esconden `hud` y `touch` mientras dura. `BEFORE` bajó de 2,3 a 1,6 s (se veía demasiado tiempo parado).
+- RIOT PASS: `economy.json` → `riot_pass`; `Save.pass_*`; pantalla `menu._page_riotpass` (tarjetas `Tier_N`,
+  `Claim_N`, `PassClaimAll`); botón «RIOT PASS» (icono `ticket` nuevo en `glyph.gd`) con aviso en la portada.
+- PERFIL: `menu._profile_history` (récords + `HistoryScroll`); `Hud.mode_label`; `Save.add_history` en
+  `show_results` solo cuando el partido entrega premios (no se duplica).
+- Guardado: `_sanitize` limpia `pass` (XP ≥ 0, niveles enteros sin repetir) e `history` (máx. 30, solo fichas).
+- VEX y MIRA no generaban mipmaps de su textura (los otros 5 sí): corregido en sus `.import`.
+- Resultados:
+  - `--solo-v22` 137/137; batería completa 1226 bien, 0 fallos;
+  - soak de 30 partidos: 0 problemas;
+  - capturas en `docs/media/v0.22/` (portada, pase, perfil, ajustes, repetición, celebración).
+- Sin probar: la música de oído; la repetición en un móvil.

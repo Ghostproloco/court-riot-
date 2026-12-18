@@ -546,6 +546,19 @@ def v09(A, S, HOLD, d_slam, d_hang, d_hang2, d_land, l0, l_to, l_rel, l_land, s_
     cool = S(over(IDLE, drop=0.01, lean=-6, head_x=-6, fing_=80, at_=40, shrug_=4), hL=(-0.1, -0.2, 1.3), hR=(0.12, -0.18, 1.28))
     cool2 = over(cool, head_x=6, head_z=-8, lean=-8)
     A["cel_cool"] = dict(len=40, loop=False, f=keys_anim([(0, STANCE), (8, cool), (16, cool2), (24, cool), (30, cool2), (40, IDLE)], 40), ev={})
+    # (v0.22) BÍCEPS: los dos puños arriba a los lados de la cabeza, pecho fuera, dos tensiones
+    flex = S(over(IDLE, drop=0.03, lean=-8, head_x=8, fing_=95, wf_=-15, shrug_=6), hL=(0.36, 0.0, 1.6), hR=(-0.36, 0.0, 1.6))
+    flex2 = S(over(flex, drop=0.06, lean=-12, head_x=14, shrug_=10), hL=(0.4, 0.03, 1.56), hR=(-0.4, 0.03, 1.56))
+    A["cel_flex"] = dict(len=44, loop=False, f=keys_anim([(0, STANCE), (9, flex), (15, flex2), (21, flex), (27, flex2), (34, flex), (44, IDLE)], 44), ev={})
+    # (v0.22) SILENCIO: el índice a los labios mirando a la grada, el otro brazo abajo
+    shh = S(over(IDLE, drop=0.02, lean=-2, head_x=4, head_z=-14, fingR=60, wfR=10), hR=(-0.02, -0.15, 1.55))
+    shh2 = over(shh, head_z=14, lean=-4)
+    A["cel_shh"] = dict(len=44, loop=False, f=keys_anim([(0, STANCE), (9, shh), (20, shh2), (32, shh2), (44, IDLE)], 44), ev={})
+    # (v0.22) GOLPE EN EL PECHO: el puño derecho golpea dos veces el lado izquierdo del pecho y señala adelante
+    ch_on = S(over(IDLE, drop=0.04, lean=-6, head_x=10, fingR=95), hR=(0.07, -0.17, 1.33))
+    ch_off = S(over(ch_on, lean=-8), hR=(0.12, -0.34, 1.42))
+    ch_pt = S(over(IDLE, lean=-10, head_x=12, fingR=20, wfR=-10), hR=(-0.2, -0.55, 1.75))
+    A["cel_chest"] = dict(len=46, loop=False, f=keys_anim([(0, STANCE), (8, ch_off), (12, ch_on), (17, ch_off), (21, ch_on), (30, ch_pt), (38, ch_pt), (46, IDLE)], 46), ev={})
 
 
 # ----------------------------------------------------------------- v0.10: alley-oop por tipo y pase por la espalda

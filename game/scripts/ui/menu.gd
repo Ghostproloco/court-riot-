@@ -233,7 +233,7 @@ func go(name: String) -> void:
 	# (v0.13) en FICHAR y TIENDA las fichas ocupan el centro: el personaje de fondo se esconde
 	if dummy != null:
 		dummy.visible = not name in ["shop", "inventory", "modes", "kotc", "cup", "league", "lastshot", "events", "rival",
-			"contest", "dunk", "survival", "draft", "streetlab", "custommatch"]
+			"contest", "dunk", "survival", "draft", "streetlab", "custommatch", "riotpass", "profile"]
 		if ball != null:
 			ball.visible = dummy.visible     # (v0.17) sin personaje, el balón tampoco (antes flotaba solo)
 		_silhouette(false)
@@ -266,6 +266,7 @@ func go(name: String) -> void:
 		"draft": _page_draft()
 		"streetlab": _page_lab()
 		"custommatch": _page_custommatch()
+		"riotpass": _page_riotpass()
 		_: _page_main()
 
 func _app():
@@ -274,6 +275,9 @@ func _app():
 # ------------------------------------------------------------------ páginas
 
 const NEWS_V08 := [
+	"v0.22 · RIOT PASS gratis (botón de la portada): 30 niveles que se llenan con la misma XP de cuenta que ganas jugando. Monedas, gemas, objetos y 3 celebraciones nuevas (Bíceps, Silencio y Corazón). No hay pase de pago.",
+	"v0.22 · Repetición a cámara lenta de los mates y alley-oops, desde una cámara junto al aro. Toca la pantalla para saltarla; se apaga en AJUSTES.",
+	"v0.22 · Música propia en el menú y en el partido, con su volumen en AJUSTES. PERFIL nuevo: historial de los 30 últimos partidos, mejor partido, MVP y personaje favorito.",
 	"v0.21 · STORY MODE completo: 8 capítulos y 40 desafíos (antes 2 y 10). Seis capítulos nuevos en PIER 9, SKYLINE, la Copa del Río, una noche de apagón, la liga de la ciudad y la leyenda del asfalto.",
 	"v0.21 · Desafíos de tipos distintos: concursos de triples y de mates con una meta, finales ajustados (empezar perdiendo con segundos en el reloj, sin prórroga), defensas, 1 contra 1, reglas de calle (1 y 2, triple de 4, mate de 3, posesión de 8 s, energía al 50-60 %, sin habilidades) y objetivos nuevos: desequilibrar, bloquear el rebote y poner pantallas.",
 	"v0.20 · STREET LAB (MODOS): laboratorio libre con cualquier personaje (también los no fichados) y cualquier habilidad de su posición a nivel 1, 2 o 3. Eliges defensor (ninguno, maniquí, IA normal o difícil), situación (frontal, ala, poste bajo, contraataque) y energía infinita. El panel explica con números cada regate, tiro y habilidad.",
@@ -293,6 +297,8 @@ const NEWS_V08 := [
 	"Antes: v0.13 fichajes, gemas, tienda y grados · v0.12 bote de verdad · v0.11 misiones y logros · v0.10 alley-oop y gancho · v0.9 mates y 31 habilidades · v0.8 personajes anime.",
 ]
 const TIPS := [
+	"RIOT PASS: no hace falta jugar a nada especial; cada partido, desafío o misión suma. Recoge los niveles con RECOGER TODO.",
+	"Celebraciones: se equipan en HABILIDADES, en el hueco de la estética. No cambian nada del juego.",
 	"STORY MODE: en los finales ajustados el empate es derrota. Mira el marcador y el reloj antes de elegir tiro.",
 	"STREET LAB: prueba una habilidad bloqueada antes de fichar al personaje. Sin premios ni derrota: sal con PAUSA.",
 	"CUSTOM MATCH con habilidades y talentos en NO: gana quien juega mejor, no quien tiene más.",
@@ -318,7 +324,7 @@ const TIPS := [
 ]
 const CREDITS := [
 	"Personajes: bases anime de muestra de VRoid Studio (pixiv), publicadas en dominio público (CC0) en OpenGameArt.",
-	"Ropa, zapatillas, esqueleto, animaciones, cancha, sonidos e interfaz: hechos para COURT RIOT con los scripts del repositorio.",
+	"Ropa, zapatillas, esqueleto, animaciones, cancha, sonidos, música e interfaz: hechos para COURT RIOT con los scripts del repositorio (la música, con tools/gen_music.py).",
 	"Fuentes: Anton y Barlow Condensed (SIL OFL); símbolos de DejaVu y GNU FreeFont.",
 	"Motor: Godot 4 (MIT).",
 ]
@@ -533,7 +539,7 @@ func _page_main() -> void:
 			b.portrait_rect = Rect2(bw - 170, -40, 160, bh + 36)
 	# --- barra inferior: accesos redondos
 	var nav := [["PERSONAJES", "person", "chars"], ["FICHAR", "pen", "sign"], ["HABILIDADES", "bolt", "skills"], ["VESTUARIO", "shirt", "wardrobe"],
-		["PROGRESIÓN", "star", "progress"], ["MISIONES", "medal", "missions"], ["TIENDA", "cart", "shop"], ["INVENTARIO", "bag", "inventory"], ["PERFIL", "trophy", "profile"]]
+		["PROGRESIÓN", "star", "progress"], ["MISIONES", "medal", "missions"], ["TIENDA", "cart", "shop"], ["INVENTARIO", "bag", "inventory"], ["RIOT PASS", "ticket", "riotpass"], ["PERFIL", "trophy", "profile"]]
 	var pend := Quests.pending()
 	for i in nav.size():
 		var n: Array = nav[i]
@@ -541,11 +547,13 @@ func _page_main() -> void:
 		b.round_shape = true
 		b.position = Vector2(28 + i * minf(112.0, (W - 56.0) / nav.size()), H - 104)
 		b.size = Vector2(96, 100)
-		b.fill = [ORANGE, Color("#1f8fff"), Color("#7a4cff"), Color("#ff3b6b"), Color("#ffb21a"), Color("#2fbf5a"), Color("#e0409a"), Color("#3ad17a"), CYAN][i]
+		b.fill = [ORANGE, Color("#1f8fff"), Color("#7a4cff"), Color("#ff3b6b"), Color("#ffb21a"), Color("#2fbf5a"), Color("#e0409a"), Color("#3ad17a"), Color("#ff5a2a"), CYAN][i]
 		if n[2] == "missions" and pend > 0:
 			b.badge = str(pend)
 		if n[2] == "shop" and Save.login_state()["can"]:
 			b.badge = "!"
+		if n[2] == "riotpass" and _pass_pending() > 0:
+			b.badge = str(_pass_pending())
 		b.glyph = n[1]
 		b.glyph_col = Color("#fffaf0")
 		b.outline = 4.0
@@ -585,7 +593,7 @@ func _page_main() -> void:
 	pl.size = Vector2(500, 30)
 	pl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	p.add_child(pl)
-	var ver := _label("v0.21 · prototipo", 15, Color(WHITE, 0.5), f_semi)
+	var ver := _label("v0.22 · prototipo", 15, Color(WHITE, 0.5), f_semi)
 	ver.position = Vector2(W - 150, H - 26)
 	p.add_child(ver)
 	if not login_shown and Save.login_state()["can"]:
@@ -2047,6 +2055,212 @@ func _page_profile() -> void:
 		g.add_child(_label(str(row[1]), 24, WHITE, f_big))
 	var tr: Dictionary = Save.data["training"]
 	vb.add_child(_label("Entrenamiento: %d de %d · %d perfectos" % [tr["makes"], tr["attempts"], tr["perfects"]], 20, CYAN, f_semi))
+	_profile_history(p)
+
+## (v0.22) Columna derecha del perfil: récords y los últimos 30 partidos.
+func _profile_history(p: Control) -> void:
+	var vs := get_viewport().get_visible_rect().size
+	var h: Array = Save.data.get("history", [])
+	var box := PanelContainer.new()
+	box.name = "ProfileHistory"
+	box.add_theme_stylebox_override("panel", _panel_style(0.88))
+	box.position = Vector2(560, 112)
+	box.size = Vector2(maxf(420.0, vs.x - 560 - 40), vs.y - 112 - 16)
+	p.add_child(box)
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 6)
+	box.add_child(vb)
+	# récords sacados del historial y del guardado
+	var best := {}
+	var mvps := 0
+	var by_char := {}
+	for e in h:
+		if not e is Dictionary:
+			continue
+		if best.is_empty() or int(e.get("pts", 0)) > int(best.get("pts", 0)):
+			best = e
+		if bool(e.get("mvp", false)):
+			mvps += 1
+		var cid := str(e.get("cid", ""))
+		by_char[cid] = int(by_char.get(cid, 0)) + 1
+	var fav := ""
+	for k in by_char.keys():
+		if fav == "" or int(by_char[k]) > int(by_char[fav]):
+			fav = k
+	var cels := 0
+	for sid in Db.skills.keys():
+		if str(Db.skills[sid].get("activation", "")) == "estetica" and Save.skill_unlocked(sid):
+			cels += 1
+	vb.add_child(_label("RÉCORDS", 28, ORANGE, f_big))
+	var g := GridContainer.new()
+	g.columns = 2
+	g.add_theme_constant_override("h_separation", 24)
+	vb.add_child(g)
+	var fav_txt := "—" if fav == "" else "%s (%d partidos)" % [str(Db.chars.get(fav, {}).get("name", fav)), int(by_char[fav])]
+	var best_txt := "—" if best.is_empty() else "%d puntos · %s · %s" % [int(best.get("pts", 0)), str(best.get("mode", "")), str(best.get("date", ""))]
+	for row in [["MEJOR PARTIDO", best_txt], ["MVP", "%d de los últimos %d" % [mvps, h.size()]], ["FAVORITO", fav_txt],
+			["RIOT PASS", "nivel %d de %d" % [Save.pass_tier(), Save.pass_tiers().size()]], ["CELEBRACIONES", str(cels)]]:
+		g.add_child(_label(row[0], 18, Color(WHITE, 0.65), f_semi))
+		g.add_child(_label(str(row[1]), 18, WHITE, f_txt))
+	vb.add_child(_label("HISTORIAL · últimos %d partidos" % h.size(), 24, CYAN, f_big))
+	if h.is_empty():
+		vb.add_child(_wrap("Todavía no hay partidos guardados. Aquí aparecerán los 30 últimos: modo, rival, marcador, tus números y si fuiste MVP.", 17, Color(WHITE, 0.7)))
+		return
+	var sc := ScrollContainer.new()
+	sc.name = "HistoryScroll"
+	sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	vb.add_child(sc)
+	var list := VBoxContainer.new()
+	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	list.add_theme_constant_override("separation", 4)
+	sc.add_child(list)
+	for e in h:
+		if not e is Dictionary:
+			continue
+		var won := bool(e.get("won", false))
+		var sco: Array = e.get("score", [0, 0])
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 10)
+		list.add_child(row)
+		var wl := _label("V" if won else "D", 22, Color("#2fbf5a") if won else Color("#ff4d4d"), f_big)
+		wl.custom_minimum_size = Vector2(26, 0)
+		row.add_child(wl)
+		var mid := VBoxContainer.new()
+		mid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		mid.add_theme_constant_override("separation", 0)
+		row.add_child(mid)
+		var cname := str(Db.chars.get(str(e.get("cid", "")), {}).get("name", e.get("cid", "")))
+		mid.add_child(_label("%s · %dx%d · %s  %d-%d  vs %s" % [str(e.get("mode", "")), int(e.get("fmt", 3)), int(e.get("fmt", 3)), cname,
+			int(sco[0]) if sco.size() > 0 else 0, int(sco[1]) if sco.size() > 1 else 0, str(e.get("rival", ""))], 17, WHITE, f_txt))
+		mid.add_child(_label("%s · %d PTS · %d REB · %d AST · %d ROB · %d TAP%s" % [str(e.get("date", "")), int(e.get("pts", 0)), int(e.get("reb", 0)),
+			int(e.get("ast", 0)), int(e.get("stl", 0)), int(e.get("blk", 0)), "  ★ MVP" if bool(e.get("mvp", false)) else ""], 15, Color(WHITE, 0.62), f_semi))
+
+func _pass_pending() -> int:
+	var n := 0
+	for i in range(1, Save.pass_tier() + 1):
+		if Save.pass_can_claim(i):
+			n += 1
+	return n
+
+## (v0.22) RIOT PASS: pase de temporada GRATIS. Se llena con la misma XP que ganas jugando.
+func _page_riotpass() -> void:
+	var p := _new_page()
+	_header(p, "RIOT PASS")
+	var vs := get_viewport().get_visible_rect().size
+	var pd := Save.pass_def()
+	var tiers := Save.pass_tiers()
+	var tier := Save.pass_tier()
+	var pg := Save.pass_progress()
+	var sub := _label(str(pd.get("name", "TEMPORADA 1")) + " · GRATIS: no hay pase de pago ni compras", 22, Color("#ffd35c"), f_big)
+	sub.position = Vector2(420, 30)
+	p.add_child(sub)
+	if quest_msg != "":
+		var qm := _label(quest_msg, 20, Color("#7dff9a"), f_big)
+		qm.name = "PassMsg"
+		qm.position = Vector2(420, 62)
+		p.add_child(qm)
+		quest_msg = ""
+	# barra del nivel actual
+	var top := _painter(p, Rect2(48, 104, vs.x - 96, 70), func(cc):
+		cc.draw_rect(Rect2(0, 0, vs.x - 96, 70), Color(InkButton.INK, 0.7))
+		cc.draw_string(f_big, Vector2(16, 44), "NIVEL %d / %d" % [tier, tiers.size()], HORIZONTAL_ALIGNMENT_LEFT, -1, 34, WHITE)
+		var bx := 280.0
+		var bw := minf(520.0, vs.x - 96 - bx - 300)
+		cc.draw_rect(Rect2(bx, 26, bw, 18), Color(WHITE, 0.15))
+		cc.draw_rect(Rect2(bx, 26, bw * float(pg.x) / maxf(1.0, float(pg.y)), 18), ORANGE)
+		var t := "COMPLETO" if tier >= tiers.size() else "%d / %d XP para el nivel %d" % [pg.x, pg.y, tier + 1]
+		cc.draw_string(f_semi, Vector2(bx + bw + 16, 42), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(WHITE, 0.75)))
+	top.name = "PassTop"
+	var pend := _pass_pending()
+	if pend > 0:
+		var all := _button("RECOGER TODO (%d)" % pend, func():
+			var got := 0
+			for i in range(1, Save.pass_tier() + 1):
+				if Save.pass_can_claim(i):
+					Save.pass_claim(i)
+					got += 1
+			Sfx.play("reward", -4.0)
+			quest_msg = "RECOGIDOS %d NIVELES" % got
+			go("riotpass"), Color("#2fbf5a"), 20, 240)
+		all.name = "PassClaimAll"
+		all.position = Vector2(vs.x - 48 - 250, 114)
+		all.size = Vector2(240, 50)
+		p.add_child(all)
+	# fila de niveles con desplazamiento horizontal
+	var sc := ScrollContainer.new()
+	sc.name = "PassScroll"
+	sc.position = Vector2(48, 186)
+	sc.size = Vector2(vs.x - 96, 262)
+	sc.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	p.add_child(sc)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
+	sc.add_child(row)
+	for i in tiers.size():
+		var n := i + 1
+		var t: Dictionary = tiers[i]
+		var reached := n <= tier
+		var claimed := Save.pass_claimed(n)
+		var special := t.has("skill") or n % 10 == 0
+		var card := PanelContainer.new()
+		card.name = "Tier_%d" % n
+		var sb := _panel_style(0.92)
+		sb.bg_color = Color("#3a2a12") if special else Color(ASPHALT, 0.92)
+		if reached and not claimed:
+			sb.border_color = Color("#2fbf5a")
+			sb.set_border_width_all(3)
+		elif special:
+			sb.border_color = Color("#ffb21a")
+			sb.set_border_width_all(2)
+		card.add_theme_stylebox_override("panel", sb)
+		card.custom_minimum_size = Vector2(150, 250)
+		row.add_child(card)
+		var vb := VBoxContainer.new()
+		vb.add_theme_constant_override("separation", 6)
+		card.add_child(vb)
+		vb.add_child(_label("NIVEL %d" % n, 24, ORANGE if reached else Color(WHITE, 0.5), f_big))
+		var gk := "coin"
+		if t.has("skill"):
+			gk = "star"
+		elif int(t.get("gems", 0)) > 0:
+			gk = "gem"
+		elif not (t.get("bag", {}) as Dictionary).is_empty():
+			gk = "bag"
+		var ic := _painter(vb, Rect2(0, 0, 130, 56), func(cc):
+			Glyph.draw_glyph(cc, gk, Vector2(65, 28), 24, Color("#ffd35c") if special else Color(WHITE, 0.85)))
+		ic.custom_minimum_size = Vector2(130, 56)
+		var rl := _label(Save.pass_reward_text(t), 16, WHITE if reached else Color(WHITE, 0.6), f_semi)
+		rl.autowrap_mode = TextServer.AUTOWRAP_WORD
+		rl.custom_minimum_size = Vector2(130, 70)
+		vb.add_child(rl)
+		if claimed:
+			vb.add_child(_label("✓ RECOGIDO", 18, Color("#7dff9a"), f_big))
+		elif reached:
+			var nn := n
+			var cb := _button("RECOGER", func():
+				var res := Save.pass_claim(nn)
+				Sfx.play("reward", -4.0)
+				quest_msg = "NIVEL %d: %s" % [nn, Save.pass_reward_text(Save.pass_tiers()[nn - 1])]
+				if res.has("skill"):
+					quest_msg += " · equípala en HABILIDADES"
+				go("riotpass"), Color("#2fbf5a"), 18, 130)
+			cb.name = "Claim_%d" % n
+			cb.custom_minimum_size = Vector2(130, 44)
+			vb.add_child(cb)
+		else:
+			vb.add_child(_label("🔒 %d XP" % (n * int(pd.get("xp_per_tier", 350))), 16, Color(WHITE, 0.45), f_semi))
+	# lleva la fila al primer nivel pendiente
+	var first := clampi(tier - 1, 0, maxi(0, tiers.size() - 1))
+	for i in range(1, tier + 1):
+		if Save.pass_can_claim(i):
+			first = i - 1
+			break
+	sc.set_deferred("scroll_horizontal", int(first * 160))
+	var info := _wrap("Cómo se llena: con la misma experiencia de cuenta que ganas en cualquier partido, desafío, ejercicio o misión (%d XP por nivel). Todo es gratis y local; no hay versión de pago, ni compras, ni temporada en línea. Las celebraciones de los niveles 5, 15 y 25 se equipan en HABILIDADES." % int(pd.get("xp_per_tier", 350)), 17, Color(WHITE, 0.72))
+	info.position = Vector2(48, 456)
+	info.size = Vector2(vs.x - 96, 60)
+	p.add_child(info)
 
 # ------------------------------------------------------------------ misiones y logros (v0.11)
 
@@ -2242,6 +2456,9 @@ func _page_settings() -> void:
 	vb.add_child(_choice("SACUDIDA CÁMARA", "shake", [[true, "SÍ"], [false, "NO"]]))
 	vb.add_child(_choice("CALIDAD", "quality", [["low", "BAJA"], ["medium", "MEDIA"], ["high", "ALTA"]]))
 	vb.add_child(_slider("VOLUMEN", "sfx", 0.0, 1.0, 0.05))
+	vb.add_child(_slider("MÚSICA", "music", 0.0, 1.0, 0.05))
+	vb.add_child(_choice("REPETICIONES", "replays", [[true, "SÍ"], [false, "NO"]]))
+	vb.add_child(_label("Repetición a cámara lenta de los mates (toca la pantalla para saltarla). La música es propia, generada para el juego.", 17, Color(WHITE, 0.65), f_semi))
 	vb.add_child(_choice("PÚBLICO", "crowd", [[true, "SÍ"], [false, "NO"]]))
 	vb.add_child(_label("Los 4 botones no se mueven; su función cambia según la situación (el botón parpadea al cambiar):", 18, Color(WHITE, 0.8), f_semi))
 	vb.add_child(_label("Con balón: TIRAR (toque = finta, mantener = tiro) · PASAR · REGATE + dirección del joystick (o ESPALDAS cerca de la zona) · SPRINT", 18, Color(WHITE, 0.7), f_semi))
@@ -2266,7 +2483,9 @@ func _slider(title: String, key: String, lo: float, hi: float, step: float) -> C
 	hb.add_child(v)
 	s.value_changed.connect(func(x: float):
 		v.text = "%.2f" % x
-		Save.set_setting(key, x))
+		Save.set_setting(key, x)
+		if key == "music":
+			Sfx.music_refresh())
 	return hb
 
 ## (v0.15) Línea bajo el selector de cancha: nombre y ambiente.

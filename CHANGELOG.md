@@ -1,5 +1,24 @@
 # Cambios
 
+## v0.22 · 2026-12-18 · Repeticiones, celebraciones, música, RIOT PASS gratis y perfil
+- **Repetición de los mates** y alley-oops: a cámara lenta (×0,5), desde una cámara baja que encuadra la carrera
+  y el aro y gira despacio, con bandas negras. Graba los últimos 4 s (posición, giro, animación y su punto, balón)
+  y repite 1,6 s antes del mate y 0,8 s después. El partido se para mientras dura (no corre el reloj) y se esconden
+  el marcador y los mandos. **Tocar la pantalla la salta.** Se apaga en AJUSTES → REPETICIONES. No graba sin
+  pantalla (pruebas, simulaciones) ni en el entrenamiento (salvo el concurso de mates).
+- **3 celebraciones nuevas** hechas en Blender para los 7 personajes: **Bíceps** (`cel_flex`), **Silencio**
+  (`cel_shh`, dedo en los labios) y **Corazón** (`cel_chest`, golpe en el pecho y señalar). Solo estéticas.
+- **Música propia** generada con `tools/gen_music.py` (numpy + ffmpeg): menú (86 BPM, re menor, 44,7 s) y partido
+  (98 BPM, mi menor, 39,2 s), en bucle sin corte y con fundido al cambiar. Volumen en AJUSTES → MÚSICA.
+- **RIOT PASS gratis** (botón nuevo en la barra de la portada, con aviso de niveles por recoger): «TEMPORADA 1 ·
+  ASFALTO», 30 niveles de 350 XP que se llenan con la misma XP de cuenta que ya ganas jugando. Monedas, gemas,
+  objetos de la bolsa y las 3 celebraciones (niveles 5, 15 y 25). RECOGER por nivel o RECOGER TODO. **No hay
+  pase de pago ni compras**; cada nivel se cobra una vez aunque se toque el guardado.
+- **PERFIL** ampliado: récords (mejor partido, MVP, personaje favorito, nivel del pase, celebraciones) e
+  **historial de los 30 últimos partidos** (modo, formato, personaje, marcador, rival, fecha, tus números, MVP).
+- Guardado: `pass` (xp, niveles recogidos) e `history`, limpiados al cargar; ajustes `music` y `replays`.
+- VEX y MIRA ahora generan mipmaps de su textura (como los otros 5).
+
 ## v0.21 · 2026-12-18 · STORY MODE de 8 capítulos × 5 desafíos
 - La carrera pasa a llamarse **STORY MODE** y tiene **8 capítulos y 40 desafíos** (antes 2 y 10). Capítulos nuevos:
   3 EL MUELLE DE PIER 9, 4 LA AZOTEA DE SKYLINE, 5 LA COPA DEL RÍO, 6 NOCHE DE APAGÓN, 7 LA LIGA DE LA CIUDAD y

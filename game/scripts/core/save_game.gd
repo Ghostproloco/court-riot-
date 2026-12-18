@@ -35,6 +35,7 @@ func defaults() -> Dictionary:
 			"joystick": "floating", "deadzone": 0.15, "ui_scale": 1.0, "opacity": 0.85, "button_size": 1.0,
 			"shake": true, "quality": "medium", "difficulty": "normal", "minutes": 3, "target": 21,
 			"sfx": 0.8, "crowd": true, "meter": true,      # (v0.14) medidor visible: soltar a tiempo importa
+			"music": 0.5, "replays": true,                # (v0.22) música propia y repeticiones de mates
 			"control": "single", "format": 3,
 			"drib_wheel": "training",    # (v0.5) rueda de regates junto al joystick: always | training | never
 			"guard_arc": true,           # (v0.7) arco de defensa delante del rival que marcas
@@ -58,7 +59,10 @@ func defaults() -> Dictionary:
 		"missions": {"day": "", "list": [], "progress": {}, "claimed": []},   # misiones del día
 		"achievements": {},    # id de logro -> niveles ya recogidos (0-3)
 		# v0.18 (esquema 6, campo nuevo con valor por defecto): estado de los modos offline (scripts/modes)
-		"modes": {}
+		"modes": {},
+		# v0.22 (esquema 6, campos nuevos con valor por defecto)
+		"pass": {"season": 1, "xp": 0, "claimed": []},   # RIOT PASS gratuito: XP de la temporada y niveles recogidos
+		"history": []          # últimos partidos (los más recientes al principio), para el PERFIL
 	}
 
 func load_game() -> void:
@@ -168,6 +172,21 @@ func _sanitize(d: Dictionary) -> Dictionary:
 	s["vibration"] = bool(s.get("vibration", true))
 	s["button_size"] = clampf(float(s["button_size"]), 0.7, 1.5)
 	s["sfx"] = clampf(float(s["sfx"]), 0.0, 1.0)
+	s["music"] = clampf(float(s.get("music", 0.5)), 0.0, 1.0)
+	s["replays"] = bool(s.get("replays", true))
+	# (v0.22) pase y historial: valores dentro de rango y sin basura
+	var ps: Dictionary = d["pass"]
+	ps["xp"] = maxi(0, int(ps.get("xp", 0)))
+	var cl := []
+	for n in ps.get("claimed", []):
+		if (typeof(n) == TYPE_INT or typeof(n) == TYPE_FLOAT) and int(n) >= 1 and int(n) <= 100 and not int(n) in cl:
+			cl.append(int(n))
+	ps["claimed"] = cl
+	var hist := []
+	for e in d["history"]:
+		if e is Dictionary and hist.size() < 30:
+			hist.append(e)
+	d["history"] = hist
 	s["minutes"] = clampi(int(s["minutes"]), 1, 10)
 	s["target"] = clampi(int(s["target"]), 7, 33)
 	s["guard_arc"] = bool(s.get("guard_arc", true))
@@ -239,6 +258,8 @@ func add_xp(amount: int) -> Dictionary:
 	var p: Dictionary = data["profile"]
 	var before: int = p["level"]
 	p["xp"] = int(p["xp"]) + amount
+	if amount > 0 and data.has("pass") and data["pass"] is Dictionary:
+		data["pass"]["xp"] = int(data["pass"].get("xp", 0)) + amount    # (v0.22) la misma XP llena el RIOT PASS
 	while p["xp"] >= xp_for_next(p["level"]):
 		p["xp"] -= xp_for_next(p["level"])
 		p["level"] += 1
@@ -251,6 +272,71 @@ func add_xp(amount: int) -> Dictionary:
 
 # ------------------------------------------------------------------ habilidades y monedas (economía LOCAL de prueba)
 # Todo esto vive en el guardado del dispositivo: se puede manipular. No vale para nada competitivo ni online.
+
+# ------------------------------------------------------------------ (v0.22) RIOT PASS gratuito e historial
+
+func pass_def() -> Dictionary:
+	return Db.economy.get("riot_pass", {})
+
+func pass_tiers() -> Array:
+	return pass_def().get("tiers", [])
+
+## Nivel alcanzado del pase (0..30) y XP dentro del nivel actual.
+func pass_tier() -> int:
+	var per := maxi(1, int(pass_def().get("xp_per_tier", 350)))
+	return mini(pass_tiers().size(), int(data["pass"].get("xp", 0)) / per)
+
+func pass_progress() -> Vector2i:
+	var per := maxi(1, int(pass_def().get("xp_per_tier", 350)))
+	if pass_tier() >= pass_tiers().size():
+		return Vector2i(per, per)
+	return Vector2i(int(data["pass"].get("xp", 0)) % per, per)
+
+func pass_claimed(n: int) -> bool:
+	return n in (data["pass"].get("claimed", []) as Array)
+
+func pass_can_claim(n: int) -> bool:
+	return n >= 1 and n <= pass_tier() and not pass_claimed(n)
+
+## Recoge el premio del nivel n (una vez). Puede incluir monedas, gemas, objetos y una celebración.
+func pass_claim(n: int) -> Dictionary:
+	if not pass_can_claim(n):
+		return {"granted": false}
+	var t: Dictionary = pass_tiers()[n - 1]
+	var r := {"coins": int(t.get("coins", 0)), "gems": int(t.get("gems", 0)), "bag": (t.get("bag", {}) as Dictionary).duplicate()}
+	var out := grant("pass:%d:%d" % [int(pass_def().get("season", 1)), n], r)
+	(data["pass"]["claimed"] as Array).append(n)
+	if t.has("skill") and Db.skills.has(str(t["skill"])):
+		var sid := str(t["skill"])
+		if not skill_unlocked(sid):
+			data["skills"][sid] = {"level": 1}
+		out["skill"] = sid
+	save_game()
+	return out
+
+func pass_reward_text(t: Dictionary) -> String:
+	var parts := []
+	if int(t.get("coins", 0)) > 0:
+		parts.append("%d monedas" % int(t["coins"]))
+	if int(t.get("gems", 0)) > 0:
+		parts.append("%d gemas" % int(t["gems"]))
+	for k in (t.get("bag", {}) as Dictionary).keys():
+		parts.append("%d× %s" % [int(t["bag"][k]), str(Db.economy.get("items", {}).get(k, {}).get("name", k)).to_lower()])
+	if t.has("skill"):
+		parts.append("celebración «%s»" % str(Db.skills.get(str(t["skill"]), {}).get("name", t["skill"])))
+	return " + ".join(parts)
+
+## Guarda un partido en el historial (máximo 30, el más reciente primero).
+func add_history(e: Dictionary) -> void:
+	if not data.has("history") or not data["history"] is Array:
+		data["history"] = []
+	var h: Array = data["history"]
+	for x in h:
+		if x is Dictionary and str(x.get("id", "")) != "" and str(x.get("id", "")) == str(e.get("id", "")):
+			return       # el mismo partido no se guarda dos veces
+	h.push_front(e)
+	while h.size() > 30:
+		h.pop_back()
 
 func skill_level(id: String) -> int:
 	var e = data["skills"].get(id)

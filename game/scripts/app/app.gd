@@ -28,6 +28,7 @@ func show_menu(page := "main") -> void:
 	var m := MainMenu.new()
 	m.start_page = page
 	_swap(m)
+	Sfx.music("menu")        # (v0.22)
 
 func start_match(cfg: Dictionary) -> void:
 	Save.save_game()
@@ -42,3 +43,4 @@ func start_match(cfg: Dictionary) -> void:
 	var m := Match.new()
 	m.configure(c)
 	_swap(m)
+	Sfx.music("match", -7.0)   # (v0.22) más baja en el partido: que se oigan el balón y el público

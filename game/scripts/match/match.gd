@@ -34,6 +34,7 @@ var last_pass := {}          # {passer, time} para asistencias
 var last_shot := {}
 var sim_time := 0.0
 var paused := false
+var replay: Replay = null      # (v0.22) repetición de los mates
 var log_events: Array = []   # para pruebas y depuración
 var log_listener := Callable()  # opcional: recibe cada evento (pruebas y herramientas de medida)
 var invariant_errors: Array = []
@@ -132,6 +133,9 @@ func _ready() -> void:
 		add_child(cam)
 		cam.game = self
 		cam.current = true
+		replay = Replay.new()
+		add_child(replay)
+		replay.setup(self)
 		hud = Hud.new()
 		add_child(hud)
 		hud.setup(self)
@@ -350,6 +354,9 @@ func step(dt: float) -> void:
 func _process(dt: float) -> void:
 	if headless:
 		return
+	if replay != null and replay.playing:
+		replay.tick(dt)
+		return
 	for p in players:
 		p.visual.update(dt)
 		p.visual.set_controlled(p == controlled)
@@ -360,6 +367,8 @@ func _process(dt: float) -> void:
 		ball.use_visual_override = false
 	ball.update_visual(dt)
 	_update_arc()
+	if replay != null:
+		replay.record(dt)
 
 # ------------------------------------------------------------------ arco de defensa (v0.7)
 
@@ -1690,6 +1699,9 @@ func _on_scored(shot: Dictionary) -> void:
 		if not headless:
 			Sfx.play("swish", -2.0)
 			Sfx.play("cheer", -6.0 if team == 0 else -12.0)
+			# (v0.22) repetición a cámara lenta de los mates (en el laboratorio y el entrenamiento, no)
+			if replay != null and shot.get("dunk", false) and (not training or str(cfg.get("mode", "")) == "dunk"):
+				replay.trigger(p)
 			if world != null:
 				world.crowd_hype(1.0)
 			if fx != null and not shot.get("dunk", false):
