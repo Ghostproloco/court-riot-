@@ -115,7 +115,8 @@ body {
 		<script>
 const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":33872160,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const GODOT_THREADS_ENABLED = false;
-const CR_PROG = {pack: 0, packTotal: 45162906, wasm: 0, wasmTotal: (GODOT_CONFIG.fileSizes || {})['index.wasm'] || 0};
+const CR_PARTS = ["index.data.js", "index.data2.js"];
+const CR_PROG = {pack: 0, packTotal: 45162936, wasm: 0, wasmTotal: (GODOT_CONFIG.fileSizes || {})['index.wasm'] || 0};
 function crShowProgress() {
 	const bar = document.getElementById('status-progress');
 	const txt = document.getElementById('cr-load');
@@ -138,35 +139,43 @@ function crDecode(b64) {
 	for (let i = 0; i < bin.length; i++) { out[i] = bin.charCodeAt(i); }
 	return out.buffer;
 }
-function loadPackScript() {
+function crJoin(bufs) {
+	let n = 0;
+	for (const b of bufs) { n += b.byteLength; }
+	const out = new Uint8Array(n);
+	let o = 0;
+	for (const b of bufs) { out.set(new Uint8Array(b), o); o += b.byteLength; }
+	return out.buffer;
+}
+function loadPartScript(name) {
 	return new Promise(function (resolve, reject) {
 		const sc = document.createElement('script');
-		sc.src = 'index.data.js';
+		sc.src = name;
 		sc.onload = function () {
 			const buf = crDecode(window.COURT_RIOT_PCK);
 			window.COURT_RIOT_PCK = null;
-			CR_PROG.pack = CR_PROG.packTotal;
-			crShowProgress();
 			resolve(buf);
 		};
-		sc.onerror = function () { reject(new Error('No se pudo cargar index.data.js')); };
+		sc.onerror = function () { reject(new Error('No se pudo cargar ' + name)); };
 		document.head.appendChild(sc);
 	});
 }
-function loadPack() {
+function loadPart(name, base) {
 	return new Promise(function (resolve, reject) {
+		const fallback = function () {
+			loadPartScript(name).then(resolve, reject);
+		};
 		let xhr;
 		try {
 			xhr = new XMLHttpRequest();
-			xhr.open('GET', 'index.data.js');
+			xhr.open('GET', name);
 			xhr.responseType = 'text';
 		} catch (e) {
-			loadPackScript().then(resolve, reject);
+			fallback();
 			return;
 		}
 		xhr.onprogress = function (e) {
-			CR_PROG.pack = e.loaded;
-			if (e.lengthComputable && e.total > 0) { CR_PROG.packTotal = e.total; }
+			CR_PROG.pack = base + e.loaded;
 			crShowProgress();
 		};
 		xhr.onload = function () {
@@ -174,15 +183,32 @@ function loadPack() {
 			const a = t.indexOf('"');
 			const b = t.lastIndexOf('"');
 			if (xhr.status >= 400 || a < 0 || b <= a) {
-				loadPackScript().then(resolve, reject);
+				fallback();
 				return;
 			}
-			CR_PROG.pack = CR_PROG.packTotal;
-			crShowProgress();
 			resolve(crDecode(t.substring(a + 1, b)));
 		};
-		xhr.onerror = function () { loadPackScript().then(resolve, reject); };
+		xhr.onerror = fallback;
 		xhr.send();
+	});
+}
+function loadPack() {
+	const bufs = [];
+	let base = 0;
+	let chain = Promise.resolve();
+	CR_PARTS.forEach(function (name) {
+		chain = chain.then(function () {
+			return loadPart(name, base);
+		}).then(function (buf) {
+			bufs.push(buf);
+			base = CR_PROG.pack = Math.max(CR_PROG.pack, base + Math.ceil(buf.byteLength * 4 / 3));
+			crShowProgress();
+		});
+	});
+	return chain.then(function () {
+		CR_PROG.pack = CR_PROG.packTotal;
+		crShowProgress();
+		return crJoin(bufs);
 	});
 }
 
