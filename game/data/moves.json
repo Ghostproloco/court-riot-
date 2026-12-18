@@ -1,0 +1,94 @@
+{
+ "_nota": "(Reborn, fase C) Movimientos por nivel del personaje. Las formas de tiro comparten los tiempos de «shoot» (despegue, soltar, caída): cambian la animación, el ritmo (tempo) y cuánto pesa la presión del defensor (contest) o el acierto base (prob). Se equipa una por personaje en MOVIMIENTOS.",
+ "shots": [
+  {
+   "id": "base",
+   "name": "CLÁSICO",
+   "level": 1,
+   "anim": "shoot",
+   "tempo": 1.0,
+   "contest": 1.0,
+   "prob": 1.0,
+   "desc": "Tu tiro de siempre: flexión, subida y muñeca. Equilibrado.",
+   "show": [
+    "sin cambios: la referencia"
+   ]
+  },
+  {
+   "id": "quick",
+   "name": "RÁPIDO",
+   "level": 3,
+   "anim": "shoot_quick",
+   "tempo": 1.12,
+   "contest": 1.0,
+   "prob": 0.97,
+   "desc": "Casi sin flexión, el balón sale desde la frente. Llega antes de que el defensor cierre, pero es algo menos preciso.",
+   "show": [
+    "sale un 12 % antes",
+    "acierto base ×0,97"
+   ]
+  },
+  {
+   "id": "high",
+   "name": "ALTO",
+   "level": 5,
+   "anim": "shoot_high",
+   "tempo": 0.93,
+   "contest": 0.85,
+   "prob": 1.0,
+   "desc": "Flexión profunda y el balón sale por encima de la cabeza con el brazo vertical. Cuesta taparlo, pero tarda más.",
+   "show": [
+    "presión del defensor ×0,85",
+    "sale un 7 % más tarde"
+   ]
+  }
+ ],
+ "dunks": [
+  {
+   "id": "dunk",
+   "name": "DOS MANOS",
+   "anim": "dunk",
+   "how": "Siempre: el mate de referencia cuando llegas al aro con un defensor cerca."
+  },
+  {
+   "id": "dunk_one",
+   "name": "UNA MANO LANZADO",
+   "anim": "dunk_one",
+   "how": "Sale solo: llegas en carrera rápida (más de 4,2 m/s) y nadie a menos de 1,6 m."
+  },
+  {
+   "id": "dunk_tomahawk",
+   "name": "HACHAZO",
+   "anim": "dunk_tomahawk",
+   "how": "Con la habilidad Hachazo: con defensor encima o saltando desde lejos.",
+   "skill": "dk_tomahawk"
+  },
+  {
+   "id": "dunk_windmill",
+   "name": "MOLINO",
+   "anim": "dunk_windmill",
+   "how": "Con la habilidad Molino lista y nadie a menos de 2,5 m.",
+   "skill": "dk_molino"
+  },
+  {
+   "id": "alley_one",
+   "name": "ALLEY-OOP A UNA MANO",
+   "anim": "alley_one",
+   "how": "Alley-oop recibido desde el ala, sin presión."
+  },
+  {
+   "id": "alley_tomahawk",
+   "name": "ALLEY-OOP HACHAZO",
+   "anim": "alley_tomahawk",
+   "how": "Alley-oop con la habilidad Hachazo.",
+   "skill": "dk_tomahawk"
+  },
+  {
+   "id": "alley_windmill",
+   "name": "ALLEY-OOP MOLINO",
+   "anim": "alley_windmill",
+   "how": "Alley-oop con Molino listo y nadie cerca del punto de recepción.",
+   "skill": "dk_molino"
+  }
+ ]
+}

@@ -407,6 +407,30 @@ def definitions(rig, style=None):
         [(0, HOLD), (7, s_g), (10, s_to), (15, s_set), (17, s_rel), (24, s_air), (27, s_land), (36, STANCE)], 36),
         ev={"takeoff": 10 / FPS, "release": 16 / FPS, "land": 27 / FPS}, two_hand_until="release")
 
+    # (Reborn) FORMAS DE TIRO por nivel (data/moves.json). Mismos fotogramas y eventos que «shoot»: el juego
+    # usa los tiempos de «shoot» y solo cambia la animación, el ritmo y la presión del defensor.
+    # RÁPIDO: casi sin flexión, el balón sale desde la frente, sin estirar del todo el brazo.
+    q_g = S(over(HOLDB, drop=0.04, lean=5, head_x=-12), **two((0, -0.26, 1.24)))
+    q_to = S(over(TOB, toe_=24), **two((0, -0.22, 1.5)))
+    q_set = S(over(TOB, fz_=0.02, toe_=22, head_x=-15, lean=4), **two((0, -0.2, 1.74)))
+    q_rel = over(q_set, afR=150 + ST["follow"], aoR=-24, elR=22, wfR=60 + ST["flick"], fingR=0, atR=10,
+                 afL=118, elL=48, lean=4)
+    q_air = over(q_rel, fzL=0.04, fzR=0.02, fyL=0.04)
+    A["shoot_quick"] = dict(len=36, loop=False, f=keys_anim(
+        [(0, HOLD), (7, q_g), (10, q_to), (15, q_set), (17, q_rel), (24, q_air), (27, s_land), (36, STANCE)], 36),
+        ev={"takeoff": 10 / FPS, "release": 16 / FPS, "land": 27 / FPS}, two_hand_until="release")
+    # ALTO: flexión profunda, el balón sube por encima de la cabeza y sale con el brazo vertical; la otra mano
+    # acompaña arriba (más difícil de tapar, más lento)
+    h_g = S(over(HOLDB, drop=0.31, lean=19, head_x=-20), **two((0, -0.25, 0.88)))
+    h_to = S(over(TOB, toe_=42, drop=-0.03), **two((0, -0.18, 1.66)))
+    h_set = S(over(TOB, fz_=0.07, toe_=34, head_x=-20, lean=0, drop=-0.03), **two((0, -0.08, 2.12)))
+    h_rel = over(h_set, afR=178 + ST["follow"] * 0.3, aoR=-22, elR=2, wfR=58 + ST["flick"], fingR=0, atR=8,
+                 afL=162, aoL=-14, elL=24, lean=-1)
+    h_air = over(h_rel, fzL=0.09, fzR=0.06, fyL=0.05, fyR=-0.02)
+    A["shoot_high"] = dict(len=36, loop=False, f=keys_anim(
+        [(0, HOLD), (7, h_g), (10, h_to), (15, h_set), (17, h_rel), (24, h_air), (27, s_land), (36, STANCE)], 36),
+        ev={"takeoff": 10 / FPS, "release": 16 / FPS, "land": 27 / FPS}, two_hand_until="release")
+
     # BANDEJA (despegue con la izquierda, sube la rodilla derecha, deja el balón con la derecha)
     l0 = S(over(HOLDB, drop=0.1, lean=16), **two((0, -0.30, 1.08)))
     LTO = over(HOLDB, drop=0.02, lean=8, fyL=-0.05, toeL=35, fyR=0.3, fzR=0.38, toeR=10)
@@ -925,6 +949,19 @@ def dribbles(A, S, cr0, d_keys):
                         ev={"recover": 15 / FPS}, ball=[])
     A["stumble_L"] = dict(A["stumble"])
     A["stumble_L"]["f"] = lambda fr: mirror(A["stumble"]["f"](fr))
+
+    # (Reborn) TOBILLOS ROTOS (grado 3): el pie del lado al que iba resbala, cae sobre la rodilla, apoya la mano
+    # en el suelo y se levanta. Misma dirección que «stumble» (hacia +x); «ankle_fall_L» es el espejo.
+    af1 = over(DEFENSE, drop=0.26, lean=6, bend=-20, hroll=-12, twist=-18, fxR=0.48, fyL=0.12, fzL=0.14, toeR=0,
+               aoL=48, afL=22, elL=34, aoR=40, afR=15, elR=30, head_z=-24, head_x=-6)
+    af2 = over(af1, drop=0.52, lean=28, bend=-26, hroll=-16, fxR=0.42, fxL=0.0, fzL=0.0, fyL=-0.12, toeL=40,
+               aoR=22, afR=40, elR=8, wfR=-40, aoL=42, afL=34, elL=48, head_z=-14, head_x=-18)
+    af3 = over(af2, drop=0.50, lean=32, bend=-22, head_x=-24)
+    af4 = over(DEFENSE, drop=0.30, lean=24, bend=-8, fxR=0.2, aoR=30, afR=30, elR=30)
+    A["ankle_fall"] = dict(len=28, loop=False, f=keys_anim([(0, DEFENSE), (4, af1), (9, af2), (14, af3), (21, af4), (28, DEFENSE)], 28),
+                           ev={"recover": 21 / FPS}, ball=[])
+    A["ankle_fall_L"] = dict(A["ankle_fall"])
+    A["ankle_fall_L"]["f"] = lambda fr: mirror(A["ankle_fall"]["f"](fr))
 
 
 # ----------------------------------------------------------------- aplicar al esqueleto

@@ -15,6 +15,16 @@
   frenada a 4 MB/s); **no en Safari**. La descarga total es de **73,6 MB** (paquete de 45 MB en base64 + motor de
   32 MB): en datos móviles es mucho, y en un iPhone con poca memoria puede no arrancar (sin probar).
 
+## v0.27 (formas de tiro, MOVIMIENTOS, caída)
+- La IA tira siempre con la forma de serie: las formas RÁPIDO y ALTO solo las usa quien juega.
+- Las formas de tiro se diferencian en la flexión y en el punto de suelta; el salto (altura) lo pone el juego y es
+  igual en las tres.
+- En la caída de grado 3 la mano apoya «cerca» del suelo según el personaje; no hay contacto exacto (sin IK de mano).
+- En la vista previa de MOVIMIENTOS el personaje lleva el balón en la mano también en la caída y en algunos mates de
+  alley-oop (en el partido el balón va donde debe).
+- Los regates no se desbloquean por nivel todavía: dependen de la posición y de las habilidades.
+- No probado en un móvil real.
+
 ## v0.25 (PROJECT REBORN, fases A y B)
 - (v0.26) **Caras**: ya tienen rasgos propios (ojos, mandíbula, barbilla, cejas), pero los cambios son moderados y
   no hay expresiones que cambien durante el partido. La nariz no se toca. El peinado nuevo de ZURI (mechones hacia

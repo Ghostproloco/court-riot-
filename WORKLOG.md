@@ -2,6 +2,29 @@
 
 Qué se hizo, cómo se comprobó y qué no se comprobó. Lo más reciente arriba.
 
+## 2026-12-18 · v0.27 · Reborn C: formas de tiro, MOVIMIENTOS y caída
+
+### Hecho
+- `blender/anims.py`: `shoot_quick`, `shoot_high` (mismos fotogramas y eventos que `shoot`) y `ankle_fall` con su
+  espejo `ankle_fall_L`. Los 9 reconstruidos (67 animaciones cada uno).
+- `data/moves.json` (formas de tiro y catálogo de mates), `Db.shot_forms`, `Save.shot_form*`, `Player.shot_form`,
+  `cfg.shot_form`; `PlayerVisual.SHOOTS` y la caída en el grado 3.
+- `menu._page_moves` (TIROS / REGATES / MATES) con botones en PERSONAJES y HABILIDADES.
+- Pruebas nuevas en `tests/tests_reborn.gd`; capturas `tools/shots_v27.tscn`.
+
+### Cómo se comprobó
+- Batería completa: 1469 bien, 0 fallos; `--solo-reborn`: 88; `--solo-v20` (STREET LAB): 56.
+- Soak de 30 partidos y mono: 0 problemas.
+- Capturas de la pantalla MOVIMIENTOS (`tools/shots_v27.tscn`), que además pulsa PROBAR y comprueba que el
+  partido es STREET LAB con la forma RÁPIDO.
+- Hojas de fotogramas: `docs/media/reborn/kai_formas_tiro.png` y `kai_caida.png`.
+- Web exportada: carga y partido con toques emulados en Chromium de escritorio (844x390), 0 errores. La pantalla
+  MOVIMIENTOS no se recorrió con toques en la web.
+
+### No comprobado
+- Nada en un iPhone ni en Android reales.
+- La caída y las formas de tiro solo se revisaron a ojo en KAI; en los otros 8, solo con las pruebas automáticas.
+
 ## 2026-12-18 · v0.21 · STORY MODE (8 × 5)
 
 ### Hecho

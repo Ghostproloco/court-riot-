@@ -142,6 +142,7 @@ func go(name: String) -> void:
 		"play": _page_play()
 		"chars": _page_chars()
 		"skills": _page_skills()
+		"moves": _page_moves()
 		"train": _page_train()
 		"custom": _page_custom()
 		"profile": _page_profile()
@@ -408,7 +409,7 @@ func _page_main() -> void:
 	pl.size = Vector2(500, 30)
 	pl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	p.add_child(pl)
-	var ver := _label("v0.26 · prototipo", 15, Color(WHITE, 0.5), f_semi)
+	var ver := _label("v0.27 · prototipo", 15, Color(WHITE, 0.5), f_semi)
 	ver.position = Vector2(W - 150, H - 26)
 	p.add_child(ver)
 	if not login_shown and Save.login_state()["can"]:
@@ -542,6 +543,10 @@ func _page_chars() -> void:
 			go("chars"), ORANGE, 26, 400)
 		b2.alignment = HORIZONTAL_ALIGNMENT_CENTER
 		vb.add_child(b2)
+	if ready:
+		var bm2 := _button("MOVIMIENTOS · TIROS, REGATES, MATES", func(): moves_cid = cid; moves_tab = "shots"; moves_sel = ""; go("moves"), Color("#7a4cff"), 20, 400)
+		bm2.alignment = HORIZONTAL_ALIGNMENT_CENTER
+		vb.add_child(bm2)
 
 func _page_train() -> void:
 	var p := _new_page()
@@ -705,6 +710,10 @@ func _page_skills() -> void:
 		eq.size(), slots, int(Save.data["coins"])], 22, CYAN, f_semi)
 	top.position = Vector2(52, 102)
 	p.add_child(top)
+	var bmv := _button("MOVIMIENTOS", func(): moves_cid = me; go("moves"), Color("#7a4cff"), 18, 190)
+	bmv.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	bmv.position = Vector2(-240, 96)
+	p.add_child(bmv)
 	# lista (izquierda)
 	var sc := ScrollContainer.new()
 	sc.position = Vector2(48, 128)
@@ -851,6 +860,159 @@ func _skill_detail(p: Control, id: String, me: String, pos: String, eq: Array, s
 	elif eq.size() >= slots and not id in eq and lv > 0 and sk["activation"] != "estetica":
 		vb.add_child(_label("Ranuras llenas: al equipar se quita %s." % Db.skills[eq[0]]["name"], 17, Color(WHITE, 0.7), f_semi))
 	vb.add_child(_label("Monedas: se ganan jugando (economía local de prueba, sin dinero real).", 16, Color(WHITE, 0.55), f_semi))
+
+
+# ------------------------------------------------------------------ (Reborn C2) MOVIMIENTOS
+
+var moves_cid := ""            # personaje cuyos movimientos se miran (el de PERSONAJES o el elegido)
+var moves_tab := "shots"       # shots · dribbles · dunks
+var moves_sel := ""
+
+const MOVE_TABS := [["shots", "TIROS"], ["dribbles", "REGATES"], ["dunks", "MATES"]]
+
+## Lista de [id, nombre, anim, estado, ¿disponible?, texto] de la pestaña abierta para un personaje.
+func _moves_rows(cid: String, tab: String) -> Array:
+	var rows: Array = []
+	var pos := Db.position_of(cid)
+	var lvl := Save.char_level(cid)
+	if tab == "shots":
+		var cur := Save.shot_form(cid)
+		for f in Db.shot_forms():
+			var ok: bool = Save.shot_form_unlocked(cid, str(f["id"]))
+			var state := "EQUIPADO" if str(f["id"]) == cur else ("NIVEL %d" % int(f["level"]) if not ok else "DISPONIBLE")
+			rows.append([str(f["id"]), str(f["name"]), str(f["anim"]), state, ok, str(f.get("desc", ""))])
+	elif tab == "dribbles":
+		var doc: Dictionary = Db.dribbles_doc
+		var base: Array = doc["allowed"].get(pos, ["cross"])
+		var extra := {}     # regate → habilidad que lo da
+		for sid in doc.get("skill_unlocks", {}):
+			for m in doc["skill_unlocks"][sid]:
+				if not m in base:
+					extra[m] = sid
+		for sid in doc.get("variants", {}):
+			if doc["variants"][sid] is Dictionary:
+				for m in doc["variants"][sid]:
+					extra[str(doc["variants"][sid][m])] = sid
+		var ids: Array = base.duplicate()
+		for m in extra:
+			if not m in ids:
+				ids.append(m)
+		for m in ids:
+			var d: Dictionary = Db.drib(m)
+			if d.is_empty():
+				continue
+			var how := "De tu posición (%s)." % str(Db.pos_profile(cid).get("name", pos))
+			var ok: bool = m in base
+			var state := "DE SERIE"
+			if extra.has(m):
+				var sid: String = extra[m]
+				var sk: Dictionary = Db.skills.get(sid, {})
+				ok = sid in Save.loadout(cid)
+				state = "EQUIPADO" if ok else "HABILIDAD"
+				how = "Con la habilidad %s%s." % [str(sk.get("name", sid)), "" if Db.skill_fits(sid, cid) else " (no es de tu posición)"]
+			rows.append([m, str(d.get("name", m)).to_upper(), str(d.get("anim", m)), state, ok, str(d.get("desc", "")) + ". " + how])
+	else:
+		for k in Db.moves.get("dunks", []):
+			var sid := str(k.get("skill", ""))
+			var ok: bool = sid == "" or sid in Save.loadout(cid)
+			var dk := float(Db.chars[cid]["attr"].get("dunk", 0)) / 100.0 if float(Db.chars[cid]["attr"].get("dunk", 0)) > 1.0 else float(Db.chars[cid]["attr"].get("dunk", 0))
+			var state := "DE SERIE" if sid == "" else ("EQUIPADO" if ok else "HABILIDAD")
+			var how := str(k["how"])
+			if dk < 0.45:
+				state = "SOLO EN DUNK BATTLE"
+				how += " Con su atributo de mate, %s solo machaca en DUNK BATTLE." % str(Db.chars[cid]["name"])
+			rows.append([str(k["id"]), str(k["name"]), str(k["anim"]), state, ok, how])
+	return rows
+
+func _page_moves() -> void:
+	if moves_cid == "" or not Db.chars.has(moves_cid):
+		moves_cid = Save.data["selected"]
+	var cid := moves_cid
+	if dummy == null or dummy.cid != cid:
+		_build_showcase(cid)
+	var p := _new_page()
+	_header(p, "MOVIMIENTOS")
+	# pestañas
+	for i in MOVE_TABS.size():
+		var t: Array = MOVE_TABS[i]
+		var tb := _button(t[1], func(): moves_tab = t[0]; moves_sel = ""; go("moves"), ORANGE if moves_tab == t[0] else PANEL, 22, 128)
+		tb.position = Vector2(48 + i * 134, 128)
+		p.add_child(tb)
+	var rows := _moves_rows(cid, moves_tab)
+	if rows.is_empty():
+		return
+	var ids := rows.map(func(r): return r[0])
+	if not moves_sel in ids:
+		moves_sel = Save.shot_form(cid) if moves_tab == "shots" else str(ids[0])
+	var sc := ScrollContainer.new()
+	sc.set_anchors_preset(Control.PRESET_LEFT_WIDE)
+	sc.offset_left = 48
+	sc.offset_top = 196
+	sc.offset_right = 48 + 410
+	sc.offset_bottom = -16
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	p.add_child(sc)
+	var list := VBoxContainer.new()
+	list.add_theme_constant_override("separation", 6)
+	sc.add_child(list)
+	var row: Array = rows[0]
+	for r in rows:
+		if r[0] == moves_sel:
+			row = r
+		var bg := ORANGE if r[0] == moves_sel else (Color("#3a2a20") if r[3] == "EQUIPADO" else PANEL)
+		var b := _button("%s   ·   %s" % [r[1], r[3]], func(): moves_sel = r[0]; go("moves"), bg, 20, 400)
+		b.custom_minimum_size = Vector2(400, 52)
+		if not r[4]:
+			b.modulate = Color(1, 1, 1, 0.6)
+		list.add_child(b)
+	# detalle
+	preview_anim = str(row[2]) if Db.anims.get(cid, {}).get("anims", {}).has(str(row[2])) else ""
+	var box := PanelContainer.new()
+	box.add_theme_stylebox_override("panel", _panel_style(0.88))
+	box.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	box.position = Vector2(-540, 140)
+	box.custom_minimum_size = Vector2(500, 0)
+	p.add_child(box)
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 6)
+	box.add_child(vb)
+	vb.add_child(_label("%s · NV %d · ESTILO %s" % [Db.chars[cid]["name"], Save.char_level(cid), str(Db.style_of(cid).get("name", "—"))], 16, Color(WHITE, 0.6), f_semi))
+	vb.add_child(_label(str(row[1]), 40, ORANGE, f_big))
+	vb.add_child(_label(str(row[3]), 19, CYAN, f_semi))
+	var d := _label(str(row[5]), 19, WHITE, f_semi)
+	d.autowrap_mode = TextServer.AUTOWRAP_WORD
+	d.custom_minimum_size = Vector2(470, 0)
+	vb.add_child(d)
+	var hb := HBoxContainer.new()
+	hb.add_theme_constant_override("separation", 8)
+	if moves_tab == "shots":
+		var f := Db.shot_form(str(row[0]))
+		for line in f.get("show", []):
+			vb.add_child(_label("·  " + str(line), 18, WHITE, f_semi))
+		vb.add_child(hb)
+		var ok: bool = row[4]
+		if not ok:
+			vb.add_child(_label("Se desbloquea con %s en nivel %d (ahora %d). Sube de nivel jugando con él." % [Db.chars[cid]["name"], int(f["level"]), Save.char_level(cid)], 18, ORANGE, f_semi))
+		elif row[3] != "EQUIPADO":
+			hb.add_child(_button("EQUIPAR", func():
+				if Save.set_shot_form(cid, str(row[0])):
+					Sfx.play("perfect", -8.0)
+				go("moves"), ORANGE, 24, 170))
+		if ok and Db.chars[cid]["ready"]:
+			hb.add_child(_button("PROBAR", func():
+				var c := Modes.lab_cfg(cid, Save.loadout(cid), 1, "normal", "top", true)
+				c["shot_form"] = str(row[0])
+				_app().start_match(c), PANEL, 24, 170))
+	else:
+		vb.add_child(hb)
+		if Db.chars[cid]["ready"]:
+			hb.add_child(_button("PROBAR", func(): _app().start_match(Modes.lab_cfg(cid, Save.loadout(cid), 1, "normal", "top", true)), PANEL, 24, 170))
+		if row[3] == "HABILIDAD":
+			hb.add_child(_button("VER HABILIDADES", func(): go("skills"), PANEL, 22, 230))
+	if preview_anim == "":
+		vb.add_child(_label("Sin vista previa: este personaje no tiene esta animación.", 16, Color(WHITE, 0.55), f_semi))
+	if hb.get_children().any(func(c): return c is Button and c.text == "PROBAR"):
+		vb.add_child(_label("PROBAR abre STREET LAB con este personaje: un defensor y balones sin fin.", 16, Color(WHITE, 0.55), f_semi))
 
 
 func _page_custom() -> void:

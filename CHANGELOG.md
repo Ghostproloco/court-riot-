@@ -1,5 +1,36 @@
 # Cambios
 
+## v0.27 · 2026-12-18 · PROJECT REBORN: formas de tiro por nivel, pantalla MOVIMIENTOS y caída de «tobillos rotos» (fase C, segunda parte)
+- **Formas de tiro por nivel del personaje** (`data/moves.json → shots`):
+  - CLÁSICO (nivel 1): el de siempre;
+  - RÁPIDO (nivel 3): casi sin flexión, el balón sale desde la frente; ritmo ×1,12 y acierto base ×0,97;
+  - ALTO (nivel 5): flexión profunda y suelta por encima de la cabeza; presión del defensor ×0,85 y ritmo ×0,93;
+  - animaciones nuevas `shoot_quick` y `shoot_high` en los 9 (`blender/anims.py`), con los mismos tiempos de
+    despegue, suelta y caída que `shoot`;
+  - se equipa una por personaje y se guarda (`Save.shot_form`, `set_shot_form`); los guardados antiguos se
+    completan solos;
+  - si el nivel no llega (o el guardado se toca a mano), se juega con la forma de serie.
+- **Pantalla MOVIMIENTOS** (`menu._page_moves`, botón en PERSONAJES y en HABILIDADES):
+  - pestañas TIROS, REGATES y MATES;
+  - vista previa con la animación real del personaje;
+  - TIROS: candado por nivel, EQUIPAR y PROBAR (abre STREET LAB con esa forma);
+  - REGATES: los de serie de su posición y los que da una habilidad (con enlace a HABILIDADES);
+  - MATES: catálogo de 7 mates y cuándo sale cada uno (`data/moves.json → dunks`).
+- **«Tobillos rotos» (grado 3) con caída propia** (`ankle_fall` y su espejo): el pie resbala, cae sobre la
+  rodilla, apoya la mano y se levanta. Los grados 1 y 2 siguen con el tropiezo de siempre. La duración no cambia
+  (0,91 s), así que el juego no cambia.
+- **Pruebas nuevas** en `tests/tests_reborn.gd` (`--solo-reborn`): formas de tiro (datos, desbloqueo por nivel,
+  guardado antiguo, ritmo, presión y suelta en partido) y caída (existe en los 9, cabe en el grado 3 y se
+  reproduce solo en el grado 3).
+- Comprobado:
+  - batería completa: 1469 bien, 0 fallos (`--solo-reborn`: 88);
+  - soak de 30 partidos y mono: 0 problemas;
+  - formas de tiro y caída revisadas a ojo en KAI (y la caída en ROCCO), fotograma a fotograma;
+  - pantalla MOVIMIENTOS en capturas y PROBAR abre STREET LAB con la forma elegida (comprobado con la herramienta
+    `tools/shots_v27.tscn`);
+  - versión web en Chromium de escritorio: carga y partido con toques emulados, 0 errores.
+  - **No probado en un móvil real.**
+
 ## v0.26 · 2026-12-18 · PROJECT REBORN: caras propias y estilos de movimiento (fase C, primera parte)
 - **Caras propias** (`_sculpt_face` en `blender/build_vroid.py`, parámetros `face` en `vroid_cast.py`):
   - cada personaje cambia el tamaño y la inclinación de los ojos, la mandíbula, la barbilla, las cejas y los pómulos;

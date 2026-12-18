@@ -8,12 +8,18 @@
 - Cancela las ejecuciones redundantes; no actives servicios de pago ni cambies la visibilidad de los repositorios.
 
 ## Estado
-- Rama `claude/court-riot-v0-1` del repositorio `Ghostproloco/court-riot-`. Última versión: **v0.26**
-  (PROJECT REBORN: caras propias, peinado de ZURI, estilos de movimiento; antes, v0.25: fases A y B).
+- Rama `claude/court-riot-v0-1` del repositorio `Ghostproloco/court-riot-`. Última versión: **v0.27**
+  (PROJECT REBORN, fase C: formas de tiro por nivel, pantalla MOVIMIENTOS y caída de «tobillos rotos»).
+  - v0.27: `data/moves.json` (`shots`, `dunks`), `Db.shot_forms` / `shot_form`, `Save.shot_form` /
+    `shot_form_unlocked` / `set_shot_form`, `Player.shot_form` (en `begin_shot`), `cfg.shot_form` en
+    `_equip_skills`; `PlayerVisual.SHOOTS` y caída `ankle_fall` en el grado 3; `menu._page_moves` y
+    `_moves_rows`; animaciones `shoot_quick`, `shoot_high`, `ankle_fall(_L)` en `blender/anims.py`; pruebas en
+    `tests_reborn.gd` (`--solo-reborn`); capturas `tools/shots_v27.tscn`.
   - v0.26: `_sculpt_face` + `face` en `vroid_cast.py`; `STYLES`/`styled` en `anims.py` (`definitions(rig, style)`
-    lee `characters.json → style`); `data/styles.json`, `Db.style_of`; pruebas `--solo-reborn` (63).
-  - **Siguiente**: estilos también en regates, mates y celebraciones; biblioteca de movimientos por nivel y menú
-    MOVIMIENTOS (EQUIPAR / PROBAR); ankle breaker de 3 grados; tiros por jugador; RIOT POWER (fase D). Encargo vigente: el documento «PROJECT REBORN» de 72 puntos (fases A-H).
+    lee `characters.json → style`); `data/styles.json`, `Db.style_of`.
+  - **Siguiente**: la IA con formas de tiro; biblioteca de regates por nivel (y en MOVIMIENTOS con EQUIPAR);
+    estilos también en regates, mates y celebraciones; tiros firma por jugador; RIOT POWER (fase D). Encargo
+    vigente: el documento «PROJECT REBORN» de 72 puntos (fases A-H).
   **Lee primero `docs/REBORN_AUDIT.md`** y `DESARROLLO.md` §18.
   - Hecho:
     - laboratorio `tools/char_lab.tscn` (`--audit`, `--frames`);

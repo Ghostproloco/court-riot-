@@ -144,3 +144,15 @@ Notas:
   - muslo y pierna parecidos;
   - estilos válidos;
   - mismos tiempos de eventos.
+
+## 7. Tercera tanda (v0.27): formas de tiro y caída
+
+- **Formas de tiro** (`blender/anims.py`, tras `A["shoot"]`): `shoot_quick` y `shoot_high` usan los mismos
+  fotogramas clave (0, 7, 10, 15, 17, 24, 27, 36) y los mismos eventos que `shoot` (despegue 10, suelta 16, caída
+  27, de 30 por segundo). Cambian:
+  - RÁPIDO: flexión casi nula (`drop` 0,04), balón en la frente (1,74 m) y brazo sin estirar del todo;
+  - ALTO: flexión profunda (`drop` 0,31), balón por encima de la cabeza (2,12 m), brazo vertical y la otra mano
+    arriba.
+  - Imagen: `media/reborn/kai_formas_tiro.png` (fotogramas 0, 7, 10, 13, 16, 20 y 27).
+- **Caída de grado 3** (`ankle_fall`, 28 fotogramas = 0,93 s; el desequilibrio de grado 3 dura 0,91 s): resbala el
+  pie del lado al que iba, cae sobre la rodilla, apoya la mano y se levanta. Imagen: `media/reborn/kai_caida.png`.

@@ -142,6 +142,18 @@ AUTOMÁTICAMENTE desde la v0.4.
 - `match.gd`, `menu.gd` y `player.gd` son demasiado grandes.
 - Nada probado en un móvil real: controles, rendimiento, vibración, zonas seguras.
 
+## 20. v0.27: formas de tiro por nivel, MOVIMIENTOS y caída de «tobillos rotos» (Reborn, fase C, segunda parte)
+
+| Qué | Estado |
+|---|---|
+| 3 formas de tiro por nivel (CLÁSICO 1, RÁPIDO 3, ALTO 5): datos, animaciones en los 9, efecto en el tiro y guardado | IMPLEMENTADO · VERIFICADO AUTOMÁTICAMENTE (`--solo-reborn`: desbloqueo, guardado antiguo, ritmo ×1,12 / ×0,93, presión ×0,85, las tres sueltan) · revisado a ojo en KAI fotograma a fotograma |
+| Pantalla MOVIMIENTOS (TIROS, REGATES, MATES; vista previa, EQUIPAR, PROBAR) | IMPLEMENTADO · capturas en Linux (Godot) · PROBAR comprobado con `tools/shots_v27.tscn` · la web carga en Chromium de escritorio; la pantalla no se recorrió con toques en la web |
+| Caída de «tobillos rotos» (grado 3) | IMPLEMENTADO · VERIFICADO AUTOMÁTICAMENTE (existe en los 9, duración, solo en el grado 3) · revisado a ojo en KAI (lado y frente) |
+| La IA usa formas de tiro | PENDIENTE (tira siempre con la de serie) |
+| Biblioteca de regates por nivel, estilos en regates, mates y celebraciones, tiros firma por jugador | PENDIENTE |
+| Pruebas | VERIFICADO AUTOMÁTICAMENTE: 1469 bien, 0 fallos; soak de 30 y mono sin problemas |
+| Todo en un iPhone o Android | PENDIENTE DE IPHONE REAL · PENDIENTE DE ANDROID REAL |
+
 ## 19. v0.26: caras propias y estilos de movimiento (Reborn, fase C, primera parte)
 
 | Qué | Estado |

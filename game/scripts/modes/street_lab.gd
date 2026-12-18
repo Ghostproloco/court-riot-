@@ -236,7 +236,7 @@ func hud_text() -> String:
 			sk.append("%s nv%d ×%d" % [str(Db.skills[id]["name"]), int(me.skills[id]), int(skill_uses.get(id, 0))])
 	if not sk.is_empty():
 		out += "Habilidades: " + ", ".join(sk) + "\n"
-	out += "Energía %d %%%s\n" % [int(round(me.energy * 100)), " (infinita)" if infinite else ""]
+	out += "Energía %d %%%s · tiro %s\n" % [int(round(me.energy * 100)), " (infinita)" if infinite else "", str(Db.shot_form(me.shot_form).get("name", "CLÁSICO"))]
 	for l in lines:
 		out += str(l) + "\n"
 	return out.strip_edges()
@@ -248,6 +248,6 @@ func intro() -> Dictionary:
 			sk.append("%s (nivel %d)" % [str(Db.skills[id]["name"]), int(me.skills[id])])
 	return {"title": "STREET LAB",
 		"body": "Laboratorio libre: prueba movimientos y habilidades todas las veces que quieras. Cada jugada se vuelve a colocar sola y el panel te dice, con números, qué pasó.",
-		"small": "%s · %s · %s · energía %s\nHabilidades: %s" % [str(Db.chars[me.cid]["name"]), situation_name(situation), DEFENDERS[defender],
-			"infinita" if infinite else "real", ", ".join(sk) if not sk.is_empty() else "ninguna"],
+		"small": "%s · %s · %s · energía %s · tiro %s\nHabilidades: %s" % [str(Db.chars[me.cid]["name"]), situation_name(situation), DEFENDERS[defender],
+			"infinita" if infinite else "real", str(Db.shot_form(me.shot_form).get("name", "CLÁSICO")), ", ".join(sk) if not sk.is_empty() else "ninguna"],
 		"goals": "Sin premios ni derrota: para salir, PAUSA → SALIR AL MENÚ."}

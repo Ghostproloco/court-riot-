@@ -277,6 +277,8 @@ func _equip_skills(diff: String) -> void:
 		var human_slot: bool = p.team == 0 and p.slot == 0 and not cfg.get("ai_only", false)
 		if human_slot:
 			p.cosmetic = Save.cosmetic(human_cid)
+			# (Reborn) forma de tiro: la del guardado, o la que fije la configuración (STREET LAB «PROBAR»)
+			p.shot_form = str(cfg.get("shot_form", Save.shot_form(human_cid)))
 		elif not cfg.get("no_skills", false) and not cfg.get("no_ai_skills", false) and not cfg.get("no_ai_extra", false):
 			var xid := str(extra.get(p.position_id, ""))
 			if Db.skills.has(xid) and p.position_id in Db.skills[xid]["positions"]:

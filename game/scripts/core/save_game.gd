@@ -30,6 +30,7 @@ func defaults() -> Dictionary:
 		"skills": {},          # id -> {"level": n}  (solo las desbloqueadas)
 		"loadout": {},         # personaje -> [ids de habilidades equipadas]
 		"cosmetic": {},        # (v0.9) personaje -> id de la habilidad estética elegida ("" = celebración normal)
+		"shot_form": {},       # (Reborn) personaje -> forma de tiro equipada (data/moves.json); falta = "base"
 		"char_xp": {},         # personaje -> {"level": n, "xp": n}
 		"settings": {
 			"joystick": "floating", "deadzone": 0.15, "ui_scale": 1.0, "opacity": 0.85, "button_size": 1.0,
@@ -394,6 +395,24 @@ func cosmetic(cid: String) -> String:
 	if Db.skills.has(id) and skill_unlocked(id) and Db.skills[id]["activation"] == "estetica":
 		return id
 	return ""
+
+## (Reborn) forma de tiro equipada; si no existe o el personaje aún no tiene el nivel, la clásica
+func shot_form(cid: String) -> String:
+	var id := str(data.get("shot_form", {}).get(cid, "base"))
+	var f := Db.shot_form(id)
+	if str(f.get("id", "base")) != id or not shot_form_unlocked(cid, id):
+		return "base"
+	return id
+
+func shot_form_unlocked(cid: String, id: String) -> bool:
+	return char_level(cid) >= int(Db.shot_form(id).get("level", 1))
+
+func set_shot_form(cid: String, id: String) -> bool:
+	if not shot_form_unlocked(cid, id):
+		return false
+	data["shot_form"][cid] = id
+	save_game()
+	return true
 
 func set_cosmetic(cid: String, id: String) -> void:
 	data["cosmetic"][cid] = id

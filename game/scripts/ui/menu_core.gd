@@ -118,6 +118,9 @@ func _app():
 # ------------------------------------------------------------------ páginas
 
 const NEWS_V08 := [
+	"v0.27 · Nueva pantalla MOVIMIENTOS (desde PERSONAJES o HABILIDADES): tiros, regates y mates con vista previa y botón PROBAR.",
+	"v0.27 · Formas de tiro por nivel del personaje: RÁPIDO (nivel 3) sale antes; ALTO (nivel 5) es más difícil de tapar. Equipa una en MOVIMIENTOS.",
+	"v0.27 · «Tobillos rotos» de verdad: si el defensor se lanza al lado equivocado y le sales por el otro, resbala, cae sobre la rodilla y se levanta.",
 	"v0.26 · Cada personaje tiene su ESTILO de movimiento (TÉCNICO, TIRADOR, POTENCIA, GUARDIÁN, ESPECTÁCULO, ACRÓBATA, FLUIDO): míralo en PERSONAJES.",
 	"v0.26 · Caras propias: ojos, mandíbula y barbilla distintos para cada personaje. ZURI estrena peinado.",
 	"v0.25 · PROJECT REBORN: los 9 personajes con proporciones nuevas (brazo, antebrazo y muslo corregidos) y complexión según su posición: ROCCO y BRICK ya parecen fuertes.",
@@ -150,6 +153,7 @@ const NEWS_V08 := [
 	"Antes: v0.13 fichajes, gemas, tienda y grados · v0.12 bote de verdad · v0.11 misiones y logros · v0.10 alley-oop y gancho · v0.9 mates y 31 habilidades · v0.8 personajes anime.",
 ]
 const TIPS := [
+	"Sube de nivel a tu personaje y desbloquea formas de tiro en MOVIMIENTOS: RÁPIDO (nivel 3) para soltar antes del cierre; ALTO (nivel 5) contra defensores altos.",
 	"OMEN no se vende: mira sus 4 retos en FICHAR. Robos, tobillos rotos, partidos ajustados y STORY MODE: todo cuenta desde cualquier modo.",
 	"Con DOBLE CRUCE equipado, tu crossover cruza dos veces: el defensor que muerde el primero queda vendido, pero no lo hagas pegado a él.",
 	"ÓRDENES: toca el botón sobre el joystick con el balón. PANTALLA trae a un compañero a bloquear a tu defensor: espera a que llegue y sal por su lado.",

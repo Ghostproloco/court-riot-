@@ -17,6 +17,7 @@ var drills_doc: Dictionary = {}
 var rating: Dictionary = {}          # (v0.14) valoración y MVP
 var courts: Dictionary = {}          # (v0.15) canchas: decorado, cielo y luz
 var economy: Dictionary = {}         # (v0.13) gemas, fichajes, grados, objetos, premio diario
+var moves: Dictionary = {}           # (Reborn) movimientos por nivel: formas de tiro
 var styles: Dictionary = {}          # (Reborn) estilos de movimiento por personaje
 var modes: Dictionary = {}           # (v0.18) modos offline: estilos, copa, liga, rey de la pista, último tiro, eventos
 
@@ -45,6 +46,7 @@ func _ready() -> void:
 	economy = _json("res://data/economy.json")
 	modes = _json("res://data/modes.json")
 	styles = _json("res://data/styles.json")
+	moves = _json("res://data/moves.json")
 	styles.erase("_nota")
 	_setup_input()
 
@@ -262,3 +264,14 @@ func style_of(cid: String) -> Dictionary:
 	var sid := str(chars.get(cid, {}).get("style", ""))
 	var st: Dictionary = styles.get(sid, {})
 	return {"id": sid, "name": str(st.get("name", sid)), "desc": str(st.get("desc", ""))}
+
+
+## (Reborn) formas de tiro (data/moves.json → shots), en orden de nivel
+func shot_forms() -> Array:
+	return moves.get("shots", [])
+
+func shot_form(id: String) -> Dictionary:
+	for f in shot_forms():
+		if str(f["id"]) == id:
+			return f
+	return shot_forms()[0] if not shot_forms().is_empty() else {"id": "base", "anim": "shoot", "tempo": 1.0, "contest": 1.0, "prob": 1.0, "level": 1}

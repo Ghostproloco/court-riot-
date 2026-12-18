@@ -59,6 +59,7 @@ var stats := {"pts": 0, "ast": 0, "reb": 0, "stl": 0, "blk": 0, "fga": 0, "fgm":
 var position_id := "SF"        # PG, SG, SF, PF, C
 var prof: Dictionary = {}      # perfil de la posición (data/positions.json)
 var skills := {}               # habilidades equipadas: id -> nivel
+var shot_form := "base"        # (Reborn) forma de tiro (data/moves.json)
 var attr_bonus := {}           # talentos (solo el humano): atributo -> puntos (0..100), ya limitados
 var outfit := {}               # vestuario: ranura -> "base"|"alt" (solo visual)
 var frozen := false            # ejercicios: la IA no lo mueve (defensor quieto que mira al balón)
@@ -544,11 +545,20 @@ func begin_shot() -> void:
 		mods["no_balance"] = true
 		mods["bonus"] = mods.get("bonus", 0.0) + skv("sf_parada", "bonus")
 		use_skill("sf_parada")
+	# (Reborn) forma de tiro equipada (rápido, alto…): animación propia, ritmo y presión del defensor
+	var form := Db.shot_form(shot_form)
+	if fade == Vector3.ZERO and str(form.get("id", "base")) != "base":
+		tempo *= float(form.get("tempo", 1.0))
+		mods["contest_mult"] = float(mods.get("contest_mult", 1.0)) * float(form.get("contest", 1.0))
+		mods["prob_mult"] = float(mods.get("prob_mult", 1.0)) * float(form.get("prob", 1.0))
 	_set_state(SHOOT, {"released": false, "rel_t": 0.0, "delay": 0.0, "press_up": -1.0, "speed0": speed0,
 		"tempo": tempo, "mods": mods, "back": back, "pid": intent.press_id})
 	if fade != Vector3.ZERO:
 		st["fade"] = fade
 		st["an"] = "fadeaway"
+	elif str(form.get("anim", "shoot")) != "shoot":
+		st["an"] = str(form["anim"])
+		st["form"] = str(form["id"])
 	vel *= 0.25
 	game.on_shot_start(self)
 

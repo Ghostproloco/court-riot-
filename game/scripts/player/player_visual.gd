@@ -9,7 +9,7 @@ const TEAM_COLORS := [
 ]
 const ACTIONS := ["shoot", "layup", "dunk", "pass", "catch", "steal", "block", "rebound", "crossover", "celebrate", "hook", "spin",
 	"dunk_one", "dunk_tomahawk", "dunk_windmill", "euro", "floater", "fadeaway", "pass_bounce", "pass_nolook", "cel_sky", "cel_cool", "cel_flex", "cel_shh", "cel_chest",
-	"alley_one", "alley_windmill", "alley_tomahawk", "pass_behind",
+	"alley_one", "alley_windmill", "alley_tomahawk", "pass_behind", "shoot_quick", "shoot_high",
 	"legs", "behind", "hesi", "retreat", "stumble"]
 
 const CHAR_LAYER := 2              # capa de render de los jugadores (luz de jugadores en court_world.gd)
@@ -157,16 +157,18 @@ func apply_outfit(o: Dictionary) -> void:
 ## (mate, tiro, tapón, rebote, bandeja) la caída se funde despacio con la carrera; entre parado, andar y correr el
 ## paso cambia suave; las reacciones (recepción, robo, pase, desequilibrio) entran rápidas para que se lean.
 const HEAVY := ["dunk", "dunk_one", "dunk_tomahawk", "dunk_windmill", "alley_one", "alley_windmill", "alley_tomahawk",
-	"shoot", "fadeaway", "layup", "euro", "floater", "hook", "block", "rebound"]
+	"shoot", "shoot_quick", "shoot_high", "fadeaway", "layup", "euro", "floater", "hook", "block", "rebound"]
+## (v0.27) formas de tiro: comparten los tiempos de «shoot» (despegue, suelta, caída)
+const SHOOTS := ["shoot", "fadeaway", "shoot_quick", "shoot_high"]
 const LOCO := ["idle", "walk", "run", "idle_ball", "run_ball", "idle_ball_L", "run_ball_L", "defense", "brake"]
-const SNAP := ["catch", "steal", "stumble", "stumble_L", "pass", "pass_bounce", "pass_nolook", "pass_behind"]
+const SNAP := ["catch", "steal", "stumble", "stumble_L", "ankle_fall", "ankle_fall_L", "pass", "pass_bounce", "pass_nolook", "pass_behind"]
 
 static func blend_for(from: String, to: String, asked: float) -> float:
 	if to in SNAP:
 		return minf(asked, 0.07)
 	if from in HEAVY and to in LOCO:
 		return maxf(asked, 0.24)
-	if from.begins_with("stumble"):
+	if from.begins_with("stumble") or from.begins_with("ankle_fall"):
 		return maxf(asked, 0.18)
 	if from.begins_with("cel_") or from == "celebrate":
 		return maxf(asked, 0.3)
@@ -222,18 +224,25 @@ func update(dt: float) -> void:
 	elif p.state == Player.STUN:
 		if p.st.get("stumble", false):
 			# desequilibrio: el peso se le va hacia el lado al que iba y se recompone
-			play("stumble" if p.st.get("side", "R") == "L" else "stumble_L", 0.06)
-			# (v0.23) por grados: el ligero solo inclina (media animación, deprisa); el fuerte la estira entera a
-			# lo largo de su duración y baja el cuerpo, como si se le fueran los pies
 			var grade := int(p.st.get("grade", 2))
+			var mirror_side: bool = p.st.get("side", "R") != "L"
+			# (Reborn) grado 3, «tobillos rotos»: caída propia (resbala, rodilla y mano al suelo, se levanta)
+			var fall := grade == 3 and _has_anim("ankle_fall")
+			if fall:
+				play("ankle_fall_L" if mirror_side else "ankle_fall", 0.05)
+			else:
+				play("stumble_L" if mirror_side else "stumble", 0.06)
+			# (v0.23) por grados: el ligero solo inclina (media animación, deprisa); el fuerte la estira entera a
+			# lo largo de su duración
 			var k := clampf(p.t / maxf(float(p.st.get("dur", 0.55)), 0.05), 0.0, 1.0)
 			var L := ap.current_animation_length
 			var at: float = clampf(p.t, 0.0, L - 0.001)
 			if grade == 1:
 				at = L * 0.55 * sin(k * PI)          # se inclina y vuelve sin llegar al final
 			elif grade == 3:
-				at = (L - 0.001) * minf(1.0, k * 1.15)
-				model.position.y = p.air - 0.16 * sin(k * PI)
+				at = (L - 0.001) * minf(1.0, k * 1.05)
+				if not fall:
+					model.position.y = p.air - 0.16 * sin(k * PI)   # modelos sin la caída: baja el cuerpo
 			ap.seek(clampf(at, 0.0, L - 0.001), true)
 		else:
 			play("brake", 0.08)
@@ -291,13 +300,16 @@ func update(dt: float) -> void:
 			model.rotation.y = -PI * 0.5 * k
 		play(n, 0.08)
 		var want: float = p.t
-		if n == "shoot" or n == "fadeaway":
+		if n in SHOOTS:
 			var rel := Db.ev("shoot", "release")
 			want = (p.t - float(p.st["delay"])) if p.st["released"] else minf(p.t, rel - 0.02)
 		if absf(ap.current_animation_position - want) > 0.03:
 			ap.seek(clampf(want, 0.0, ap.current_animation_length - 0.001), true)
 
 # ------------------------------------------------------------------ manos y balón
+
+func _has_anim(nm: String) -> bool:
+	return Db.anims.get(model_id, {}).get("anims", {}).has(nm)
 
 func _bone_pos(name: String) -> Vector3:
 	return skel.global_transform * skel.get_bone_global_pose(bones[name]).origin
@@ -461,7 +473,7 @@ func _ball_visual_raw() -> Vector3:
 	var n := cur
 	var info := Db.anim_info(n)
 	var two := str(info.get("two_hand_until", ""))
-	if p.state == Player.CATCH or (two != "" and p.state != Player.FREE and p.t <= Db.ev(n, two, 99.0) + (float(p.st.get("delay", 0.0)) if n == "shoot" else 0.0)):
+	if p.state == Player.CATCH or (two != "" and p.state != Player.FREE and p.t <= Db.ev(n, two, 99.0) + (float(p.st.get("delay", 0.0)) if n in SHOOTS else 0.0)):
 		var l := palm("L")
 		var r := palm("R")
 		return (l[0] + r[0]) * 0.5
