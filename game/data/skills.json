@@ -344,6 +344,85 @@
    ]
   },
   {
+   "id": "x_doble",
+   "name": "Doble cruce",
+   "icon": "⇄⇄",
+   "positions": [
+    "PG",
+    "SG",
+    "SF"
+   ],
+   "activation": "pasiva",
+   "trigger": "Siempre, al regatear.",
+   "anim": "dcross",
+   "cooldown": 0.0,
+   "unlock": 300,
+   "desc": "Tu crossover pasa a ser un DOBLE CRUCE: dos cambios de mano seguidos. Más difícil de leer, más caro y más expuesto.",
+   "values": {
+    "q": {
+     "base": 0.04,
+     "per_level": 0.02
+    }
+   },
+   "show": [
+    "el crossover pasa a ser ⇄⇄ doble cruce",
+    "+{q%} de calidad en ese regate"
+   ]
+  },
+  {
+   "id": "x_amago",
+   "name": "Amago y cruce",
+   "icon": "⏸⇄",
+   "positions": [
+    "PG",
+    "SG",
+    "SF",
+    "PF",
+    "C"
+   ],
+   "activation": "pasiva",
+   "trigger": "Siempre, al regatear.",
+   "anim": "hesicross",
+   "cooldown": 0.0,
+   "unlock": 300,
+   "desc": "Tu hesitación termina en crossover: frenas, te incorporas y cruzas cuando el defensor se levanta.",
+   "values": {
+    "q": {
+     "base": 0.04,
+     "per_level": 0.02
+    }
+   },
+   "show": [
+    "la hesitación pasa a ser ⏸⇄ amago y cruce",
+    "+{q%} de calidad en ese regate"
+   ]
+  },
+  {
+   "id": "x_tijera",
+   "name": "Tijera",
+   "icon": "⋈⇄",
+   "positions": [
+    "PG",
+    "SG"
+   ],
+   "activation": "pasiva",
+   "trigger": "Siempre, al regatear.",
+   "anim": "legscross",
+   "cooldown": 0.0,
+   "unlock": 350,
+   "desc": "Tu entre las piernas sigue con un crossover de vuelta: te separas y vuelves a atacar por el mismo lado.",
+   "values": {
+    "q": {
+     "base": 0.04,
+     "per_level": 0.02
+    }
+   },
+   "show": [
+    "el entre las piernas pasa a ser ⋈⇄ tijera",
+    "+{q%} de calidad en ese regate"
+   ]
+  },
+  {
    "id": "dk_molino",
    "name": "Molino",
    "activation": "contextual",
@@ -1015,6 +1094,64 @@
    "show": [
     "+{bonus%} de acierto en triples",
     "sin castigo por distancia hasta {range} m más lejos"
+   ]
+  },
+  {
+   "id": "ex_zuri",
+   "name": "Sangre fría",
+   "icon": "★",
+   "positions": [
+    "SF"
+   ],
+   "exclusive": "zuri",
+   "activation": "pasiva",
+   "trigger": "Siempre: con el reloj quemando (últimos 20 s o posesión por debajo de 4 s).",
+   "anim": "shoot",
+   "cooldown": 0.0,
+   "unlock": 0,
+   "desc": "(Exclusiva de ZURI) Con el partido o la posesión a punto de acabar, sus tiros entran más y la presión del defensor le pesa menos.",
+   "values": {
+    "bonus": {
+     "base": 0.05,
+     "per_level": 0.02
+    },
+    "calm": {
+     "base": 0.25,
+     "per_level": 0.05
+    }
+   },
+   "show": [
+    "+{bonus%} de acierto con el reloj quemando",
+    "presión del defensor −{calm%} en esos tiros"
+   ]
+  },
+  {
+   "id": "ex_omen",
+   "name": "Manos de sombra",
+   "icon": "✋",
+   "positions": [
+    "SG"
+   ],
+   "exclusive": "omen",
+   "activation": "pasiva",
+   "trigger": "Siempre: al intentar un robo.",
+   "anim": "steal",
+   "cooldown": 0.0,
+   "unlock": 0,
+   "desc": "(Exclusiva de OMEN) Roba más, sobre todo al balón expuesto en un regate, y sale disparado tras robar.",
+   "values": {
+    "bonus": {
+     "base": 0.05,
+     "per_level": 0.015
+    },
+    "dash": {
+     "base": 1.2,
+     "per_level": 0.2
+    }
+   },
+   "show": [
+    "+{bonus%} de probabilidad de robo",
+    "esprint gratis de {dash} s tras robar"
    ]
   },
   {

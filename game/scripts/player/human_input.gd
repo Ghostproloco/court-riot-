@@ -50,8 +50,9 @@ static func drib_wheel(p) -> Array:
 	for sc in Db.dribbles_doc["sectors"]:
 		var a := deg_to_rad((float(sc["from"]) + float(sc["to"])) * 0.5)
 		var v: Vector3 = f * cos(a) + fs * sin(a)
-		out.append({"move": sc["move"], "dir": Vector2(v.x, v.z).normalized(), "icon": Db.drib(sc["move"])["icon"],
-			"allowed": sc["move"] in allowed, "cd": p.drib_cd_left(sc["move"])})
+		var mv: String = p.drib_variant(sc["move"])      # (v0.24) con la habilidad, el icono del regate variante
+		out.append({"move": mv, "dir": Vector2(v.x, v.z).normalized(), "icon": Db.drib(mv)["icon"],
+			"allowed": sc["move"] in allowed, "cd": p.drib_cd_left(mv)})
 	return out
 
 ## Texto de cada botón en la situación actual (lo dibujan los controles táctiles).

@@ -516,6 +516,150 @@
    "name": "Accesorios alternativos",
    "desc": "Cinta y manguito derecho",
    "price": 80
+  },
+  {
+   "id": "zuri_top_base",
+   "cid": "zuri",
+   "slot": "top",
+   "var": "base",
+   "name": "Camiseta de tirantes del equipo",
+   "desc": "Equipación original.",
+   "price": 0
+  },
+  {
+   "id": "zuri_top_alt",
+   "cid": "zuri",
+   "slot": "top",
+   "var": "alt",
+   "name": "Camiseta de calentamiento",
+   "desc": "Manga corta holgada, mangas del color secundario.",
+   "price": 150
+  },
+  {
+   "id": "zuri_bottom_base",
+   "cid": "zuri",
+   "slot": "bottom",
+   "var": "base",
+   "name": "Pantalón corto del equipo",
+   "desc": "Equipación original.",
+   "price": 0
+  },
+  {
+   "id": "zuri_bottom_alt",
+   "cid": "zuri",
+   "slot": "bottom",
+   "var": "alt",
+   "name": "Pantalón largo de calle",
+   "desc": "Holgado por debajo de la rodilla, del color secundario con panel lateral del principal.",
+   "price": 150
+  },
+  {
+   "id": "zuri_shoes_base",
+   "cid": "zuri",
+   "slot": "shoes",
+   "var": "base",
+   "name": "Zapatillas de serie",
+   "desc": "Equipación original.",
+   "price": 0
+  },
+  {
+   "id": "zuri_shoes_alt",
+   "cid": "zuri",
+   "slot": "shoes",
+   "var": "alt",
+   "name": "Zapatillas alternativas",
+   "desc": "Bota baja blanca con suela dorada y detalle naranja; calcetín corto blanco",
+   "price": 120
+  },
+  {
+   "id": "zuri_acc_base",
+   "cid": "zuri",
+   "slot": "acc",
+   "var": "base",
+   "name": "Accesorios de serie",
+   "desc": "Dos muñequeras y cinta",
+   "price": 0
+  },
+  {
+   "id": "zuri_acc_alt",
+   "cid": "zuri",
+   "slot": "acc",
+   "var": "alt",
+   "name": "Accesorios alternativos",
+   "desc": "Manguito izquierdo",
+   "price": 80
+  },
+  {
+   "id": "omen_top_base",
+   "cid": "omen",
+   "slot": "top",
+   "var": "base",
+   "name": "Camiseta de tirantes del equipo",
+   "desc": "Equipación original.",
+   "price": 0
+  },
+  {
+   "id": "omen_top_alt",
+   "cid": "omen",
+   "slot": "top",
+   "var": "alt",
+   "name": "Camiseta de calentamiento",
+   "desc": "Manga corta holgada, mangas del color secundario.",
+   "price": 150
+  },
+  {
+   "id": "omen_bottom_base",
+   "cid": "omen",
+   "slot": "bottom",
+   "var": "base",
+   "name": "Pantalón corto del equipo",
+   "desc": "Equipación original.",
+   "price": 0
+  },
+  {
+   "id": "omen_bottom_alt",
+   "cid": "omen",
+   "slot": "bottom",
+   "var": "alt",
+   "name": "Pantalón largo de calle",
+   "desc": "Holgado por debajo de la rodilla, del color secundario con panel lateral del principal.",
+   "price": 150
+  },
+  {
+   "id": "omen_shoes_base",
+   "cid": "omen",
+   "slot": "shoes",
+   "var": "base",
+   "name": "Zapatillas de serie",
+   "desc": "Equipación original.",
+   "price": 0
+  },
+  {
+   "id": "omen_shoes_alt",
+   "cid": "omen",
+   "slot": "shoes",
+   "var": "alt",
+   "name": "Zapatillas alternativas",
+   "desc": "Bota media roja con suela negra; calcetín negro",
+   "price": 120
+  },
+  {
+   "id": "omen_acc_base",
+   "cid": "omen",
+   "slot": "acc",
+   "var": "base",
+   "name": "Accesorios de serie",
+   "desc": "Dos manguitos",
+   "price": 0
+  },
+  {
+   "id": "omen_acc_alt",
+   "cid": "omen",
+   "slot": "acc",
+   "var": "alt",
+   "name": "Accesorios alternativos",
+   "desc": "Muñequera derecha",
+   "price": 80
   }
  ]
 }

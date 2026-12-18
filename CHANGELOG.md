@@ -1,5 +1,26 @@
 # Cambios
 
+## v0.24 · 2026-12-18 · Contenido: 3 canchas, ZURI (ICON), OMEN (SECRET), 3 regates nuevos
+- **3 canchas nuevas** hechas en Blender por script (ya son 6, todas con las mismas medidas):
+  **UNDERPASS** (bajo un paso elevado, de noche, pilares con grafiti y luz de sodio), **GREEN PARK** (parque por
+  la mañana: césped, árboles, fuente, quiosco) y **SUNSET BEACH** (playa al atardecer: arena, mar, palmeras,
+  torre de socorrista y sombrillas). Texturas propias generadas (`blender/textures.py`).
+- **ZURI** (categoría **ICON**, 750 gemas): alera veterana. Exclusiva **Sangre fría**: con el reloj quemando
+  (últimos 20 s o posesión por debajo de 4 s) +5 % de acierto y la presión del defensor le pesa un 25 % menos.
+- **OMEN** (categoría **SECRET**): escolta. **No se compra**: en FICHAR muestra 4 retos con su progreso (30 robos,
+  5 «tobillos rotos», 3 partidos ganados al final y 16 desafíos del STORY MODE) y al cumplirlos se CONSIGUE gratis.
+  Exclusiva **Manos de sombra**: +5 % de robo y esprint de 1,2 s tras robar. A veces sale de rival (escolta).
+- Los dos con modelo de Blender (bases CC0 de VRoid retocadas), sus 8 prendas y salen en KING OF THE COURT.
+- **3 regates nuevos** que se equipan con una habilidad (salen con la misma dirección del joystick):
+  **DOBLE CRUCE** (el crossover cruza dos veces), **AMAGO Y CRUCE** (la hesitación termina en crossover) y
+  **TIJERA** (entre las piernas y crossover de vuelta). Animados en Blender para los 9 personajes. La IA los usa
+  si lleva la habilidad. La rueda de regates muestra el icono del variante.
+- **Barra de carga real en la web**: porcentaje y MB del paquete y del motor (antes, una barra sin avance).
+- Técnico: `menu.gd` partido en tres archivos (`menu_core.gd`, `menu_modes.gd`, `menu.gd`).
+- Documento nuevo: `docs/ONLINE.md` con lo que haría falta para jugar online y sus costes (no se activa nada).
+- Comprobado: `--solo-v24` 72 bien; batería completa 1381 bien, 0 fallos; soak de 30 partidos y mono sin
+  problemas; equilibrio de 40 partidos (28,8 puntos por partido). **No probado en un móvil real.**
+
 ## v0.23 · 2026-12-18 · IA y juego: órdenes, bloqueo y continuación, fueras, mates que se salen
 - **ÓRDENES a los compañeros**: botón nuevo sobre el joystick (teclas 1, 2 y 3) con el balón en tu equipo.
   **PANTALLA** (el compañero más cercano viene a bloquear a tu defensor y luego rueda o se abre), **CORTE** (tu mejor

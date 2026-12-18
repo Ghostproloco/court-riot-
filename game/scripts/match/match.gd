@@ -233,7 +233,7 @@ static func build_lineups(human_cid: String, format: int, seed: int) -> Array:
 			r1.append(_cid_for(m, r1))
 	return [r0, r1]
 
-const ALT_POS := {"PG": "vex", "SF": "mira"}
+const ALT_POS := {"PG": "vex", "SF": "mira", "SG": "omen"}   # (v0.24) OMEN: el rival secreto
 
 const NEAR_POS := {"PG": ["SG", "SF"], "SG": ["PG", "SF"], "SF": ["SG", "PF"], "PF": ["C", "SF"], "C": ["PF", "SF"]}
 static func _cid_for(pos: String, taken: Array) -> String:
@@ -768,6 +768,12 @@ func _raw_contest(shooter) -> float:
 		c = maxf(c, clampf(k, 0.0, 1.0))
 	return c
 
+## (v0.24) Reloj quemando: últimos 20 s del partido o posesión por debajo de 4 s.
+func clutch_time() -> bool:
+	if training or rules == null:
+		return false
+	return (rules.time_limit > 0.0 and rules.time_left > 0.0 and rules.time_left < 20.0 and not rules.overtime) or (rules.shot_clock_on and rules.shot_clock < 4.0)
+
 ## Modelo de tiro (docs/GAMEPLAY.md). Devuelve la probabilidad y el desglose para depurar.
 func shot_chance(p, timing: float, speed0: float, kind := "jump") -> Dictionary:
 	var d: float = p.dist_rim()
@@ -785,6 +791,10 @@ func shot_chance(p, timing: float, speed0: float, kind := "jump") -> Dictionary:
 	else:
 		base = 0.27 + 0.43 * p.a("mid") - 0.018 * (d - 2.2)
 	var c := contest(p)
+	# (v0.24) ZURI: con el reloj quemando, la presión le pesa menos
+	var zuri_on: bool = p.sk("ex_zuri") > 0 and clutch_time()
+	if zuri_on:
+		c *= 1.0 - p.skv("ex_zuri", "calm")
 	# El acierto depende sobre todo de atributos, distancia y defensa. El momento de soltar
 	# suma o resta un poco (perfecto x1,12; bien x1; fallo leve x0,85; fallo grande x0,6).
 	var stt: Dictionary = Db.rules["shot_timing"]
@@ -829,6 +839,8 @@ func shot_chance(p, timing: float, speed0: float, kind := "jump") -> Dictionary:
 		base += p.skv("ex_vex", "bonus")
 	if kind == "jump" and three and p.sk("ex_mira") > 0:
 		base += p.skv("ex_mira", "bonus")
+	if zuri_on:
+		base += p.skv("ex_zuri", "bonus")
 	var spec := 1.0
 	if p.cid == "nova" and three and c < 0.3:
 		spec = 1.08
@@ -1403,8 +1415,12 @@ func try_steal(d) -> int:
 		chance += d.skv("df_anticipa", "bonus")
 	if d.active_on("act_muro"):
 		chance += d.skv("act_muro", "steal")
+	if d.sk("ex_omen") > 0:
+		chance += d.skv("ex_omen", "bonus")      # (v0.24) OMEN: manos de sombra
 	chance = clampf(chance, 0.03, 0.6)
 	if rng.f() < chance:
+		if d.sk("ex_omen") > 0:
+			d.boost_t = maxf(d.boost_t, d.skv("ex_omen", "dash"))
 		var dir := Vector3(-to.x, 0, -to.y).normalized()
 		ball.make_loose(h.ball_anchor(), dir * 2.2 + Vector3.UP * 1.6, d.team)
 		d.stats["stl"] += 1

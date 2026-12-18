@@ -11,7 +11,19 @@
 - **Versión web en el visor de Claude:** no se pudo comprobar que arranque dentro del visor (el navegador de
   comprobación no tiene WebGL). En Chromium normal sí arranca y se juega. Si en el iPhone no carga, el motivo más
   probable es la política de seguridad del visor con WebAssembly o la memoria de Safari (~40 MB de descarga).
-- Al cargar la web no hay barra de progreso real mientras baja el motor (solo una barra indeterminada).
+- (v0.24) La web ya tiene barra de carga con porcentaje y MB. Probada en Chromium de escritorio; **no en Safari**.
+
+## v0.24 (contenido)
+- ZURI y OMEN tienen 8 prendas cada uno, pero no hay variantes de cara ni de pelo nuevas para ellos.
+- Regates: 10 en total (7 base + 3 variantes). Los variantes reutilizan poses de los base; el doble cruce solo se
+  ha visto en capturas fijas, **no en movimiento a ojo**.
+- Los retos de OMEN están puestos a ojo (30 robos, 5 tobillos rotos fuertes, 3 victorias ajustadas, 16 desafíos de
+  la historia). Pueden ser lentos o rápidos para una persona real.
+- `tools/balance.tscn` no simula a ZURI con persona (usa los 5 personajes originales).
+- `match.gd` (~1900 líneas) y `player.gd` (~1400) siguen sin partir.
+- La textura de la pista de la playa tiene manchas grandes; se ve bien en capturas pero puede parecer sucia.
+- El online no existe: `docs/ONLINE.md` explica qué haría falta y cuánto costaría. No hay usuarios, rankings ni
+  emparejamiento reales.
 
 ## v0.23 (IA y juego)
 - En IA contra IA la energía casi nunca baja (media 0,99): la IA guarda energía, pero se recupera tan deprisa

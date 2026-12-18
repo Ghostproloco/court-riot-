@@ -71,6 +71,8 @@ func on_event(kind: String, info: Dictionary) -> void:
 		"ankle":
 			if _mine(info.get("p", "")):
 				_inc("ankles")
+				if int(info.get("grade", 0)) >= 3:
+					_inc("ankles3")      # (v0.24) para los retos de OMEN
 		"skill":
 			if _mine(info.get("p", "")) and str(info.get("id", "")).begins_with("act_"):
 				_inc("actives")

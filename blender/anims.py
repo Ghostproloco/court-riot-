@@ -771,6 +771,30 @@ def dribbles(A, S, cr0, d_keys):
         ev={"cut": 9 / FPS, "chain": 11 / FPS}, hand_from="R",
         ball=[dict(**{"from": "R", "to": "R", "rel": 4, "floor": 7, "catch": 11, "pt": (-0.10, -0.42)})]))
 
+    # (v0.24) VARIANTES que se equipan con una habilidad (dribbles.json → "variants"). Se componen con las
+    # mismas poses de arriba para que el balón siga los mismos caminos (nunca atraviesa el cuerpo).
+    # 8) DOBLE CRUCE: crossover a la izquierda y, sin parar, otro de vuelta a la derecha.
+    add_mirrored(A, "dcross", dict(len=28, loop=False,
+        f=keys_anim([(0, cr0), (3, c_sell), (4, c_rel), (8, c_mid), (11, c_catch), (13, mirror(c_rel)), (17, mirror(c_mid)),
+                     (21, mirror(c_catch)), (24, mirror(over(c_end, lean=22))), (28, over(cr0, drop=0.14, lean=22))], 28),
+        ev={"cut": 17 / FPS, "chain": 22 / FPS}, hand_from="R",
+        ball=[dict(**{"from": "R", "to": "L", "rel": 4, "floor": 7.5, "catch": 11, "pt": (0.06, -0.40)}),
+              dict(**{"from": "L", "to": "R", "rel": 13, "floor": 17, "catch": 21, "pt": (-0.06, -0.40)})]))
+    # 9) AMAGO Y CRUCE: la hesitación (se incorpora como para tirar) y, cuando el defensor se levanta, crossover.
+    add_mirrored(A, "hesicross", dict(len=25, loop=False,
+        f=keys_anim([(0, cr0), (3, h_rel), (6, h_up), (9, h_hold), (12, c_sell), (13, c_rel), (17, c_mid), (21, c_catch),
+                     (25, c_end)], 25),
+        ev={"cut": 15 / FPS, "switch": 21 / FPS, "chain": 20 / FPS}, hand_from="R",
+        ball=[dict(**{"from": "R", "to": "R", "rel": 3, "floor": 6.5, "catch": 10, "pt": (-0.32, -0.30)}),
+              dict(**{"from": "R", "to": "L", "rel": 13, "floor": 17, "catch": 21, "pt": (0.06, -0.40)})]))
+    # 10) TIJERA: entre las piernas hacia atrás y crossover de vuelta por delante (acaba en la misma mano).
+    add_mirrored(A, "legscross", dict(len=27, loop=False,
+        f=keys_anim([(0, cr0), (4, l_set), (5, l_rel), (9, l_mid), (12, l_catch), (14, mirror(c_rel)), (18, mirror(c_mid)),
+                     (22, mirror(c_catch)), (27, over(cr0, drop=0.14, lean=21))], 27),
+        ev={"cut": 18 / FPS, "chain": 22 / FPS}, hand_from="R",
+        ball=[dict(**{"from": "R", "to": "L", "rel": 5, "floor": 9, "catch": 12, "pt": (0.04, -0.16)}),
+              dict(**{"from": "L", "to": "R", "rel": 14, "floor": 18, "catch": 22, "pt": (-0.06, -0.40)})]))
+
     # DESEQUILIBRIO del defensor (pierde el paso tras morder un amago): el peso se le va hacia el lado
     # al que iba, cruza los pies, los brazos se abren para no caer y recupera la postura. No hay caída.
     st0 = DEFENSE

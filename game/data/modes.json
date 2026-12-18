@@ -215,7 +215,9 @@
    "brick",
    "rocco",
    "vex",
-   "mira"
+   "mira",
+   "zuri",
+   "omen"
   ],
   "char_style": {
    "kai": "dribblers",
@@ -224,7 +226,9 @@
    "brick": "dunkers",
    "rocco": "giants",
    "vex": "speed",
-   "mira": "shooters"
+   "mira": "shooters",
+   "zuri": "shooters",
+   "omen": "speed"
   },
   "milestones": {
    "3": {

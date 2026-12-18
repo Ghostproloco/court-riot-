@@ -454,9 +454,207 @@
    "fail_close": "",
    "desc": "Amago de cambio de mano y salida por el mismo lado",
    "cd": 1.5
+  },
+  "dcross": {
+   "name": "Doble cruce",
+   "icon": "⇄⇄",
+   "anim": "dcross",
+   "switch_hand": false,
+   "cost": 0.1,
+   "sell": {
+    "dir": "ball",
+    "speed": 1.4,
+    "until": 0.15
+   },
+   "exit": {
+    "dir": "ball",
+    "lateral": 3.2,
+    "forward": 1.4,
+    "boost": 0.55
+   },
+   "exposure": [
+    [
+     0.0,
+     0.13,
+     0.35
+    ],
+    [
+     0.13,
+     0.37,
+     0.85
+    ],
+    [
+     0.37,
+     0.43,
+     0.4
+    ],
+    [
+     0.43,
+     0.7,
+     0.85
+    ],
+    [
+     0.7,
+     9.0,
+     0.3
+    ]
+   ],
+   "chain_to": [
+    "drive",
+    "shoot",
+    "pass",
+    "legs",
+    "behind",
+    "hesi",
+    "spin",
+    "retreat",
+    "inout"
+   ],
+   "tip": "Crossover a tu mano libre y, sin parar, otro de vuelta. El defensor que muerde el primero queda vendido; pero el balón cruza dos veces por delante: no lo hagas pegado a él.",
+   "fail_close": "El balón cruzó dos veces por delante con el defensor a %.1f m: a menos de 1 m es fácil de robar.",
+   "desc": "Dos cambios de mano por delante, sales por el lado del balón",
+   "cd": 2.2,
+   "variant_of": "cross",
+   "skill": "x_doble"
+  },
+  "hesicross": {
+   "name": "Amago y cruce",
+   "icon": "⏸⇄",
+   "anim": "hesicross",
+   "switch_hand": true,
+   "cost": 0.09,
+   "sell": {
+    "dir": "stop",
+    "speed": 0.0,
+    "until": 0.32
+   },
+   "exit": {
+    "dir": "free",
+    "lateral": 3.4,
+    "forward": 1.6,
+    "boost": 0.6
+   },
+   "exposure": [
+    [
+     0.0,
+     0.1,
+     0.35
+    ],
+    [
+     0.1,
+     0.33,
+     0.5
+    ],
+    [
+     0.33,
+     0.43,
+     0.35
+    ],
+    [
+     0.43,
+     0.7,
+     0.85
+    ],
+    [
+     0.7,
+     9.0,
+     0.3
+    ]
+   ],
+   "chain_to": [
+    "drive",
+    "shoot",
+    "pass",
+    "cross",
+    "legs",
+    "behind",
+    "spin",
+    "retreat",
+    "inout"
+   ],
+   "tip": "Frenas y te incorporas como para tirar; cuando el defensor se levanta a tapar, crossover y sales por tu mano libre.",
+   "fail_close": "",
+   "desc": "Hesitación y crossover en el mismo movimiento",
+   "cd": 2.0,
+   "variant_of": "hesi",
+   "skill": "x_amago"
+  },
+  "legscross": {
+   "name": "Tijera",
+   "icon": "⋈⇄",
+   "anim": "legscross",
+   "switch_hand": false,
+   "cost": 0.1,
+   "sell": {
+    "dir": "forward",
+    "speed": 1.0,
+    "until": 0.12
+   },
+   "exit": {
+    "dir": "ball",
+    "lateral": 2.8,
+    "forward": 1.8,
+    "boost": 0.55
+   },
+   "exposure": [
+    [
+     0.0,
+     0.15,
+     0.3
+    ],
+    [
+     0.15,
+     0.4,
+     0.45
+    ],
+    [
+     0.4,
+     0.47,
+     0.3
+    ],
+    [
+     0.47,
+     0.73,
+     0.85
+    ],
+    [
+     0.73,
+     9.0,
+     0.3
+    ]
+   ],
+   "chain_to": [
+    "drive",
+    "shoot",
+    "pass",
+    "cross",
+    "behind",
+    "hesi",
+    "spin",
+    "retreat",
+    "inout"
+   ],
+   "tip": "Entre las piernas hacia atrás para separarte y, cuando el defensor te sigue, crossover de vuelta por delante: acabas con el balón en la misma mano.",
+   "fail_close": "",
+   "desc": "Entre las piernas y crossover de vuelta",
+   "cd": 2.4,
+   "variant_of": "legs",
+   "skill": "x_tijera"
   }
  },
  "cooldown": {
   "_nota": "(v0.12) Enfriamiento: cada regate ('cd' en cada movimiento, en segundos) no se puede repetir hasta que pasa ese tiempo desde que empezó. Otro regate distinto sí sale: así se hacen combos (cruce → entre las piernas → por la espalda). La IA respeta lo mismo. Decisión propia."
+ },
+ "variants": {
+  "_nota": "(v0.24) Regates variantes: con la habilidad equipada, el regate de la izquierda se convierte en el de la derecha (misma dirección del joystick). Vale para ti y para la IA.",
+  "x_doble": {
+   "cross": "dcross"
+  },
+  "x_amago": {
+   "hesi": "hesicross"
+  },
+  "x_tijera": {
+   "legs": "legscross"
+  }
  }
 }

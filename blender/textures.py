@@ -387,7 +387,72 @@ def mural():
     im.save(os.path.join(OUT, "mural_skyline.png"))
 
 
-THEMES = ("block7", "pier9", "skyline")
+def grass():
+    """(v0.24) Césped de parque: verde con matas más claras y algo de tierra."""
+    w = h = 512
+    rng = np.random.default_rng(91)
+    g = rng.random((h, w)).astype(np.float32)
+    n = noise(w, h, 70, 92)
+    n2 = noise(w, h, 18, 93, 3)
+    img = np.array((62, 118, 52), np.float32) * (0.75 + 0.3 * n + 0.18 * (g - 0.5) + 0.12 * (n2 - 0.5))[..., None]
+    dirt = np.clip((noise(w, h, 40, 94) - 0.68) * 3.0, 0, 0.6)[..., None]
+    img = img * (1 - dirt) + np.array((112, 92, 64), np.float32) * dirt
+    Image.fromarray(img.clip(0, 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(0.6)).save(os.path.join(OUT, "grass.png"))
+
+
+def sand():
+    """(v0.24) Arena de playa al atardecer: granos claros, dunas suaves y huellas."""
+    w = h = 512
+    rng = np.random.default_rng(95)
+    g = rng.random((h, w)).astype(np.float32)
+    n = noise(w, h, 90, 96)
+    img = np.array((222, 190, 140), np.float32) * (0.82 + 0.2 * n + 0.14 * (g - 0.5))[..., None]
+    im = Image.fromarray(img.clip(0, 255).astype(np.uint8))
+    d = ImageDraw.Draw(im, "RGBA")
+    rnd = random.Random(97)
+    for _ in range(40):
+        x, y = rnd.random() * w, rnd.random() * h
+        d.ellipse((x - 5, y - 9, x + 5, y + 9), fill=(150, 120, 86, 50))
+    im.filter(ImageFilter.GaussianBlur(0.7)).save(os.path.join(OUT, "sand.png"))
+
+
+def sea():
+    """(v0.24) Mar al atardecer: degradado del naranja del reflejo al azul, con crestas."""
+    w = h = 512
+    y = np.linspace(0, 1, h, dtype=np.float32)[:, None, None]
+    n = noise(w, h, 30, 98, 3)[..., None]
+    a = np.array((40, 92, 140), np.float32)
+    b = np.array((236, 140, 90), np.float32)
+    img = a * (1 - y * 0.4) + b * (y * 0.4)
+    img = img * (0.8 + 0.35 * n)
+    im = Image.fromarray(np.broadcast_to(img, (h, w, 3)).clip(0, 255).astype(np.uint8))
+    d = ImageDraw.Draw(im, "RGBA")
+    rnd = random.Random(99)
+    for _ in range(160):
+        x, yy = rnd.random() * w, rnd.random() * h
+        ln = rnd.uniform(6, 30)
+        d.line((x - ln, yy, x + ln, yy), fill=(255, 236, 200, rnd.randint(40, 120)), width=2)
+    im.save(os.path.join(OUT, "sea.png"))
+
+
+def pillar_art(out, words, c1, c2, seed):
+    """(v0.24) Grafiti para los pilares del puente: letras gordas inventadas sobre hormigón."""
+    w, h = 256, 512
+    n = noise(w, h, 40, seed)
+    img = np.array((96, 96, 100), np.float32) * (0.78 + 0.3 * n)[..., None]
+    im = Image.fromarray(img.clip(0, 255).astype(np.uint8))
+    d = ImageDraw.Draw(im, "RGBA")
+    rnd = random.Random(seed)
+    for _ in range(6):
+        x, y, r = rnd.random() * w, rnd.random() * h, rnd.uniform(30, 80)
+        d.ellipse((x - r, y - r, x + r, y + r), fill=(*rnd.choice((c1, c2)), 90))
+    for i, wd in enumerate(words):
+        d.text((w / 2, h * (0.3 + 0.35 * i)), wd, fill=(*(c1 if i % 2 == 0 else c2), 255), font=font(72), anchor="mm",
+               stroke_width=5, stroke_fill=(20, 20, 24, 255))
+    im.save(os.path.join(OUT, out + ".png"))
+
+
+THEMES = ("block7", "pier9", "skyline", "underpass", "park", "beach")
 
 
 def make_theme(theme):
@@ -419,6 +484,27 @@ def make_theme(theme):
         mural()
         billboard("ad_cup", "RIOT CUP", "TORNEO DE AZOTEAS", (255, 106, 26), (242, 237, 228))
         billboard("ad_air", "AIR LAB", "ZAPAS DE BARRIO", (232, 62, 142), (242, 237, 228))
+    elif theme == "underpass":
+        court("court_underpass", (44, 46, 52), (226, 60, 48), (255, 190, 40, 210), "UNDERPASS", wear_k=3.2, seed=61, px=100)
+        concrete("underground", (70, 70, 74), 3.0, 63)
+        concrete("bridge", (110, 108, 104), 2.0, 64, size=256)
+        pillar_art("pillar_0", ("RIOT", "3x3"), (255, 106, 26), (22, 198, 216), 65)
+        pillar_art("pillar_1", ("NO", "FEAR"), (232, 62, 142), (255, 210, 60), 66)
+        pillar_art("pillar_2", ("BLK", "RUN"), (120, 220, 90), (255, 106, 26), 67)
+        neon("neon_underpass", "UNDERPASS", "NOCHE DE PUENTE · 3x3", (255, 170, 40), (255, 70, 60))
+    elif theme == "park":
+        court("court_park", (40, 96, 70), (230, 120, 40), (242, 237, 228, 200), "GREEN PARK", text_rgb=(30, 60, 40), wear_k=2.2, seed=68, px=100)
+        grass()
+        concrete("path", (176, 168, 152), 1.5, 69, size=256)
+        billboard("ad_park", "GREEN PARK", "3x3 LOS DOMINGOS", (60, 150, 80), (242, 237, 228))
+        billboard("ad_juice", "PULPA", "ZUMOS DEL PARQUE", (255, 186, 40), (29, 31, 36))
+    elif theme == "beach":
+        court("court_beach", (28, 110, 140), (255, 160, 60), (242, 237, 228, 210), "SUNSET BEACH", text_rgb=(28, 60, 90), wear_k=2.4, seed=70, px=100)
+        sand()
+        sea()
+        concrete("boardwalk", (150, 110, 74), 6.0, 71, size=256)
+        billboard("ad_beach", "SUNSET", "BEACH 3x3 · AL CAER EL SOL", (255, 120, 70), (242, 237, 228))
+        billboard("ad_surf", "OLA ALTA", "ESCUELA DE SURF", (30, 150, 180), (242, 237, 228))
 
 
 def main():

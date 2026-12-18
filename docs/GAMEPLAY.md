@@ -224,6 +224,14 @@ animada con tu personaje al fondo.
 es a una mano; si no, a dos manos. El orden de elección es: molino → hachazo → una mano → dos manos.
 Pruebas con números: `tests/tests_v09.gd` (`--solo-v09 --verbose` los imprime).
 
+### Exclusivas y variantes (v0.24)
+- **Sangre fría (ZURI)**: con el reloj quemando (últimos 20 s del partido, sin prórroga, o posesión por debajo
+  de 4 s) el tiro gana +5 % (+2 % por nivel) y la presión del defensor pesa un 25 % menos (+5 % por nivel).
+  Se calcula en `Match.clutch_time()` y `shot_chance`.
+- **Manos de sombra (OMEN)**: +5 % de robo (+1,5 % por nivel) y, tras robar, esprint gratis de 1,2 s (+0,2 s
+  por nivel) (`try_steal`).
+- **Regates variantes**: x_doble, x_amago y x_tijera cambian un regate base por otro (ver `docs/DRIBBLES.md`).
+
 ## Modelo de tiro
 
 Al pulsar TIRAR empieza el salto. El momento ideal de soltar es el evento `release` de la animación

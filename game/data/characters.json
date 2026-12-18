@@ -195,5 +195,61 @@
   "position": "SF",
   "category": "elite",
   "signature": "ex_mira"
+ },
+ "zuri": {
+  "name": "ZURI",
+  "role": "Leyenda",
+  "model": "zuri",
+  "ready": true,
+  "height": 1.86,
+  "number": "1",
+  "specialty": "Alero veterana: de todo un poco y la mejor cuando quema el reloj. Tiro de media, pase y lectura.",
+  "attr": {
+   "speed": 84,
+   "accel": 82,
+   "handling": 84,
+   "passing": 86,
+   "three": 86,
+   "mid": 94,
+   "finish": 84,
+   "dunk": 58,
+   "steal": 78,
+   "block": 60,
+   "rebound": 68,
+   "strength": 66,
+   "jump": 80,
+   "stamina": 86
+  },
+  "position": "SF",
+  "category": "icon",
+  "signature": "ex_zuri"
+ },
+ "omen": {
+  "name": "OMEN",
+  "role": "Sombra",
+  "model": "omen",
+  "ready": true,
+  "height": 1.9,
+  "number": "13",
+  "specialty": "Escolta misteriosa: manos rapidísimas en defensa y contraataque. Se gana con retos, no se compra.",
+  "attr": {
+   "speed": 92,
+   "accel": 90,
+   "handling": 88,
+   "passing": 72,
+   "three": 82,
+   "mid": 80,
+   "finish": 84,
+   "dunk": 74,
+   "steal": 96,
+   "block": 52,
+   "rebound": 50,
+   "strength": 56,
+   "jump": 86,
+   "stamina": 84
+  },
+  "position": "SG",
+  "category": "secret",
+  "signature": "ex_omen"
  }
 }

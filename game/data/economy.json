@@ -107,7 +107,7 @@
   "xp": 30
  },
  "recruit": {
-  "_nota": "(v0.17) STREET RECRUITMENT. Precio por categoría del personaje (data/characters.json → category). Street y Pro también se pueden fichar con monedas. Secret: solo con desafíos (aún no hay ninguno). Al fichar DIRECTO recibes el regalo de bienvenida.",
+  "_nota": "(v0.17) STREET RECRUITMENT. Precio por categoría del personaje (data/characters.json → category). Street y Pro también se pueden fichar con monedas. Secret: solo con desafíos (recruit.secret, v0.24). Al fichar DIRECTO recibes el regalo de bienvenida.",
   "order": [
    "street",
    "pro",
@@ -159,6 +159,36 @@
    "weights": {
     "street": 60,
     "pro": 40
+   }
+  },
+  "secret": {
+   "_nota": "(v0.24) Personajes SECRET: no se compran. Se consiguen al cumplir todos sus retos (contadores de toda tu historia en Save.data.stats, o desafíos superados del STORY MODE). Al conseguirlo llega el regalo de bienvenida.",
+   "omen": {
+    "challenges": [
+     {
+      "id": "stl",
+      "stat": "stl",
+      "goal": 30,
+      "text": "Roba 30 balones (en total, en cualquier modo)"
+     },
+     {
+      "id": "ankles3",
+      "stat": "ankles3",
+      "goal": 5,
+      "text": "Deja a 5 defensores con los TOBILLOS ROTOS"
+     },
+     {
+      "id": "clutch",
+      "stat": "clutch_wins",
+      "goal": 3,
+      "text": "Gana 3 partidos ajustados en el último momento"
+     },
+     {
+      "id": "story",
+      "career": 16,
+      "text": "Supera 16 desafíos del STORY MODE"
+     }
+    ]
    }
   }
  },

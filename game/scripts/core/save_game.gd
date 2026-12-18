@@ -617,6 +617,44 @@ func sign_char(cid: String, currency: String) -> bool:
 	save_game()
 	return true
 
+## (v0.24) Retos de un personaje SECRET: [{"id", "text", "cur", "goal", "done"}]. Vacío si no tiene.
+func secret_challenges(cid: String) -> Array:
+	var sd: Dictionary = Db.economy.get("recruit", {}).get("secret", {}).get(cid, {})
+	var out := []
+	for c in sd.get("challenges", []):
+		var cur := 0
+		var goal := 1
+		if c.has("career"):
+			goal = int(c["career"])
+			for k in data.get("career", {}).keys():
+				if data["career"][k] is Dictionary and bool(data["career"][k].get("done", false)):
+					cur += 1
+		else:
+			goal = int(c.get("goal", 1))
+			cur = int(data["stats"].get(str(c.get("stat", "")), 0))
+		out.append({"id": str(c.get("id", "")), "text": str(c.get("text", "")), "cur": mini(cur, goal), "goal": goal, "done": cur >= goal})
+	return out
+
+func secret_ready(cid: String) -> bool:
+	var cs := secret_challenges(cid)
+	if cs.is_empty():
+		return false
+	for c in cs:
+		if not c["done"]:
+			return false
+	return true
+
+## Consigue un personaje SECRET con todos sus retos cumplidos. Idempotente; nunca cobra.
+func claim_secret(cid: String) -> bool:
+	if not Db.chars.has(cid) or is_unlocked(cid) or category(cid) != "secret" or not secret_ready(cid) or not Db.chars[cid].get("ready", false):
+		return false
+	data["unlocked"].append(cid)
+	var gift: Dictionary = Db.economy.get("recruit", {}).get("gift", {})
+	for k in gift.keys():
+		add_bag(k, int(gift[k]), false)
+	save_game()
+	return true
+
 func surprise_def() -> Dictionary:
 	return Db.economy.get("recruit", {}).get("surprise", {})
 

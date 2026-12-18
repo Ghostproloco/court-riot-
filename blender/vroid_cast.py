@@ -25,4 +25,10 @@ CAST = {
                 bulk=1.02, head=0.97, expr={"Fcl_MTH_Fun": 0.3, "Fcl_BRW_Fun": 0.1}),
     "mira": dict(base="female", hair="HairSample_Female", eye_white=0.92, hair_col="#c23a6a", skin="#f0c8a8", iris="#7a4aa0", brow="#5a2034",
                  bulk=0.98, ath=0.5, head=0.98, expr={"Fcl_MTH_Joy": 0.2, "Fcl_BRW_Joy": 0.2}),
+    # (v0.24) ZURI (ICON): pelo largo de la muestra D teñido de platino, piel oscura, ojos dorados.
+    # OMEN (SECRET): pelo de la muestra F teñido de negro azulado, piel clara, ojos rojos y gesto serio.
+    "zuri": dict(base="female", hair="AvatarSample_D", eye_white=0.92, hair_col="#e8dcb4", skin="#6e4430", iris="#c89a2a", brow="#d8c8a0",
+                 bulk=1.02, ath=0.75, head=0.97, expr={"Fcl_MTH_Fun": 0.2, "Fcl_BRW_Fun": 0.1}),
+    "omen": dict(base="male", hair="AvatarSample_F", hair_drop=("HAIR_03",), hair_scale=1.06, bangs_cut=0.006, hair_col="#1a1c2a", skin="#ecd0bc", iris="#d02a3a", brow="#14141c",
+                 bulk=1.0, head=0.96, expr={"Fcl_EYE_Angry": 0.25, "Fcl_BRW_Angry": 0.15}),
 }

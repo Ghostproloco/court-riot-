@@ -142,6 +142,25 @@ AUTOMÁTICAMENTE desde la v0.4.
 - `match.gd`, `menu.gd` y `player.gd` son demasiado grandes.
 - Nada probado en un móvil real: controles, rendimiento, vibración, zonas seguras.
 
+## 17. v0.24: contenido (ICON, SECRET, canchas, regates, prendas)
+
+| Qué | Estado |
+|---|---|
+| 3 canchas nuevas: UNDERPASS (bajo el puente, focos), PARK (césped y árboles), SUNSET BEACH (arena, mar, palmeras); 6 en total | IMPLEMENTADO (Blender: `build_court.py`, `textures.py`; 11 814 / 19 030 / 16 276 triángulos) · VERIFICADO AUTOMÁTICAMENTE (`--solo-v24`: GLB, colisiones, datos) · revisado en capturas |
+| ZURI (ICON, alero, 750 gemas) con exclusiva «Sangre fría» (mejor tiro y menos nervios en los finales ajustados) | IMPLEMENTADO · VERIFICADO AUTOMÁTICAMENTE (`Match.clutch_time`, bonus en `shot_chance`) · revisado en capturas |
+| OMEN (SECRET, escolta) que solo se consigue con 4 retos; exclusiva «Manos de sombra» (roba más y sale disparado) | IMPLEMENTADO · VERIFICADO AUTOMÁTICAMENTE (`Save.secret_challenges` / `secret_ready` / `claim_secret`, contador `ankles3`, robo en `try_steal`) · revisado en capturas |
+| 3 regates variantes (doble cruce, amago y cruce, tijera) que se desbloquean con habilidades pasivas | IMPLEMENTADO (Blender: `add_mirrored` en `anims.py`, 63 animaciones por modelo) · VERIFICADO AUTOMÁTICAMENTE (`Player.drib_variant`) · revisado en captura fija · **no revisado en movimiento a ojo** |
+| 16 prendas nuevas (8 por personaje nuevo); 72 en total | IMPLEMENTADO · VERIFICADO AUTOMÁTICAMENTE (datos y mallas) |
+| Retratos de ZURI y OMEN | IMPLEMENTADO (`tools/portraits.tscn`) · revisado en captura |
+| `menu.gd` partido en 3 archivos (`menu_core.gd` 408, `menu_modes.gd` 961, `menu.gd` 2143) | IMPLEMENTADO · VERIFICADO AUTOMÁTICAMENTE (batería completa y mono) |
+| Barra de carga web con porcentaje y MB | IMPLEMENTADO (`tools/export_web.sh`) · ver el informe de la web |
+| Online (cuentas, emparejamiento, rankings) | **PENDIENTE: solo documentado** en `docs/ONLINE.md` (requisitos y costes orientativos; nada contratado ni activado) |
+| Todo en un iPhone o Android | PENDIENTE DE IPHONE REAL · PENDIENTE DE ANDROID REAL |
+
+Medidas (`tools/balance.tscn -- --n=40`): 28,8 puntos por partido, tiro en suspensión 36 % (modelo 37 %), gancho
+59 %, bandeja 53 %, 132 mates metidos y 36 que se salen, bloqueo y continuación 4,0 por partido. OMEN: 42 % de
+victorias en 12 partidos. ZURI no aparece en esa herramienta (las personas simuladas son los 5 originales).
+
 ## 16. v0.23: IA y juego
 
 | Qué | Estado |

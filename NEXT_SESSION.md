@@ -1,10 +1,19 @@
 # Para la próxima sesión (continuar exactamente desde aquí)
 
 ## Estado
-- Rama `claude/court-riot-v0-1` del repositorio `Ghostproloco/court-riot-`. Última versión: **v0.23** (órdenes a los
-  compañeros, bloqueo y continuación de la IA, energía de la IA, fueras al pisar fuera, mates que se salen,
-  desequilibrio por grados; antes, v0.22: repeticiones, celebraciones, música, RIOT PASS y perfil).
-  **Lee primero `DESARROLLO.md`** (sección 16 para la v0.23, 15 para la v0.22), `docs/MODES.md` y `docs/ECONOMY.md`.
+- Rama `claude/court-riot-v0-1` del repositorio `Ghostproloco/court-riot-`. Última versión: **v0.24** (contenido:
+  ZURI ICON, OMEN SECRET con retos, canchas UNDERPASS / PARK / SUNSET BEACH, 3 regates variantes, 16 prendas,
+  `menu.gd` partido, barra de carga web, `docs/ONLINE.md`; antes, v0.23: órdenes, bloqueo y continuación, fueras).
+  **Lee primero `DESARROLLO.md`** (sección 17 para la v0.24, 16 para la v0.23), `docs/MODES.md` y `docs/ECONOMY.md`.
+  - v0.24: menú en 3 archivos (`scripts/ui/menu_core.gd` → `menu_modes.gd` → `menu.gd`, herencia en cadena);
+    `Match.clutch_time`, exclusivas `ex_zuri` / `ex_omen`; `Save.secret_challenges` / `secret_ready` /
+    `claim_secret`; `Player.drib_variant` y `dribbles.json → variants`; canchas con `blender/build_court.py
+    underpass park beach` y `blender/textures.py`; pruebas `--solo-v24` (72); capturas `tools/shots_v24.tscn
+    -- --solo=canchas|personajes`.
+  - **Siguiente** (lo que queda y se puede hacer aquí): partir `match.gd` y `player.gd`; variantes de cara y pelo
+    para ZURI y OMEN; más regates; ver los variantes en movimiento. Lo que **no** se puede hacer aquí: probar en
+    iPhone o Android reales, generar el APK (red bloqueada) y el online (necesita servidor de pago; ver
+    `docs/ONLINE.md`).
   - v0.23: `Court.clamp_in_court`, `Match._out_by`, `Match.dunk_miss_chance` / `_dunk_miss`, grados en
     `on_drib_cut` y `Player.lose_balance(dur, dir, grade)`, `PlayerVisual.blend_for`; IA: `TeamAI.give_order`,
     `reserve`, `clutch`, planes `screening`/`roll`/`pop`; mandos: botón «order» en `touch_controls.gd`;
@@ -19,8 +28,6 @@
     - pruebas `-- --solo-v20` (56); capturas `tools/shots_v20.tscn -- --out=DIR`.
   - v0.21: `data/career.json` (8 capítulos), `Career.match_cfg` con `type` contest/dunk y reglas, `story` en
     `Contest`/`DunkBattle`; pruebas `--solo-v21` (35); capturas `tools/shots_v21.tscn`.
-  - **Siguiente**: contenido (v0.24: personajes ICON y SECRET, más canchas, regates, prendas); técnico, web,
-    artefacto y prompt para ChatGPT.
 
   Antes, **v0.19** (concursos, supervivencia y draft):
   - v0.19:

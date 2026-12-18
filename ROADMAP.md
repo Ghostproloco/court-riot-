@@ -147,8 +147,19 @@ Leyenda: ✅ hecho y probado · 🟡 hecho sin probar del todo · ⬜ pendiente 
 - ✅ Estrellas 1-5 con límite de progresión del 12 %
 - ✅ Inventario (bebidas, balones, manuales) y probador en el vestuario
 - ✅ Premios por partido según formato y primera victoria del día
-- ⬜ Personajes ICON y SECRET (y los desafíos que desbloquean SECRET)
+- ✅ Personajes ICON y SECRET (y los desafíos que desbloquean SECRET) (v0.24)
 - ⬜ Probar en un iPhone real
+
+## v0.24 · Contenido
+- ✅ ZURI (ICON) y OMEN (SECRET, con 4 retos) con habilidades exclusivas
+- ✅ 3 canchas nuevas: UNDERPASS, PARK y SUNSET BEACH (6 en total)
+- ✅ 3 regates variantes y 3 habilidades pasivas que los desbloquean
+- ✅ 16 prendas nuevas (72 en total) y retratos
+- ✅ `menu.gd` partido en tres archivos
+- 🟡 Barra de carga web real (probada en Chromium de escritorio, no en Safari)
+- ⬜ Online: solo documentado (`docs/ONLINE.md`), necesita servidor
+- ⬜ Partir `match.gd` y `player.gd`
+- ⬜ Probar todo en un iPhone real
 
 ## v0.23 · IA y juego
 - ✅ ÓRDENES a los compañeros (pantalla, corte, abrir)

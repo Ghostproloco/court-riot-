@@ -924,6 +924,17 @@ func pick_dribble(stick: Vector2) -> String:
 	while not mv in allowed and guard < 6:
 		mv = doc["fallback"].get(mv, "cross")
 		guard += 1
+	return drib_variant(mv)
+
+## (v0.24) Regate variante si llevo equipada su habilidad (dribbles.json → "variants"): el crossover pasa a
+## ser doble cruce, etc. Se aplica también en begin_dribble, así que la IA los usa igual.
+func drib_variant(mv: String) -> String:
+	var vs: Dictionary = Db.dribbles_doc.get("variants", {})
+	for sid in vs.keys():
+		if sid.begins_with("_") or not vs[sid] is Dictionary:
+			continue
+		if vs[sid].has(mv) and sk(sid) > 0:
+			return str(vs[sid][mv])
 	return mv
 
 ## (v0.12) Segundos que faltan para poder repetir este regate (0 = listo). Ver dribbles.json, «cd».
@@ -955,6 +966,7 @@ func drib_can_chain() -> bool:
 func begin_dribble(mv: String) -> bool:
 	if not has_ball or game == null:
 		return false
+	mv = drib_variant(mv)
 	if not Db.dribbles_doc["moves"].has(mv):
 		push_warning("regate desconocido: " + mv)
 		return false
@@ -991,6 +1003,9 @@ func begin_dribble(mv: String) -> bool:
 	data["tempo"] = tempo
 	# calidad: manejo, energía y encadenar en la ventana buena
 	var q := 0.3 + 0.5 * a("handling") + (0.15 if combo else 0.0) + (0.05 if energy > 0.6 else 0.0) - (0.2 if low else 0.0)
+	var vsk := str(d.get("skill", ""))
+	if vsk != "" and sk(vsk) > 0:
+		q += skv(vsk, "q")       # (v0.24) habilidad del regate variante
 	data["q"] = clampf(q + float(data.get("break_bonus", 0.0)), 0.0, 1.0)
 	# direcciones (el regate se hace de cara al aro)
 	var basis := drib_basis()

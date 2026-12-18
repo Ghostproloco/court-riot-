@@ -1,7 +1,7 @@
 # COURT RIOT (nombre provisional)
 
 Baloncesto callejero 3 contra 3 en 3D, pensado para móvil en horizontal. Cancha propia («Block 7») al
-atardecer, personajes propios (KAI base, NOVA escolta, GHOST alero, BRICK ala-pívot, ROCCO pívot; después VEX)
+atardecer, personajes propios (KAI, NOVA, GHOST, BRICK, ROCCO, VEX, MIRA, ZURI y OMEN)
 y reglas arcade propias. Controlas **a un solo personaje** todo el partido, con habilidades equipables.
 No usa jugadores reales, marcas deportivas ni material de otros juegos.
 
@@ -11,27 +11,26 @@ No usa jugadores reales, marcas deportivas ni material de otros juegos.
 - Sonido: sintetizado con Python (`tools/gen_sfx.py`).
 - Fuentes: Anton y Barlow Condensed (licencia OFL, ver `ASSET_MANIFEST.md`).
 
-## Estado (v0.7: arco de defensa y alley-oop)
+## Estado (v0.24)
+
+Todo lo que sigue está **probado solo en Linux** (pruebas automáticas, simulaciones, capturas con render por
+software y Chromium de escritorio con toques emulados). **Nada se ha probado en un iPhone ni en un Android real.**
 
 | | Estado |
 |---|---|
-| Menú (Jugar, Carrera, Entrenamiento, Personajes, Vestuario, Habilidades, Progresión, Perfil, Ajustes) | implementado; probado con capturas en Linux |
-| Partido 1v1, 2v2 y 3v3 contra la IA con reglas completas | implementado; probado con simulaciones automáticas |
-| Arco de defensa (verde/rojo, con efecto en tiro, robo, desequilibrio y penetración) y alley-oop (pase alto + mate en el aire), con ejercicios DEFENSA: ARCO y ALLEY-OOP (v0.7) | implementado; pruebas automáticas (`tests_v07.gd`) y capturas (sin probar en un móvil) |
-| Cuerpos anatómicos (codos, rodillas, dedos con nudillos, trapecio) y esqueleto de 40 huesos con huesos de apoyo (v0.6) | implementado en los 5; revisado en Blender (Cycles) y en capturas del juego (sin probar en un móvil) |
-| Siete regates (crossover, entre piernas, por detrás, hesitación, giro, retroceso y, desde v0.6, amago de crossover) con REGATE + dirección, enlaces, defensa sin azar, IA y ejercicios REGATES/ENLACES (`docs/DRIBBLES.md`) | implementado; pruebas automáticas, medida del balón fotograma a fotograma y capturas (sin probar en un móvil) |
-| Control de un solo personaje, pedir balón, pantalla, corte, finta | implementado; pruebas automáticas y prueba web de extremo a extremo con toques emulados (sin probar con un dedo real en un móvil) |
-| Cinco posiciones y 10 habilidades equipables | implementado; pruebas automáticas de efectos |
-| Controles táctiles | verificados en Chromium con pantalla táctil emulada a ~6 FPS (`tools/web_controls_test.js`); **no probados en un móvil real** |
-| Rendimiento | medido con render por software (`docs/PERFORMANCE.md`); **sin datos de un móvil** |
-| Teclado y mando | implementados; teclado sin probar a mano (solo hay pruebas automáticas) |
-| Exportación Android (APK) | **bloqueada**: no hay SDK de Android en este entorno (ver `KNOWN_ISSUES.md`) |
-| Exportación web | hecha; probada en Chromium de escritorio y con pantalla de móvil simulada (táctil). **Sin probar en Safari de iPhone** |
-| Vestuario modular (conjunto alternativo de los 5 personajes) | implementado; revisado en 18 poses en Blender y en capturas del partido; sin probar en un móvil |
-| Carrera, capítulo 1 (5 desafíos) | implementado; pruebas automáticas de victoria, derrota y recompensa única |
-| Entrenamiento guiado (finta, pase, pantalla, corte, rebote, posición) | implementado; cada ejercicio probado con un acierto y un fallo con entrada táctil simulada |
-| Progresión (cuenta, personaje con talentos, habilidad) | implementado; pruebas de límites y de recompensas sin duplicados |
-| Online, clubes, rankings | pendientes (ver `ROADMAP.md`); no hay nada simulado |
+| Partido 1v1, 2v2 y 3v3 contra la IA (reglas propias, posesión, sacar el balón, fueras, prórroga) | implementado · pruebas y simulaciones |
+| 9 personajes: KAI, NOVA, GHOST, BRICK, ROCCO, VEX, MIRA, ZURI (ICON) y OMEN (SECRET, con retos) | implementado · modelos de Blender con bases CC0 de VRoid |
+| 6 canchas: BLOCK 7, PIER 9, SKYLINE, UNDERPASS, GREEN PARK y SUNSET BEACH (mismas medidas) | implementado · capturas |
+| 10 regates (7 de base y 3 variantes con habilidad), mates, bandejas, ganchos, alley-oops, pases especiales | implementado · pruebas y capturas |
+| IA: marcas, ayudas, cortes, bloqueo y continuación, energía, órdenes del jugador (PANTALLA, CORTE, ABRIR) | implementado · pruebas y equilibrio (`tools/balance.tscn`) |
+| Modos offline: partido rápido, STORY MODE (8 × 5), KING OF THE COURT, RIOT CUP, STREET LEAGUE, LAST SHOT, eventos, RIVAL NIGHT, TRIPLE CONTEST, DUNK BATTLE, SURVIVAL, DRAFT, STREET LAB, CUSTOM MATCH, entrenamiento | implementado · pruebas y el «mono» (toques al azar) |
+| Economía gratuita (monedas, gemas, fichajes, estrellas, inventario, RIOT PASS gratis, misiones y logros) | implementado · sin dinero real |
+| Repeticiones de mates, celebraciones, música propia, perfil con historial | implementado · la música no la ha escuchado nadie |
+| Web (con barra de carga real) | probada en Chromium de escritorio; **sin probar en Safari de iPhone** |
+| APK de Android | **bloqueado** (el SDK no se puede descargar en este entorno) |
+| Online, rankings, clubes | **no existe** (ver `docs/ONLINE.md`: requisitos y costes, nada activado) |
+
+Detalle por versión en `CHANGELOG.md` y estado por punto del encargo en `DESARROLLO.md`.
 
 ## Cómo ejecutarlo
 

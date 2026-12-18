@@ -844,3 +844,26 @@ Petición: «Sigue» (siguiente fase del encargo integral, puntos 20-24).
   - equilibrio (40 partidos): de 2 54 %, gancho 52 %, triple 35 %, 28,4 puntos, 3,8 bloqueos y continuación;
   - capturas en `docs/media/v0.23/` (órdenes, corte, pide el balón, tobillos rotos, mate que se sale).
 - Sin probar: las órdenes con el dedo; nada en un móvil real.
+
+## v0.24 · 2026-12-18 · Contenido: ZURI (ICON), OMEN (SECRET), 3 canchas, regates variantes y prendas
+
+### Hecho
+- Canchas UNDERPASS, PARK y SUNSET BEACH (`blender/build_court.py`, `blender/textures.py`, `data/courts.json`).
+- ZURI (ICON, 750 gemas) y OMEN (SECRET, 4 retos): modelos VRoid retocados (`blender/vroid_cast.py`,
+  `build_vroid.py`), retratos, datos, 8 prendas cada uno, habilidades exclusivas «Sangre fría» y «Manos de sombra»
+  (`Match.clutch_time`, `shot_chance`, `try_steal`).
+- Retos SECRET: `economy.json → recruit.secret`, `Save.secret_challenges / secret_ready / claim_secret`,
+  contador `ankles3` en `quest_tracker.gd`, página de fichajes con progreso y botón CONSEGUIR.
+- Regates dcross, hesicross y legscross (`blender/anims.py`, `data/dribbles.json → variants`,
+  `Player.drib_variant`) con habilidades x_doble, x_amago y x_tijera.
+- `menu.gd` partido en `menu_core.gd`, `menu_modes.gd` y `menu.gd`.
+- `tools/export_web.sh`: barra de carga real. `docs/ONLINE.md`: requisitos y costes del online.
+
+### Cómo se comprobó
+- `tools/check.tscn`: 0 errores. `--solo-v24`: 72 bien. Batería completa (`--sims=6`): ver CHANGELOG.
+- Soak de 30 partidos: 0 problemas. Mono: 0 problemas. Equilibrio de 40 partidos: ver DESARROLLO §17.
+- Capturas `tools/shots_v24.tscn` revisadas (`docs/media/v0.24/`).
+
+### No comprobado
+- Nada en un móvil real. Los retos de OMEN no los ha cumplido una persona. Los regates nuevos no se han visto en
+  movimiento a ojo.

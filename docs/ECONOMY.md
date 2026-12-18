@@ -60,6 +60,15 @@ resultados no paga dos veces.
   barata a cambio de no elegir y sin regalo.
 - Se desactiva sola si no queda nadie elegible, y por configuración con `recruit.surprise.enabled = false`.
 
+### ICON y SECRET (v0.24)
+- **ICON**: 750 gemas, sin opción de monedas. Primer ICON: **ZURI** (alero, «Sangre fría»).
+- **SECRET**: **no se compra**. Se consigue al cumplir todos sus retos (`economy.json → recruit.secret`). Los
+  contadores son de toda la partida guardada (`Save.data.stats`) o desafíos del STORY MODE superados. Cuando
+  están todos, el botón CONSEGUIR lo desbloquea gratis y da el regalo de bienvenida
+  (`Save.claim_secret`). Primer SECRET: **OMEN** (escolta, «Manos de sombra»), con 4 retos: 30 robos, 5 rivales
+  con los tobillos rotos (grado 3), 3 victorias ajustadas en el último momento y 16 desafíos de la historia.
+- Se puede **PROBAR GRATIS** a los dos antes de tenerlos.
+
 ## Estrellas (sustituyen a los grados)
 
 | Estrellas | Nivel máximo | Ascender a la siguiente | Suma a todos los atributos |

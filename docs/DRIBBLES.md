@@ -66,6 +66,18 @@ Tiempos a 30 fotogramas por segundo, antes del tempo de la posición:
 | Amago de crossover (v0.6) | 15 f; hombros, cabeza y balón amagan hacia la mano libre; la mano gira sobre el balón y lo devuelve | sale 4, bota 7 delante del pie del balón, recoge 11 con la **misma** mano | 2,6 hacia el lado del balón / 1,6 adelante (+0,5 de impulso) | 0,06 | penetración, tiro, pase, cualquier regate |
 | Retroceso | 15 f; dos botes bajos y dos pasos atrás, antebrazo libre en barra | dos botes: 0/3,5/7,5 y 7,5/11/15 | −3,0 (alejarse) | 0,05 | pase, tiro, cualquier regate |
 
+**Variantes (v0.24).** Con una habilidad pasiva equipada, un regate base se convierte en su variante con la
+misma dirección del joystick (`dribbles.json → variants`, `Player.drib_variant`; vale para la persona y la IA):
+
+| Habilidad | Base → variante | Animación | Coste | Recarga | Qué cambia |
+|---|---|---|---|---|---|
+| x_doble | crossover → **doble cruce** | 28 f | 0,10 | 2,2 s | dos cambios de mano por delante; sale por el lado del balón; muy expuesto pegado al defensor |
+| x_amago | hesitación → **amago y cruce** | 25 f | 0,09 | 2,0 s | frena e incorpora como para tirar y cruza a la mano libre |
+| x_tijera | entre piernas → **tijera** | 27 f | 0,10 | 2,4 s | entre las piernas hacia atrás y crossover de vuelta; acaba en la misma mano |
+
+Las tres suman calidad al regate (+4 % y +2 % por nivel). Las animaciones se componen en `blender/anims.py`
+(`add_mirrored`) a partir de las poses de los regates base y su espejo. **Solo revisadas en captura fija.**
+
 **Coste real** = base × posición (base 0,6 · escolta 0,8 · alero 0,9 · ala-pívot 1,0 · pívot 1,1) × habilidad
 × (1 + 0,5 por cada regate de los últimos 2,5 s). Sin energía suficiente no sale y se explica por qué.
 

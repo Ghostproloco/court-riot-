@@ -3,7 +3,10 @@
  "order": [
   "block7",
   "pier9",
-  "skyline"
+  "skyline",
+  "underpass",
+  "park",
+  "beach"
  ],
  "courts": {
   "block7": {
@@ -171,6 +174,172 @@
     ]
    },
    "emission": 1.2
+  },
+  "underpass": {
+   "name": "UNDERPASS",
+   "sub": "Bajo el puente · noche",
+   "glb": "res://assets/court/court_underpass.glb",
+   "sky": {
+    "top": "#0a0a12",
+    "horizon": "#3a2a2a",
+    "ground_horizon": "#1a1414",
+    "ground_bottom": "#08080a",
+    "curve": 0.2
+   },
+   "ambient": 0.45,
+   "exposure": 1.0,
+   "glow": 0.7,
+   "fog": {
+    "color": "#3a2a20",
+    "density": 0.007
+   },
+   "sun": {
+    "color": "#ffcf9a",
+    "energy": 0.7,
+    "rot": [
+     -60,
+     -35
+    ]
+   },
+   "fill": {
+    "color": "#7a8cff",
+    "energy": 0.35,
+    "rot": [
+     -35,
+     150
+    ]
+   },
+   "key": {
+    "color": "#ffe8d0",
+    "energy": 0.7,
+    "rot": [
+     -32,
+     24
+    ]
+   },
+   "emission": 2.0,
+   "spots": {
+    "color": "#ffc27a",
+    "energy": 1.4,
+    "range": 26.0,
+    "angle": 46.0,
+    "target": [
+     0,
+     0,
+     5.5
+    ],
+    "at": [
+     [
+      -10.2,
+      8.4,
+      -2.5
+     ],
+     [
+      10.2,
+      8.4,
+      -2.5
+     ],
+     [
+      -10.2,
+      8.4,
+      10.5
+     ],
+     [
+      10.2,
+      8.4,
+      10.5
+     ]
+    ],
+    "low_sun": 1.3
+   }
+  },
+  "park": {
+   "name": "GREEN PARK",
+   "sub": "Parque · mañana",
+   "glb": "res://assets/court/court_park.glb",
+   "sky": {
+    "top": "#4f95e0",
+    "horizon": "#d6ecf8",
+    "ground_horizon": "#9fb89a",
+    "ground_bottom": "#3c5a3a",
+    "curve": 0.16
+   },
+   "ambient": 0.7,
+   "exposure": 0.95,
+   "glow": 0.25,
+   "fog": {
+    "color": "#cfe2ee",
+    "density": 0.0025
+   },
+   "sun": {
+    "color": "#fff2d8",
+    "energy": 1.35,
+    "rot": [
+     -40,
+     -60
+    ]
+   },
+   "fill": {
+    "color": "#a8c8ff",
+    "energy": 0.45,
+    "rot": [
+     -40,
+     140
+    ]
+   },
+   "key": {
+    "color": "#fff6ec",
+    "energy": 0.45,
+    "rot": [
+     -32,
+     24
+    ]
+   },
+   "emission": 1.0
+  },
+  "beach": {
+   "name": "SUNSET BEACH",
+   "sub": "Playa · atardecer",
+   "glb": "res://assets/court/court_beach.glb",
+   "sky": {
+    "top": "#3a3a7a",
+    "horizon": "#ff8a50",
+    "ground_horizon": "#c07050",
+    "ground_bottom": "#4a3a3a",
+    "curve": 0.1
+   },
+   "ambient": 0.85,
+   "exposure": 1.05,
+   "glow": 0.5,
+   "fog": {
+    "color": "#f0a070",
+    "density": 0.0035
+   },
+   "sun": {
+    "color": "#ffa860",
+    "energy": 1.4,
+    "rot": [
+     -34,
+     -50
+    ]
+   },
+   "fill": {
+    "color": "#8aa0ff",
+    "energy": 0.45,
+    "rot": [
+     -40,
+     20
+    ]
+   },
+   "key": {
+    "color": "#ffe6d0",
+    "energy": 0.55,
+    "rot": [
+     -32,
+     24
+    ]
+   },
+   "emission": 1.4
   }
  }
 }

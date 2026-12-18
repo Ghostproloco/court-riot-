@@ -99,7 +99,7 @@ def building(name, x0, y0, x1, y1, h, mat_wall, mat_win, roof):
     add(L.box(name + "_base", ((x0 + x1) / 2, (y0 + y1) / 2, 0.6), (abs(x1 - x0) + 0.1, abs(y1 - y0) + 0.1, 1.2), mat_wall))
 
 
-DECO = ("bld_", "tank", "billboard", "light_")
+DECO = ("bld_", "tank", "billboard", "light_", "tree_")
 
 
 def merge_static():
@@ -327,13 +327,154 @@ def decor_skyline(M, FX, FBACK, FNEAR, FH):
     sign("billboard_air", m_air, M["frame"], (-24.0, 29.85), (-14.0, 29.85), 18.0, 23.0, (0, 1))
 
 
-DECOR = {"block7": decor_block7, "pier9": decor_pier9, "skyline": decor_skyline}
+def decor_underpass(M, FX, FBACK, FNEAR, FH):
+    """(v0.24) UNDERPASS: cancha bajo un paso elevado de noche. Tablero del puente por encima de la canasta,
+    pilares con grafiti, muro de hormigón, farolas de sodio y edificios con ventanas a los lados."""
+    m_bridge = tex_mat("bridge", "bridge", 0.9)
+    arts = [tex_mat("pillar_%d" % i, "pillar_%d" % i, 0.85) for i in range(3)]
+    # tablero del puente: corre a lo largo de X por detrás de la canasta y algo por encima de la pista
+    add(L.box("bld_deck", (0, 12.0, 11.2), (120, 14, 1.4), m_bridge))
+    add(L.box("bld_deck_lip", (0, 5.1, 10.4), (120, 0.4, 0.6), M["concrete2"]))
+    add(L.box("bld_deck_lip", (0, 18.9, 10.4), (120, 0.4, 0.6), M["concrete2"]))
+    # pretil con farolas encima del puente
+    add(L.box("bld_rail", (0, 5.3, 12.4), (120, 0.25, 1.0), M["concrete"]))
+    for x in range(-50, 51, 10):
+        cyl("light_pole", (x, 5.4, 12.0), (x, 5.4, 15.5), 0.1, 6, M["metal"])
+        add(L.box("light_head", (x, 5.0, 15.5), (0.4, 1.0, 0.25), M["lamp"]))
+    # pilares (cara a la cancha con grafiti)
+    k = 0
+    for x in (-24, -12, 12, 24):
+        add(L.box("bld_pillar", (x, 8.0, 5.25), (1.6, 1.6, 10.5), M["concrete"]))
+        wall("bld_pillar_art", (x - 0.8, 7.19), (x + 0.8, 7.19), 0.2, 6.2, arts[k % 3], flip=True)
+        k += 1
+    for x in (-24, -12, 0, 12, 24):
+        add(L.box("bld_pillar", (x, 16.0, 5.25), (1.6, 1.6, 10.5), M["concrete"]))
+    # muro bajo detrás de la canasta con el rótulo de neón
+    add(L.box("bld_backwall", (0, 7.4, 1.6), (22, 0.5, 3.2), M["concrete2"]))
+    m_neon = tex_mat("ad_neon_underpass", "neon_underpass", 0.5, emit=True)
+    sign("billboard_neon", m_neon, M["frame"], (-4.5, 7.1), (4.5, 7.1), 3.6, 8.1, (0, 1))
+    for x in (-3.8, 3.8):
+        add(L.box("billboard_post", (x, 7.3, 3.4), (0.14, 0.14, 0.6), M["metal"]))
+    # bloques de pisos a los lados (siluetas con ventanas)
+    building("bld_left", -34, -30, -18, 4, 18, M["concrete2"], M["win"], M["roof"])
+    building("bld_right", 18, -34, 32, 2, 15, M["concrete"], M["win"], M["roof"])
+    building("bld_far_l", -60, 22, -30, 40, 26, M["concrete2"], M["win"], M["roof"])
+    building("bld_far_r", 28, 22, 58, 42, 30, M["concrete"], M["win"], M["roof"])
+    # bidones y palés junto a la valla
+    m_drum = L.mat("drum", "#2f5a8a", 0.6, 0.3)
+    for (x, y) in ((-12.0, -3.0), (-12.4, -4.1), (12.2, -12.0), (12.6, 0.5)):
+        cyl("drum", (x, y, 0), (x, y, 0.9), 0.3, 10, m_drum)
+    m_pallet = L.mat("pallet", "#8a6a44", 0.9)
+    for (x, y, z) in ((12.4, -6.0, 0.07), (12.4, -6.0, 0.21), (-12.6, -9.0, 0.07)):
+        add(L.box("pallet", (x, y, z), (1.2, 1.0, 0.14), m_pallet))
+
+
+def tree(x, y, h, r, trunk, leaf, rnd):
+    """(v0.24) Árbol sencillo: tronco y copa de varias esferas."""
+    cyl("tree_trunk", (x, y, 0), (x, y, h * 0.55), 0.18 + r * 0.04, 8, trunk)
+    for i in range(4):
+        add(L.ellipsoid("tree_leaf", (x + rnd.uniform(-0.6, 0.6) * r, y + rnd.uniform(-0.6, 0.6) * r, h * 0.62 + rnd.uniform(0, 0.4) * r),
+                        (r * rnd.uniform(0.7, 1.0), r * rnd.uniform(0.7, 1.0), r * rnd.uniform(0.6, 0.85)), 10, 7, leaf))
+
+
+def decor_park(M, FX, FBACK, FNEAR, FH):
+    """(v0.24) GREEN PARK: cancha en un parque por la mañana. Árboles alrededor, camino de losas, quiosco,
+    fuente, carteles y los edificios de la ciudad al fondo."""
+    rnd = random.Random(31)
+    trunk = L.mat("trunk", "#5a4030", 0.9)
+    leaves = [L.mat("leaf_%d" % i, c, 0.85) for i, c in enumerate(("#3f8a3c", "#4f9a44", "#2f7034", "#6aa84a"))]
+    m_path = tex_mat("ground_path", "path", 0.9)
+    quad("ground_path", [(-FX - 3.2, 30, 0.003), (-FX - 1.0, 30, 0.003), (-FX - 1.0, -50, 0.003), (-FX - 3.2, -50, 0.003)],
+         [(0, 80 / 2.2), (1, 80 / 2.2), (1, 0), (0, 0)], m_path)
+    for (x, y, h, r) in ((-14, 9, 7.5, 2.4), (-6, 11, 8.5, 2.8), (4, 10, 7.0, 2.5), (13, 8.5, 8.0, 2.6), (20, 14, 9.0, 3.0),
+                         (-22, 12, 9.5, 3.2), (-17, -4, 7.0, 2.2), (-18, -14, 8.0, 2.6), (17, -2, 7.5, 2.4), (18, -15, 8.5, 2.7),
+                         (-26, -24, 9.0, 3.0), (25, -26, 9.0, 3.0), (0, 18, 10.0, 3.4), (-30, 2, 9.0, 3.0), (30, 4, 9.0, 3.0)):
+        tree(x, y, h, r, trunk, leaves[int(abs(x * 7 + y)) % 4], rnd)
+    # quiosco con tejado a dos aguas (cajas) y carteles
+    add(L.box("bld_kiosk", (16.5, 6.0, 1.4), (3.2, 2.4, 2.8), L.mat("kiosk", "#e2d4b8", 0.8)))
+    add(L.box("bld_kiosk_roof", (16.5, 6.0, 3.0), (3.8, 3.0, 0.3), L.mat("kiosk_roof", "#c94b3c", 0.7)))
+    m_park = tex_mat("ad_park", "ad_park", 0.6)
+    m_juice = tex_mat("ad_juice", "ad_juice", 0.6)
+    sign("billboard_park", m_park, M["frame"], (-4.0, 6.4), (4.0, 6.4), 2.6, 6.6, (0, 1))
+    for x in (-3.4, 3.4):
+        add(L.box("billboard_post", (x, 6.55, 1.3), (0.14, 0.14, 2.6), M["metal"]))
+    sign("billboard_juice", m_juice, M["frame"], (14.85, 7.3), (14.85, 4.7), 1.6, 2.6, (1, 0))
+    # fuente redonda a la izquierda
+    m_stone = L.mat("stone", "#b8b0a0", 0.85)
+    cyl("fountain", (-16, -9, 0), (-16, -9, 0.55), 2.0, 20, m_stone)
+    cyl("fountain_water", (-16, -9, 0.5), (-16, -9, 0.56), 1.8, 20, L.mat("pond", "#5a9ac0", 0.1))
+    cyl("fountain_col", (-16, -9, 0.5), (-16, -9, 1.6), 0.25, 10, m_stone)
+    # ciudad al fondo
+    for i, (x0, y0, x1, y1, h) in enumerate(((-70, 40, -50, 55, 34), (-44, 46, -26, 60, 46), (-18, 50, 0, 64, 40), (6, 48, 24, 62, 52),
+                                              (30, 42, 50, 58, 38), (56, 36, 74, 52, 30))):
+        building("bld_city", x0, y0, x1, y1, h, M["concrete"] if i % 2 else M["concrete2"], M["win"], M["roof"])
+
+
+def palm(x, y, h, lean, trunk, leaf):
+    """(v0.24) Palmera: tronco curvo y hojas alargadas en estrella."""
+    pts = [Vector((x + lean[0] * (t ** 1.6) * h * 0.25, y + lean[1] * (t ** 1.6) * h * 0.25, t * h)) for t in (0, 0.25, 0.5, 0.75, 1.0)]
+    add(L.tube_path("tree_palm", pts, 0.2, seg=8, material=trunk))
+    top = pts[-1]
+    for k in range(7):
+        a = k / 7 * 2 * math.pi
+        d = Vector((math.cos(a), math.sin(a), 0))
+        add(L.ellipsoid("tree_frond", (top.x + d.x * 1.3, top.y + d.y * 1.3, top.z - 0.35), (1.5, 0.32, 0.07), 8, 4, leaf,
+                        rot=(0, 18, math.degrees(a))))
+
+
+def decor_beach(M, FX, FBACK, FNEAR, FH):
+    """(v0.24) SUNSET BEACH: cancha junto al mar al atardecer. Arena, paseo de madera, mar detrás de la canasta,
+    palmeras, torre de socorrista y sombrillas."""
+    m_sea = tex_mat("water_sea", "sea", 0.15, emit=True)
+    quad("ground_sea", [(-200, 200, -0.4), (200, 200, -0.4), (200, 14, -0.4), (-200, 14, -0.4)],
+         [(0, 186 / 24), (400 / 24, 186 / 24), (400 / 24, 0), (0, 0)], m_sea)
+    m_walk = tex_mat("ground_boardwalk", "boardwalk", 0.85)
+    quad("ground_boardwalk", [(-60, -15.5, 0.02), (60, -15.5, 0.02), (60, -19.5, 0.02), (-60, -19.5, 0.02)],
+         [(0, 4 / 3), (120 / 3, 4 / 3), (120 / 3, 0), (0, 0)], m_walk)
+    trunk = L.mat("palm_trunk", "#8a6a48", 0.9)
+    leaf = L.mat("palm_leaf", "#3e8a3a", 0.8)
+    for (x, y, h, lean) in ((-13, 7, 8.5, (0.4, 0.6)), (-17, -2, 9.5, (-0.6, 0.2)), (13, 8, 9.0, (-0.3, 0.6)), (17, -6, 8.0, (0.6, -0.1)),
+                            (-20, -18, 10.0, (-0.4, -0.3)), (21, -20, 9.0, (0.5, 0.2)), (6, 12, 10.5, (0.2, 0.5)), (-6, 13, 9.0, (-0.3, 0.6))):
+        palm(x, y, h, lean, trunk, leaf)
+    # torre del socorrista
+    m_white = L.mat("tower_white", "#f2ede4", 0.7)
+    m_red = L.mat("tower_red", "#e04a3a", 0.7)
+    for dx in (-0.8, 0.8):
+        for dy in (-0.8, 0.8):
+            cyl("tower_leg", (14 + dx, 2 + dy, 0), (14 + dx * 0.8, 2 + dy * 0.8, 2.6), 0.08, 6, m_white)
+    add(L.box("bld_tower_cab", (14, 2, 3.4), (2.0, 2.0, 1.6), m_red))
+    add(L.box("bld_tower_roof", (14, 2, 4.35), (2.4, 2.4, 0.2), m_white))
+    # sombrillas
+    cols = ("#ff6a1a", "#16c6d8", "#f2ede4", "#e83e8e")
+    for i, (x, y) in enumerate(((-12.5, -8), (-13, -13), (12.8, -10), (13.5, -15), (-14, 3))):
+        cyl("umbrella_pole", (x, y, 0), (x, y, 2.3), 0.04, 6, M["metal"])
+        add(L.loft("umbrella", [Vector((x, y, 1.9)), Vector((x, y, 2.4))], [(0, (1.3, 1.3, 1.3, 2)), (1, (0.04, 0.04, 0.04, 2))],
+                   rings=2, seg=12, material=L.mat("umbrella_%d" % i, cols[i % 4], 0.7)))
+    m_beach = tex_mat("ad_beach", "ad_beach", 0.6)
+    m_surf = tex_mat("ad_surf", "ad_surf", 0.6)
+    sign("billboard_beach", m_beach, M["frame"], (-4.5, 6.6), (4.5, 6.6), 3.0, 7.5, (0, 1))
+    for x in (-3.8, 3.8):
+        add(L.box("billboard_post", (x, 6.75, 1.5), (0.16, 0.16, 3.0), M["metal"]))
+    sign("billboard_surf", m_surf, M["frame"], (-15.85, -24.0), (-15.85, -30.0), 2.0, 5.0, (-1, 0))
+    # casetas del paseo y un faro lejano
+    for i, x in enumerate((-30, -22, 22, 30)):
+        add(L.box("bld_hut", (x, -22, 1.4), (4.0, 3.0, 2.8), L.mat("hut_%d" % i, ("#f2d6a0", "#a8d8e0", "#f2c0b0", "#d8e8c0")[i], 0.8)))
+        add(L.box("bld_hut_roof", (x, -22, 2.95), (4.4, 3.4, 0.3), M["roof"]))
+    cyl("bld_lighthouse", (-70, 90, 0), (-70, 90, 22), 2.2, 14, m_white)
+    add(L.ellipsoid("bld_lighthouse_lamp", (-70, 90, 23), (1.4, 1.4, 1.4), 10, 6, L.mat("lh_lamp", "#fff0c0", 0.3, emit="#ffd080", emit_strength=6.0)))
+
+
+DECOR = {"block7": decor_block7, "pier9": decor_pier9, "skyline": decor_skyline,
+         "underpass": decor_underpass, "park": decor_park, "beach": decor_beach}
 
 THEMES = {
     # court: textura de la pista; ground: (material, textura, metros por repetición, rugosidad)
     "block7": dict(court="court", ground=("asphalt", "asphalt", 6.0, 0.92), pole="#ff6a1a", pad="#16c6d8", lamp="#ffe6b8"),
     "pier9": dict(court="court_pier9", ground=("ground_dock", "dock", 8.0, 0.85), pole="#f2b822", pad="#e83e8e", lamp="#ffd9a0"),
     "skyline": dict(court="court_skyline", ground=("ground_roof", "roofdeck", 5.0, 0.9), pole="#16c6d8", pad="#ff6a1a", lamp="#fff6e0"),
+    "underpass": dict(court="court_underpass", ground=("ground_under", "underground", 6.0, 0.9), pole="#ffb21a", pad="#e23c30", lamp="#ffb060"),
+    "park": dict(court="court_park", ground=("ground_grass", "grass", 4.0, 0.95), pole="#2f7034", pad="#f2ede4", lamp="#fff6e0"),
+    "beach": dict(court="court_beach", ground=("ground_sand", "sand", 4.0, 0.95), pole="#f2ede4", pad="#ff6a1a", lamp="#ffe0b0"),
 }
 
 
@@ -365,7 +506,8 @@ def main(theme="block7"):
     m_bin = L.mat("bin", "#2f6f5a", 0.6, 0.2)
 
     # suelo y pista ------------------------------------------------------------------
-    gx0, gx1, gy0, gy1 = {"block7": (-40, 40, -50, 30), "pier9": (-17, 40, -50, 30), "skyline": (-17, 17, -40, 13)}[theme]
+    gx0, gx1, gy0, gy1 = {"block7": (-40, 40, -50, 30), "pier9": (-17, 40, -50, 30), "skyline": (-17, 17, -40, 13),
+                      "underpass": (-60, 60, -50, 30), "park": (-80, 80, -60, 70), "beach": (-60, 60, -50, 14)}[theme]
     gt = T["ground"][2]
     quad("ground", [(gx0, gy1, 0), (gx1, gy1, 0), (gx1, gy0, 0), (gx0, gy0, 0)],
          [(0, (gy1 - gy0) / gt), ((gx1 - gx0) / gt, (gy1 - gy0) / gt), ((gx1 - gx0) / gt, 0), (0, 0)], m_asph)

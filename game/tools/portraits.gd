@@ -17,6 +17,9 @@ const SHOTS := [
 	# (v0.17) personajes nuevos
 	["face_vex", "vex", 0, "idle", 0.3, 0.3, 0.42, 1.25],
 	["face_mira", "mira", 0, "idle", 0.3, 0.3, 0.42, 1.25],
+	# (v0.24) ICON y SECRET
+	["face_zuri", "zuri", 0, "idle", 0.3, 0.3, 0.42, 1.25],
+	["face_omen", "omen", 0, "idle", 0.3, 0.3, 0.42, 1.25],
 ]
 var out := "res://assets/ui"
 var only: PackedStringArray = []      # (v0.17) --only=face_vex,face_mira: solo esos retratos
