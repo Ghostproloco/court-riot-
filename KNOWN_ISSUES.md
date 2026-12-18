@@ -15,8 +15,23 @@
   frenada a 4 MB/s); **no en Safari**. La descarga total es de **73,6 MB** (paquete de 45 MB en base64 + motor de
   32 MB): en datos móviles es mucho, y en un iPhone con poca memoria puede no arrancar (sin probar).
 
+## v0.28 (RIOT POWER, jugadores con más vida)
+- Los 9 poderes comparten la misma pose de activación (`power_up`); lo que cambia es el efecto, el color y la
+  presentación. No hay una animación de cuerpo propia para cada poder.
+- La pose de poder solo se ve si el jugador no lleva el balón (con balón sigue botando, para no soltarlo).
+- ECLIPSE (OMEN) mueve al jugador de golpe: se ven los destellos de salida y llegada, pero no hay animación de
+  desaparición.
+- MURALLA da una zancada instantánea de hasta 1,4 m hacia el tirador antes de saltar.
+- El gesto de pedir el balón es estético: sale a ratos cuando el compañero está solo y quieto; no cambia a quién
+  pasa la IA.
+- La cabeza sigue el balón con un giro de hasta 60°; si el balón queda justo detrás, mira al frente.
+- En pantallas lentas la presentación del poder dura lo mismo en tiempo real (1,25 s), aunque el partido solo
+  se congela 0,55 s.
+- La barra de poder no se guarda entre partidos ni cuenta para misiones o logros.
+- Equilibrio medido solo IA contra IA; con una persona jugando no está medido.
+- No probado en un móvil real.
+
 ## v0.27 (formas de tiro, MOVIMIENTOS, caída)
-- La IA tira siempre con la forma de serie: las formas RÁPIDO y ALTO solo las usa quien juega.
 - Las formas de tiro se diferencian en la flexión y en el punto de suelta; el salto (altura) lo pone el juego y es
   igual en las tres.
 - En la caída de grado 3 la mano apoya «cerca» del suelo según el personaje; no hay contacto exacto (sin IK de mano).

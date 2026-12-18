@@ -130,6 +130,8 @@ func fill(i: Intent, game) -> void:
 	var p = game.controlled
 	var team_mode: bool = game.cfg.get("control", "single") == "team"
 	var now := context(game, p)
+	if InputMap.has_action("power") and Input.is_action_just_pressed("power"):
+		i.power_down = true       # (v0.28) RIOT POWER con teclado (E / F) o mando (Y)
 	for ev in VInput.events:
 		var pr: Dictionary = ev["press"]
 		var btn: String = pr["btn"]

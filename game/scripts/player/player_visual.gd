@@ -183,6 +183,100 @@ func play(name: String, blend := 0.12, speed := 1.0) -> void:
 	else:
 		ap.speed_scale = speed
 
+## (v0.28) RIOT POWER a la vista: con la barra llena, un anillo fino del color del poder late en el suelo; con el
+## poder activo, llamas detrás del cuerpo (el sombreador de la portada), anillo ancho, chispas que suben y un
+## brillo que late en el personaje. Devuelve el brillo (0..1) para el material.
+var pw_aura: MeshInstance3D
+var pw_ring: MeshInstance3D
+var pw_sparks: CPUParticles3D
+var pw_col := Color.WHITE
+var pw_after := 0.0
+func _power_fx(_dt: float) -> float:
+	if p.game == null or not p.game.power.enabled:
+		return 0.0
+	var d: Dictionary = RiotPower.def(p.cid)
+	if d.is_empty():
+		return 0.0
+	var on_now: bool = p.power_on > 0.0
+	# el aura no se corta en seco: tras gastar el poder (robo, mate, tiro) sigue 0,9 s apagándose
+	if on_now:
+		pw_after = 0.9
+	else:
+		pw_after = maxf(0.0, pw_after - _dt)
+	var active: bool = on_now or pw_after > 0.0
+	var fade: float = 1.0 if on_now else pw_after / 0.9
+	var ready: bool = p.power >= 1.0 and not active
+	if not active and not ready and pw_ring == null:
+		return 0.0
+	if pw_ring == null:
+		pw_col = Color(str(d.get("color", "#ffffff")))
+		pw_ring = MeshInstance3D.new()
+		var tm := TorusMesh.new()
+		tm.inner_radius = 0.72
+		tm.outer_radius = 0.86
+		tm.rings = 32
+		tm.ring_segments = 4
+		pw_ring.mesh = tm
+		var rm := StandardMaterial3D.new()
+		rm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		rm.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		rm.albedo_color = pw_col
+		pw_ring.material_override = rm
+		pw_ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		pw_ring.position.y = 0.05
+		add_child(pw_ring)
+		pw_aura = MeshInstance3D.new()
+		var qm := QuadMesh.new()
+		qm.size = Vector2(2.3, 3.1)
+		pw_aura.mesh = qm
+		var am := ShaderMaterial.new()
+		am.shader = load("res://shaders/aura.gdshader")
+		am.set_shader_parameter("tint", pw_col)
+		am.set_shader_parameter("hollow", 1.0)
+		pw_aura.material_override = am
+		pw_aura.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(pw_aura)
+		pw_sparks = CPUParticles3D.new()
+		pw_sparks.amount = int(round(26.0 * PlayFx.level()))
+		pw_sparks.lifetime = 0.8
+		pw_sparks.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+		pw_sparks.emission_sphere_radius = 0.55
+		pw_sparks.direction = Vector3.UP
+		pw_sparks.spread = 18.0
+		pw_sparks.initial_velocity_min = 1.4
+		pw_sparks.initial_velocity_max = 2.8
+		pw_sparks.gravity = Vector3(0, 0.5, 0)
+		pw_sparks.local_coords = false
+		var sq := QuadMesh.new()
+		sq.size = Vector2.ONE * 0.13
+		var sm := StandardMaterial3D.new()
+		sm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		sm.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		sm.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+		sm.albedo_color = Color(pw_col.r * 1.5 + 0.2, pw_col.g * 1.5 + 0.2, pw_col.b * 1.5 + 0.2)
+		sq.material = sm
+		pw_sparks.mesh = sq
+		var sc := Curve.new()
+		sc.add_point(Vector2(0, 1.0))
+		sc.add_point(Vector2(1, 0.0))
+		pw_sparks.scale_amount_curve = sc
+		pw_sparks.position.y = 0.3
+		add_child(pw_sparks)
+	var pulse := 0.5 + 0.5 * sin(Time.get_ticks_msec() * (0.012 if active else 0.006))
+	pw_ring.visible = active or ready
+	pw_aura.visible = active
+	pw_sparks.emitting = on_now
+	if active:
+		pw_ring.scale = Vector3(1.25 + 0.15 * pulse, 0.06, 1.25 + 0.15 * pulse)
+		(pw_ring.material_override as StandardMaterial3D).albedo_color = pw_col * (1.0 + 0.6 * pulse) * fade
+		pw_aura.position = Vector3(0, p.H * 0.62 + p.air, 0)
+		(pw_aura.material_override as ShaderMaterial).set_shader_parameter("strength", (0.95 + 0.35 * pulse) * fade)
+		return (0.06 + 0.1 * pulse) * fade
+	if ready:
+		pw_ring.scale = Vector3(0.9 + 0.08 * pulse, 0.03, 0.9 + 0.08 * pulse)
+		(pw_ring.material_override as StandardMaterial3D).albedo_color = pw_col * (0.45 + 0.35 * pulse)
+	return 0.0
+
 func set_controlled(on: bool) -> void:
 	# (v0.23) un compañero que está solo tras cortar o rodar (y pide el balón) se marca en verde
 	var open: bool = not on and p.game != null and p.game.controlled != null and p.team == p.game.controlled.team \
@@ -200,10 +294,20 @@ func update(dt: float) -> void:
 	if not spinning and not (p.state == Player.LAYUP and p.st.get("hook", false)):
 		model.rotation.y = lerp_angle(model.rotation.y, 0.0, clampf(dt * 14.0, 0.0, 1.0))
 	flash_t = maxf(0.0, flash_t - dt)
-	mat.set_shader_parameter("flash", flash_t * 1.5)
+	var pw_glow := _power_fx(dt)
+	mat.set_shader_parameter("flash", maxf(flash_t * 1.5, pw_glow))
 	var speed: float = Vector2(p.vel.x, p.vel.z).length()
+	var pw_now: bool = p.power_on > 0.0
+	if pw_now and not _pw_was and _has_anim("power_up"):
+		pw_pose_t = 0.62
+	_pw_was = pw_now
+	pw_pose_t = maxf(0.0, pw_pose_t - dt)
 	if p.state == Player.FREE:
-		if p.box_on:
+		if pw_pose_t > 0.0 and not p.has_ball:
+			play("power_up", 0.06, 1.3)       # (v0.28) estalla el poder (sin balón; con él sigue botando)
+		elif _calling():
+			play("call_ball", 0.18)
+		elif p.box_on:
 			play("defense", 0.15, clampf(speed / 2.4, 0.3, 1.2))   # (v0.16) bloqueo de rebote: base ancha, brazos abiertos
 		elif p.brake_t > 0.0 and not p.has_ball:
 			play("brake", 0.08)
@@ -305,6 +409,102 @@ func update(dt: float) -> void:
 			want = (p.t - float(p.st["delay"])) if p.st["released"] else minf(p.t, rel - 0.02)
 		if absf(ap.current_animation_position - want) > 0.03:
 			ap.seek(clampf(want, 0.0, ap.current_animation_length - 0.001), true)
+	_look(dt)
+
+# ------------------------------------------------------------------ vida (v0.28): mirada, pedir el balón, pose de poder
+
+var look_yaw := 0.0
+var look_pitch := 0.0
+var look_on := true
+var _call_hold := 0.0
+var _pw_was := false
+var pw_pose_t := 0.0
+const LOOK_YAW := 1.05        # la cabeza gira hasta 60° a cada lado
+const LOOK_PITCH := 0.42
+
+## ¿Pide el balón? Su equipo ataca, está quieto o casi, sin balón y sin un rival encima; lo pide a ratos (cada
+## jugador a su ritmo) y siempre que la IA lo marca como «solo» tras un corte.
+func _calling() -> bool:
+	var g = p.game
+	_call_hold = maxf(0.0, _call_hold - _dt)
+	if g == null or p.has_ball or p.defending or g.phase != "live" or g.ball.holder == null or g.ball.holder.team != p.team:
+		_call_hold = 0.0
+		return false
+	if not _has_anim("call_ball") or Vector2(p.vel.x, p.vel.z).length() > 2.0:
+		_call_hold = 0.0
+		return false
+	if _call_hold > 0.0:
+		return true              # una vez levanta el brazo, lo mantiene un momento (sin parpadeos)
+	var want: bool = g.sim_time - p.wants_ball_t < 1.2
+	if not want and fmod(g.sim_time + p.slot * 1.9 + p.team * 0.8, 4.0) < 1.6:
+		want = true
+		for r in g.teams[1 - p.team]:
+			if r.dist_to(p) < 2.0:
+				want = false
+	if want:
+		_call_hold = 0.8
+	return want
+
+## Punto al que mira: el balón; el que lo lleva mira al defensor que tiene cerca o al aro.
+func _look_target():
+	var g = p.game
+	if g == null or g.ball == null:
+		return null
+	if p.state in [Player.STUN, Player.CELEBRATE, Player.SHOOT, Player.DUNK, Player.LAYUP, Player.SPIN] or pw_pose_t > 0.0:
+		return null
+	if p.state == Player.DRIB and str(p.st.get("move", "")) == "spin":
+		return null
+	if p.has_ball:
+		var best = null
+		var bd := 4.0
+		for r in g.teams[1 - p.team]:
+			if r.dist_to(p) < bd:
+				bd = r.dist_to(p)
+				best = r
+		if best != null:
+			return best.position + Vector3(0, best.H * 0.9, 0)
+		return Court.rim()
+	return g.ball.visual_pos if g.ball.state == Ball.S.HELD else g.ball.position
+
+func _look(dt: float) -> void:
+	if not bones.has("Head"):
+		bones["Head"] = skel.find_bone("Head")
+		bones["Neck"] = skel.find_bone("Neck")
+	var hb: int = bones["Head"]
+	if hb < 0 or not look_on:
+		return
+	var ty := 0.0
+	var tp := 0.0
+	var tgt = _look_target()
+	if tgt != null:
+		var head_w: Vector3 = skel.global_transform * skel.get_bone_global_pose(hb).origin
+		var to: Vector3 = tgt - head_w
+		var flat := Vector2(to.x, to.z).length()
+		if flat > 0.25:
+			var off: float = wrapf(atan2(to.x, to.z) - p.yaw - model.rotation.y, -PI, PI)
+			# con el balón justo detrás no se parte el cuello: mira al frente
+			ty = clampf(off, -LOOK_YAW, LOOK_YAW) if absf(off) < 2.5 else 0.0
+			tp = clampf(atan2(to.y, flat), -LOOK_PITCH, LOOK_PITCH)
+	var k := clampf(dt * 7.0, 0.0, 1.0)
+	look_yaw = lerpf(look_yaw, ty, k)
+	look_pitch = lerpf(look_pitch, tp, k)
+	if absf(look_yaw) < 0.01 and absf(look_pitch) < 0.01:
+		return
+	# giro en el espacio del esqueleto: la mitad en el cuello y la mitad en la cabeza
+	var sb: Basis = skel.global_transform.basis.orthonormalized()
+	var face: float = p.yaw + model.rotation.y
+	var side_w := Vector3(cos(face), 0, -sin(face))        # eje lateral del jugador en el mundo
+	for step in 2:
+		var bi: int = bones["Neck"] if step == 0 else hb
+		if bi < 0:
+			continue
+		var rw := Basis(Vector3.UP, look_yaw * 0.5) * Basis(side_w, -look_pitch * 0.5)
+		var rs: Basis = sb.inverse() * rw * sb
+		var gp: Transform3D = skel.get_bone_global_pose(bi)
+		var par := skel.get_bone_parent(bi)
+		var pb: Basis = skel.get_bone_global_pose(par).basis if par >= 0 else Basis.IDENTITY
+		var nb: Basis = (pb.inverse() * (rs * gp.basis)).orthonormalized()
+		skel.set_bone_pose_rotation(bi, nb.get_rotation_quaternion())
 
 # ------------------------------------------------------------------ manos y balón
 

@@ -5,6 +5,7 @@ render_mode unshaded, blend_add, depth_draw_never, cull_disabled, shadows_disabl
 
 uniform vec4 tint : source_color = vec4(1.0, 0.48, 0.1, 1.0);
 uniform float strength = 1.0;
+uniform float hollow = 0.0;      // (v0.28) 1 = hueco en el centro, para que se vea el jugador dentro del aura
 
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float noise(vec2 p) {
@@ -31,5 +32,6 @@ void fragment() {
 	float core = smoothstep(0.75, 0.1, d);
 	vec3 col = tint.rgb * body * 1.3 + vec3(1.0, 0.85, 0.55) * core * 0.35 * body;
 	float flick = 0.85 + 0.15 * sin(t * 7.0 + uv.y * 4.0);
+	col *= mix(1.0, smoothstep(0.18, 0.72, d) , hollow);
 	ALBEDO = col * strength * flick;
 }

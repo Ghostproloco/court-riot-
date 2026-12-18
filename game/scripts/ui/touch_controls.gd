@@ -54,6 +54,7 @@ func layout() -> Dictionary:
 		"action": [br + Vector2(-268, -248) * s, 58.0 * s],
 		"sprint": [br + Vector2(-112, -300) * s, 50.0 * s],
 		"skill": [br + Vector2(-432, -176) * s, 42.0 * s],     # (v0.9) habilidad activa (solo si llevas una)
+		"power": [br + Vector2(-412, -296) * s, 50.0 * s],     # (v0.28) RIOT POWER (solo si el partido tiene poderes)
 		"stick": [Vector2(r.position.x, r.end.y) + Vector2(175, -170) * s, 100.0 * s],
 		"order": [Vector2(r.position.x, r.end.y) + Vector2(62, -372) * s, 34.0 * s],   # (v0.23) ÓRDENES
 	}
@@ -151,6 +152,13 @@ func _touch_down(idx: int, pos: Vector2) -> void:
 			orders_open = not orders_open
 			orders_t = 3.0
 			return
+	if _power_on() and pos.distance_to(L["power"][0]) < L["power"][1] * 1.2:
+		touches[idx] = "skill_btn"
+		if game.power.activate(game.controlled):
+			_flash["power"] = 0.5
+		elif not game.power.ready(game.controlled):
+			_flash["power_no"] = 0.3
+		return
 	if _skill_id() != "" and pos.distance_to(L["skill"][0]) < L["skill"][1] * 1.2:
 		touches[idx] = "skill_btn"
 		_fire_skill()
@@ -185,6 +193,11 @@ func _touch_up(idx: int, pos := Vector2(-1, -1)) -> void:
 		pass
 	elif what != "":
 		VInput.release(what, real_ms)
+
+## (v0.28) ¿Se dibuja el botón PODER? (el partido tiene poderes y tu personaje tiene uno)
+func _power_on() -> bool:
+	return game != null and game.controlled != null and game.power.enabled and not game.paused and game.phase != "over" \
+		and not RiotPower.def(game.controlled.cid).is_empty()
 
 ## (v0.9) Habilidad activa del jugador controlado ("" si no lleva).
 func _skill_id() -> String:
@@ -282,6 +295,31 @@ func _draw_pad() -> void:
 		var sfl: float = _flash.get("skill", 0.0)
 		if sfl > 0.0:
 			pad.draw_arc(sc, sr + 6.0 + (0.35 - sfl) * 30.0, 0, TAU, 40, Color(c0, sfl * 2.0 * op), 3.0)
+	# (v0.28) RIOT POWER: la barra es el propio botón (se llena en arco); listo = color del poder y pulso
+	if _power_on():
+		var pc: Vector2 = L["power"][0]
+		var prr: float = L["power"][1]
+		var me = game.controlled
+		var pd: Dictionary = RiotPower.def(me.cid)
+		var pcol := Color(str(pd.get("color", "#ffffff")))
+		var act: bool = me.power_on > 0.0
+		var rdy: bool = game.power.ready(me)
+		var pulse := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.008)
+		pad.draw_circle(pc, prr, Color(pcol if (rdy or act) else Color(0.13, 0.13, 0.16), (0.55 + 0.3 * pulse if rdy else 0.7) * op))
+		pad.draw_arc(pc, prr, 0, TAU, 44, Color(c0, 0.6 * op), 3.0)
+		if act:
+			pad.draw_arc(pc, prr + 5.0, -PI / 2.0, -PI / 2.0 + TAU * clampf(me.power_on / maxf(float(pd.get("dur", 6.0)), 0.1), 0.0, 1.0), 48, Color(c0, 0.95 * op), 6.0)
+		elif rdy:
+			pad.draw_arc(pc, prr + 6.0 + 5.0 * pulse, 0, TAU, 48, Color(pcol, (0.9 - 0.5 * pulse) * op), 4.0)
+		else:
+			pad.draw_arc(pc, prr + 5.0, -PI / 2.0, -PI / 2.0 + TAU * clampf(me.power, 0.0, 1.0), 48, Color(pcol, 0.95 * op), 6.0)
+		var ptx2 := "PODER" if rdy else ("%.0f" % ceil(me.power_on) if act else "%d %%" % int(me.power * 100.0))
+		var pfs2 := int(prr * (0.4 if rdy else 0.36))
+		var pw2 := font.get_string_size(ptx2, HORIZONTAL_ALIGNMENT_CENTER, -1, pfs2).x
+		pad.draw_string(font, pc + Vector2(-pw2 / 2.0, pfs2 * 0.36), ptx2, HORIZONTAL_ALIGNMENT_LEFT, -1, pfs2, Color(c0 if (rdy or act) else Color(c0, 0.75), op))
+		var pfl: float = _flash.get("power", 0.0)
+		if pfl > 0.0:
+			pad.draw_arc(pc, prr + 8.0 + (0.5 - pfl) * 60.0, 0, TAU, 48, Color(pcol, pfl * 2.0 * op), 5.0)
 	# (v0.23) ÓRDENES: botón pequeño sobre el joystick; al tocarlo salen PANTALLA, CORTE y ABRIR
 	if orders_ok():
 		var oc: Vector2 = L["order"][0]

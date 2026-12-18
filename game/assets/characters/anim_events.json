@@ -129,6 +129,11 @@
     "length": 0.4,
     "loop": false
    },
+   "call_ball": {
+    "events": {},
+    "length": 0.8,
+    "loop": true
+   },
    "catch": {
     "events": {
      "secure": 0.13333333333333333
@@ -732,6 +737,11 @@
     "loop": true,
     "speed": 1.0
    },
+   "power_up": {
+    "events": {},
+    "length": 0.8,
+    "loop": false
+   },
    "rebound": {
     "events": {
      "grab": 0.43333333333333335,
@@ -1090,6 +1100,11 @@
     "events": {},
     "length": 0.4,
     "loop": false
+   },
+   "call_ball": {
+    "events": {},
+    "length": 0.8,
+    "loop": true
    },
    "catch": {
     "events": {
@@ -1694,6 +1709,11 @@
     "loop": true,
     "speed": 1.0
    },
+   "power_up": {
+    "events": {},
+    "length": 0.8,
+    "loop": false
+   },
    "rebound": {
     "events": {
      "grab": 0.43333333333333335,
@@ -2052,6 +2072,11 @@
     "events": {},
     "length": 0.4,
     "loop": false
+   },
+   "call_ball": {
+    "events": {},
+    "length": 0.8,
+    "loop": true
    },
    "catch": {
     "events": {
@@ -2656,6 +2681,11 @@
     "loop": true,
     "speed": 1.0
    },
+   "power_up": {
+    "events": {},
+    "length": 0.8,
+    "loop": false
+   },
    "rebound": {
     "events": {
      "grab": 0.43333333333333335,
@@ -3014,6 +3044,11 @@
     "events": {},
     "length": 0.4,
     "loop": false
+   },
+   "call_ball": {
+    "events": {},
+    "length": 0.8,
+    "loop": true
    },
    "catch": {
     "events": {
@@ -3618,6 +3653,11 @@
     "loop": true,
     "speed": 1.0
    },
+   "power_up": {
+    "events": {},
+    "length": 0.8,
+    "loop": false
+   },
    "rebound": {
     "events": {
      "grab": 0.43333333333333335,
@@ -3976,6 +4016,11 @@
     "events": {},
     "length": 0.4,
     "loop": false
+   },
+   "call_ball": {
+    "events": {},
+    "length": 0.8,
+    "loop": true
    },
    "catch": {
     "events": {
@@ -4580,6 +4625,11 @@
     "loop": true,
     "speed": 1.0
    },
+   "power_up": {
+    "events": {},
+    "length": 0.8,
+    "loop": false
+   },
    "rebound": {
     "events": {
      "grab": 0.43333333333333335,
@@ -4938,6 +4988,11 @@
     "events": {},
     "length": 0.4,
     "loop": false
+   },
+   "call_ball": {
+    "events": {},
+    "length": 0.8,
+    "loop": true
    },
    "catch": {
     "events": {
@@ -5542,6 +5597,11 @@
     "loop": true,
     "speed": 1.0
    },
+   "power_up": {
+    "events": {},
+    "length": 0.8,
+    "loop": false
+   },
    "rebound": {
     "events": {
      "grab": 0.43333333333333335,
@@ -5900,6 +5960,11 @@
     "events": {},
     "length": 0.4,
     "loop": false
+   },
+   "call_ball": {
+    "events": {},
+    "length": 0.8,
+    "loop": true
    },
    "catch": {
     "events": {
@@ -6504,6 +6569,11 @@
     "loop": true,
     "speed": 1.0
    },
+   "power_up": {
+    "events": {},
+    "length": 0.8,
+    "loop": false
+   },
    "rebound": {
     "events": {
      "grab": 0.43333333333333335,
@@ -6862,6 +6932,11 @@
     "events": {},
     "length": 0.4,
     "loop": false
+   },
+   "call_ball": {
+    "events": {},
+    "length": 0.8,
+    "loop": true
    },
    "catch": {
     "events": {
@@ -7466,6 +7541,11 @@
     "loop": true,
     "speed": 1.0
    },
+   "power_up": {
+    "events": {},
+    "length": 0.8,
+    "loop": false
+   },
    "rebound": {
     "events": {
      "grab": 0.43333333333333335,
@@ -7824,6 +7904,11 @@
     "events": {},
     "length": 0.4,
     "loop": false
+   },
+   "call_ball": {
+    "events": {},
+    "length": 0.8,
+    "loop": true
    },
    "catch": {
     "events": {
@@ -8427,6 +8512,11 @@
     "length": 0.8,
     "loop": true,
     "speed": 1.0
+   },
+   "power_up": {
+    "events": {},
+    "length": 0.8,
+    "loop": false
    },
    "rebound": {
     "events": {

@@ -85,6 +85,42 @@ func build_visual() -> void:
 	shadow.material_override = sm2
 	add_child(shadow)
 
+## (v0.28) Estela de un tiro con RIOT POWER: chispas del color del poder que siguen al balón hasta que deja de
+## ser un tiro (canasta, aro o alguien lo coge).
+var trail: CPUParticles3D
+func set_power_trail(col: Color) -> void:
+	if mesh == null:
+		return
+	if trail == null:
+		trail = CPUParticles3D.new()
+		trail.amount = 70
+		trail.lifetime = 0.55
+		trail.local_coords = false
+		trail.direction = Vector3.UP
+		trail.spread = 180.0
+		trail.initial_velocity_min = 0.2
+		trail.initial_velocity_max = 0.9
+		trail.gravity = Vector3(0, 0.6, 0)
+		var qm := QuadMesh.new()
+		qm.size = Vector2.ONE * 0.24
+		var mm := StandardMaterial3D.new()
+		mm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		mm.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		mm.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+		mm.vertex_color_use_as_albedo = true
+		qm.material = mm
+		trail.mesh = qm
+		var sc := Curve.new()
+		sc.add_point(Vector2(0, 1.0))
+		sc.add_point(Vector2(1, 0.0))
+		trail.scale_amount_curve = sc
+		mesh.add_child(trail)
+	var g := Gradient.new()
+	g.set_color(0, Color(col.r * 1.8 + 0.3, col.g * 1.8 + 0.3, col.b * 1.8 + 0.3))
+	g.set_color(1, Color(col.r * 0.4, col.g * 0.4, col.b * 0.4, 0.0))
+	trail.color_ramp = g
+	trail.emitting = true
+
 func _shadow_tex() -> Texture2D:
 	var g := Gradient.new()
 	g.set_color(0, Color(1, 1, 1, 1))
@@ -323,6 +359,8 @@ func update_visual(dt: float) -> void:
 		var axis := Vector3.UP.cross(vel).normalized()
 		if axis.length() > 0.1:
 			mesh.rotate(axis, vel.length() / R * dt)
+	if trail != null and trail.emitting and not (state == S.SHOT and shot.has("power")):
+		trail.emitting = false
 	shadow.global_position = Vector3(p.x, 0.012, p.z)
 	var k := clampf(1.0 - p.y / 6.0, 0.25, 1.0)
 	shadow.scale = Vector3.ONE * (0.6 + 0.5 * k)

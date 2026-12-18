@@ -12,6 +12,11 @@ const KINDS := {
 	"block":   {"n": 34, "v": 3.6, "up": 0.6, "ring": 1.3, "life": 0.5, "size": 0.12, "floor": false},
 	"steal":   {"n": 24, "v": 2.8, "up": 0.8, "ring": 0.0, "life": 0.45, "size": 0.1, "floor": false},
 	"land":    {"n": 0, "v": 0.0, "up": 0.0, "ring": 2.0, "life": 0.55, "size": 0.0, "floor": true},
+	# (v0.28) RIOT POWER
+	"power_on":    {"n": 90, "v": 5.2, "up": 3.0, "ring": 3.4, "life": 0.9, "size": 0.16, "floor": false},
+	"power_score": {"n": 110, "v": 6.0, "up": 2.6, "ring": 4.2, "life": 1.1, "size": 0.18, "floor": false},
+	"quake":       {"n": 70, "v": 5.0, "up": 1.0, "ring": 6.5, "life": 0.9, "size": 0.2, "floor": true},
+	"blink":       {"n": 46, "v": 3.0, "up": 0.4, "ring": 1.4, "life": 0.5, "size": 0.14, "floor": false},
 }
 
 static func level() -> float:
@@ -36,7 +41,7 @@ func _spark_mat(c: Color) -> StandardMaterial3D:
 
 ## Lanza un efecto en `pos`. Devuelve false si no se lanzó (tipo desconocido o demasiados a la vez).
 func burst(kind: String, pos: Vector3, color := Color("#ff6a1a")) -> bool:
-	if not KINDS.has(kind) or live > 6:
+	if not KINDS.has(kind) or live > (10 if kind in ["power_on", "power_score", "quake", "blink"] else 6):
 		return false
 	var k: Dictionary = KINDS[kind]
 	var lv := level()

@@ -205,7 +205,91 @@ func _scoreboard() -> void:
 			hb.add_child(vb)
 	panel.visible = not game.training
 
+## (v0.28) RIOT POWER: «corte» de anime al lanzar un poder. Franja en diagonal con el retrato, el nombre del poder
+## y su grito; el partido está congelado mientras entra (Match.power.freeze). El tuyo entra por la izquierda en tu
+## color; el del rival, por la derecha.
+var cut_node: Control
+var cut_t := 0.0
+var cut := {}
+const CUT_LEN := 1.25
+func power_cutin(p, d: Dictionary) -> void:
+	if cut_node == null:
+		cut_node = Control.new()
+		cut_node.set_anchors_preset(Control.PRESET_FULL_RECT)
+		cut_node.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(cut_node)
+		cut_node.draw.connect(_draw_cut)
+	var face := "res://assets/ui/face_%s.png" % p.cid
+	cut = {"name": str(d.get("name", "PODER")), "cry": str(d.get("cry", "")), "col": Color(str(d.get("color", "#ffffff"))),
+		"who": str(Db.chars[p.cid]["name"]), "mine": p.team == 0, "tex": load(face) if ResourceLoader.exists(face) else null}
+	cut_t = 0.0001
+
+func _draw_cut() -> void:
+	if cut_t <= 0.0 or cut.is_empty():
+		return
+	var vs := cut_node.size
+	var W := vs.x
+	var H := vs.y
+	var kin := clampf(cut_t / 0.13, 0.0, 1.0)
+	kin = 1.0 - (1.0 - kin) * (1.0 - kin)
+	var kout := clampf((cut_t - (CUT_LEN - 0.22)) / 0.22, 0.0, 1.0)
+	var mine: bool = cut["mine"]
+	var sgn := 1.0 if mine else -1.0
+	var slide := (-(1.0 - kin) + kout) * W * 1.1 * sgn
+	var col: Color = cut["col"]
+	var ink := Color(0.04, 0.04, 0.06)
+	var y0 := H * 0.27
+	var y1 := H * 0.73
+	var sk := H * 0.11 * sgn
+	# velo oscuro
+	cut_node.draw_rect(Rect2(Vector2.ZERO, vs), Color(0, 0, 0, 0.38 * kin * (1.0 - kout)))
+	# franja
+	var band := PackedVector2Array([Vector2(-80 + sk + slide, y0), Vector2(W + 80 + sk + slide, y0), Vector2(W + 80 - sk + slide, y1), Vector2(-80 - sk + slide, y1)])
+	cut_node.draw_colored_polygon(band, Color(ink, 0.93))
+	var th := H * 0.028
+	cut_node.draw_colored_polygon(PackedVector2Array([Vector2(-80 + sk + slide, y0 - th), Vector2(W + 80 + sk + slide, y0 - th), Vector2(W + 80 + sk + slide, y0), Vector2(-80 + sk + slide, y0)]), col)
+	cut_node.draw_colored_polygon(PackedVector2Array([Vector2(-80 - sk + slide, y1), Vector2(W + 80 - sk + slide, y1), Vector2(W + 80 - sk + slide, y1 + th), Vector2(-80 - sk + slide, y1 + th)]), col)
+	# líneas de velocidad
+	for i in 14:
+		var ly := y0 + (y1 - y0) * (0.06 + 0.88 * fmod(i * 0.381, 1.0))
+		var ph := fmod(cut_t * (2.6 + fmod(i * 0.73, 1.0) * 2.2) + i * 0.17, 1.0)
+		var lx := (ph * 1.5 - 0.25) * W
+		if not mine:
+			lx = W - lx
+		var ll := W * (0.10 + 0.14 * fmod(i * 0.57, 1.0))
+		cut_node.draw_line(Vector2(lx + slide, ly), Vector2(lx - ll * sgn + slide, ly), Color(col.lerp(Color.WHITE, 0.5), 0.35), 2.0 + fmod(i * 1.3, 3.0))
+	# retrato
+	var ph2 := (y1 - y0) * 1.32
+	var px := (W * 0.07 if mine else W * 0.93 - ph2) + slide * 1.25
+	if cut["tex"] != null:
+		var tex: Texture2D = cut["tex"]
+		var asp := float(tex.get_width()) / maxf(1.0, float(tex.get_height()))
+		cut_node.draw_texture_rect(tex, Rect2(px + 6, y1 - ph2 + 6, ph2 * asp, ph2), false, Color(col, 0.55))
+		cut_node.draw_texture_rect(tex, Rect2(px, y1 - ph2, ph2 * asp, ph2), false)
+	# textos
+	var name: String = cut["name"]
+	var fs := int(H * 0.17)
+	var tw := f_big.get_string_size(name, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	if tw > W * 0.56:
+		fs = int(fs * W * 0.56 / tw)
+		tw = f_big.get_string_size(name, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	var tx := (W * 0.36 if mine else W * 0.64 - tw) + slide * 0.8
+	var ty := (y0 + y1) * 0.5 + fs * 0.3
+	var head := "RIOT POWER · %s" % cut["who"] if mine else "PODER RIVAL · %s" % cut["who"]
+	cut_node.draw_string(f_txt, Vector2(tx, ty - fs * 0.98), head, HORIZONTAL_ALIGNMENT_LEFT, -1, int(H * 0.05), Color(1, 1, 1, 0.85))
+	cut_node.draw_string(f_big, Vector2(tx + 5, ty + 5), name, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(0, 0, 0, 0.8))
+	cut_node.draw_string(f_big, Vector2(tx, ty), name, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col.lerp(Color.WHITE, 0.25))
+	cut_node.draw_string(f_txt, Vector2(tx, ty + H * 0.075), str(cut["cry"]), HORIZONTAL_ALIGNMENT_LEFT, -1, int(H * 0.058), Color.WHITE)
+	# destello de entrada
+	if cut_t < 0.12:
+		cut_node.draw_rect(Rect2(Vector2.ZERO, vs), Color(col.lerp(Color.WHITE, 0.6), 0.55 * (1.0 - cut_t / 0.12)))
+
 func _process(dt: float) -> void:
+	if cut_t > 0.0:
+		cut_t += dt
+		if cut_t > CUT_LEN:
+			cut_t = 0.0
+		cut_node.queue_redraw()
 	var r = game.rules
 	score_l[0].text = str(r.score[0])
 	score_l[1].text = str(r.score[1])
@@ -363,6 +447,19 @@ func _draw_overlay() -> void:
 	draw_layer.draw_rect(Rect2(ex, ey, 160 * p.energy, 10), CYAN if p.energy > 0.25 else ORANGE)
 	var pos_name: String = str(p.prof.get("short", p.position_id))
 	draw_layer.draw_string(f_txt, Vector2(ex, ey - 6), "ENERGÍA · %s · %s" % [Db.chars[p.cid]["name"], pos_name], HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(WHITE, 0.8))
+	# (v0.28) RIOT POWER: barra del poder encima de la energía
+	if game.power.enabled and not RiotPower.def(p.cid).is_empty():
+		var pd: Dictionary = RiotPower.def(p.cid)
+		var pc := Color(str(pd.get("color", "#ffffff")))
+		var py := ey - 46.0
+		var on: bool = p.power_on > 0.0
+		var full: bool = p.power >= 1.0
+		var frac: float = clampf(p.power_on / maxf(0.1, float(pd.get("dur", 6.0))), 0.0, 1.0) if on else p.power
+		var blink := 0.65 + 0.35 * sin(Time.get_ticks_msec() * 0.012)
+		draw_layer.draw_rect(Rect2(ex, py, 160, 10), Color(ASPHALT, 0.7))
+		draw_layer.draw_rect(Rect2(ex, py, 160 * frac, 10), pc.lerp(WHITE, blink * 0.5) if (full or on) else Color(pc, 0.85))
+		var txt := "%s · %.0f s" % [pd["name"], ceilf(p.power_on)] if on else ("¡%s LISTO!" % pd["name"] if full else "PODER · %s" % pd["name"])
+		draw_layer.draw_string(f_txt, Vector2(ex, py - 6), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(pc.lerp(WHITE, 0.4), blink if full else 0.85))
 	# habilidades equipadas: nombre y recarga
 	var sy := ey + 30.0
 	for id in p.skills.keys():

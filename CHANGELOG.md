@@ -1,5 +1,51 @@
 # Cambios
 
+## v0.28 · 2026-12-18 · RIOT POWER (Reborn, fase D) y jugadores con más vida
+- **RIOT POWER: un poder por personaje** (`data/powers.json`, `scripts/match/riot_power.gd`):
+  - la barra se llena **jugando**: moverse (0,003 por metro), defender encima del rival, anotar, triple, mate,
+    asistencia, robo, tapón, rebote, tobillos rotos y cada regate; la IA carga al 60 %;
+  - con la barra llena se lanza con el botón **PODER** (táctil, junto a REGATE), la tecla **E** / **F** o el
+    botón Y del mando; la IA lo lanza sola cuando la jugada lo pide;
+  - al lanzarlo: pausa dramática de 0,55 s, **presentación a pantalla** (franja en diagonal con el retrato, el
+    nombre del poder y su grito, en el color del poder; el del rival entra por el otro lado), pose de poder,
+    aura de llamas, anillo y chispas mientras dura, y estela de fuego en el balón en los tiros;
+  - los nueve poderes:
+    - KAI · RELÁMPAGO: 6 s a más velocidad, regates sin gasto y el primero rompe los tobillos (grado 3);
+    - VEX · GOLPE DE MANO: 6 s; roba seguro a quien lleve el balón a menos de 2,3 m;
+    - NOVA · SUPERNOVA: el próximo tiro casi no falla (93 %) y no se puede taponar;
+    - OMEN · ECLIPSE: desaparece y reaparece junto al que lleva el balón (hasta 5,5 m) para quitárselo;
+    - GHOST · TIRO FANTASMA: un tiro sin tapón posible, hasta 10,5 m;
+    - MIRA · LLUVIA DE ESTRELLAS: dos tiros seguidos con poder;
+    - ZURI · SANGRE HELADA: 8 s, hasta tres tiros sin que la presión cuente;
+    - BRICK · TERREMOTO: mate desde 5,4 m, sin tapón ni fallo, con una onda que tumba a los defensores cercanos;
+    - ROCCO · MURALLA: 8 s; salta solo a cada tiro cercano, tapona lo que toca y coge los rebotes desde más lejos;
+  - hay poderes en los partidos (y en STREET LAB, donde la barra carga 8 veces más deprisa para probar); **no**
+    en entrenamientos, concursos ni desafíos con guion (`cfg.powers` lo fuerza);
+  - barra del poder en el marcador del jugador (encima de la energía) y anillo de «listo» a los pies.
+- **Menú**: pestaña **PODER** en MOVIMIENTOS (descripción, cómo usarlo y PROBAR con la barra llena) y línea
+  RIOT POWER en PERSONAJES.
+- **Jugadores con más vida**:
+  - la cabeza y el cuello **siguen el balón**; el que lo lleva mira al defensor que tiene cerca o al aro
+    (`PlayerVisual._look`, hasta 60° a cada lado);
+  - los compañeros **piden el balón** con el brazo arriba cuando están solos (animación nueva `call_ball`);
+  - pose de poder nueva (`power_up`);
+  - la IA tira con su forma: exteriores RÁPIDO, interiores ALTO (en dificultad fácil, la de serie).
+- **Pruebas nuevas**: `tests/tests_v28.gd` (`--solo-v28`): datos, dónde hay poderes, carga, activación, cada tipo
+  de poder, partidos enteros, presentación con imagen, animaciones nuevas en los 9 y límites de la mirada.
+- **Equilibrio** (IA contra IA, 40 partidos, `tools/balance.tscn`; con `--no-powers` para comparar):
+  - puntos por partido 28,2 → 30,1; tiro de campo 45 % → 48 %; triples 32 % → 35 %;
+  - robos 4,4 → 5,0; tapones 1,7 → 2,2; mates que se salen 42 → 24.
+- Comprobado:
+  - batería completa: 1554 bien, 0 fallos (`--solo-v28`: 85);
+  - soak de 30 partidos y mono: 0 problemas;
+  - capturas de los 9 poderes (presentación, aura, efecto) revisadas a ojo; así apareció un fallo (BRICK lanzaba
+    TERREMOTO parado y acababa tirando en suspensión) que quedó arreglado;
+  - `call_ball` y `power_up` revisadas fotograma a fotograma en KAI; la mirada, en capturas de un 3c3;
+  - web en Chromium de escritorio con toques emulados (844×390): el botón PODER lanza RELÁMPAGO, sale la
+    presentación y el aura, 0 errores de consola (`docs/media/reborn/v28_web_toques.jpg`).
+- No comprobado: móvil real (iPhone o Android); mando; el gesto de pedir el balón y la pose de poder a ojo en
+  los otros 8 personajes (solo que existen); equilibrio con una persona jugando.
+
 ## v0.27 · 2026-12-18 · PROJECT REBORN: formas de tiro por nivel, pantalla MOVIMIENTOS y caída de «tobillos rotos» (fase C, segunda parte)
 - **Formas de tiro por nivel del personaje** (`data/moves.json → shots`):
   - CLÁSICO (nivel 1): el de siempre;

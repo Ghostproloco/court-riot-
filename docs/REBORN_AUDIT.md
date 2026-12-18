@@ -156,3 +156,13 @@ Notas:
   - Imagen: `media/reborn/kai_formas_tiro.png` (fotogramas 0, 7, 10, 13, 16, 20 y 27).
 - **Caída de grado 3** (`ankle_fall`, 28 fotogramas = 0,93 s; el desequilibrio de grado 3 dura 0,91 s): resbala el
   pie del lado al que iba, cae sobre la rodilla, apoya la mano y se levanta. Imagen: `media/reborn/kai_caida.png`.
+
+## 8. Cuarta tanda (v0.28): RIOT POWER (fase D) y vida de los jugadores
+- Un poder por personaje, cargado jugando y lanzado con la barra llena (`data/powers.json`,
+  `scripts/match/riot_power.gd`). Lista y números en el CHANGELOG.
+- Presentación: `docs/media/reborn/v28_poderes_A.jpg` y `v28_poderes_B.jpg` (los 9: corte de presentación y
+  fotogramas siguientes), `v28_terremoto_eclipse.jpg` (onda del mate y reaparición), `v28_boton_listo.jpg`
+  (botón PODER y anillo de «listo»).
+- Vida: mirada al balón, `call_ball` y `power_up` (`v28_pedir_y_pose.jpg`, KAI en el laboratorio).
+- Pendiente de esta fase: animación de cuerpo propia por poder; cámaras especiales por poder; poderes de pase
+  y de rebote como tipos propios (hoy el rebote va dentro de MURALLA).

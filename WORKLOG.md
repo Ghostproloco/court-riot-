@@ -943,3 +943,40 @@ Petición: «Sigue» (siguiente fase del encargo integral, puntos 20-24).
 ### No probado
 - Móvil real.
 - Las diferencias de estilo en partido real (solo en el laboratorio).
+
+## 2026-12-18 · v0.28 · RIOT POWER (Reborn, fase D) y jugadores con más vida
+### Qué
+- Petición de la persona: «que tenga cada uno un poder que acumule haciendo cosas en el partido tipo moviéndose
+  etc y cuando ya llegue que pueda utilizar ese poder», con «animaciones de poder súper guapas», y jugadores
+  que no sean «npc tan básicos».
+- `data/powers.json` y `scripts/match/riot_power.gd` (`RiotPower`): carga, activación, efectos por tipo
+  (`shot`, `dunk`, `dribble`, `steal`, `wall`), IA (`_ai_try`, `_ai_follow`).
+- Ganchos: `match.gd` (`power`, `_init_power`, `step`, `_log`, `shot_chance`, `_launch`, `try_block`,
+  `dunk_slam`, `try_grab`, `on_drib_cut`, `_on_scored`, congelación en `_physics_process`), `player.gd`
+  (`power`, `power_on`, velocidad, `can_dunk`, `drib_cost`, `begin_shot`), `intent.gd`, `human_input.gd`,
+  `db.gd` (acción `power`).
+- Imagen: `hud.power_cutin` y barra del poder, `player_visual._power_fx` (aura con `hollow` en
+  `shaders/aura.gdshader`, anillo, chispas, resto de 0,9 s), `ball.set_power_trail`, `play_fx` (`power_on`,
+  `power_score`, `quake`, `blink`), botón PODER en `touch_controls.gd`.
+- Vida: `player_visual._look` (cuello y cabeza), `_calling` + animación `call_ball`, `power_up`; la IA con
+  forma de tiro por posición (`match._equip_skills`).
+- Menú: pestaña PODER en MOVIMIENTOS, línea en PERSONAJES, NEWS, TIPS, versión.
+- Herramientas: `tools/shots_v28.tscn` (`--cids=`, `--life`), `tools/balance.tscn -- --no-powers`.
+- Las pruebas antiguas que usan `_hm` van sin poderes salvo que pidan `powers` (para no cambiar su azar).
+### Por qué así
+- Toda la lógica del poder en una clase; el partido solo pregunta «¿tiene activo un poder de este tipo?».
+- La IA carga al 60 % para que un partido de 3 minutos no sea una presentación detrás de otra.
+- Fallo encontrado al revisar las capturas: BRICK lanzaba TERREMOTO parado y el juego le hacía un tiro en
+  suspensión (el mate exigía ir hacia el aro). Arreglado en `begin_shot`.
+### Cómo se probó
+- `check.tscn`: 0 errores.
+- `--solo-v28`: 85 bien. Batería completa: 1554 bien, 0 fallos.
+- Soak de 30 partidos y mono: 0 problemas.
+- `balance.tscn` con y sin poderes (40 partidos cada uno): ver CHANGELOG.
+- Capturas `tools/shots_v28.tscn` de los 9 poderes y `--life`; animaciones nuevas en el laboratorio (KAI).
+- Web exportada y probada en Chromium con toques emulados (`?debug=1&pow=1` llena las barras): PODER funciona,
+  0 errores.
+### No probado
+- Móvil real. Mando.
+- `call_ball` y `power_up` a ojo en los otros 8 personajes.
+- Equilibrio con una persona jugando.

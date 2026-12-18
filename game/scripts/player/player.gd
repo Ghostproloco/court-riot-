@@ -59,6 +59,13 @@ var stats := {"pts": 0, "ast": 0, "reb": 0, "stl": 0, "blk": 0, "fga": 0, "fgm":
 var position_id := "SF"        # PG, SG, SF, PF, C
 var prof: Dictionary = {}      # perfil de la posición (data/positions.json)
 var skills := {}               # habilidades equipadas: id -> nivel
+## (v0.28) RIOT POWER: barra 0..1, segundos activos que quedan, tiros con poder que quedan y si ya golpeó
+var power := 0.0
+var power_on := 0.0
+var power_shots := 0
+var power_hit := false
+var power_prev := Vector3.ZERO
+var power_go := 0.0            # IA: retardo antes de hacer la jugada del poder
 var shot_form := "base"        # (Reborn) forma de tiro (data/moves.json)
 var attr_bonus := {}           # talentos (solo el humano): atributo -> puntos (0..100), ya limitados
 var outfit := {}               # vestuario: ranura -> "base"|"alt" (solo visual)
@@ -373,6 +380,8 @@ func _max_speed() -> float:
 		v *= skv("act_racha", "speed")
 	if boost_t > 0.0:
 		v *= 1.18
+	if power_on > 0.0 and game != null:
+		v *= game.power.speed_mult(self)
 	return v
 
 func _accel() -> float:
@@ -493,6 +502,11 @@ func begin_shot() -> void:
 		use_skill("lay_bombita")
 		_res("bombita")
 		return
+	# (v0.28) TERREMOTO: con el poder de mate activo machaca desde donde esté, aunque salga parado
+	if game.power.dunk_on(self) and can_dunk(d):
+		_start_dunk()
+		_res("mate")
+		return
 	if d < lay_r and approaching_rim() or can_dunk(d) and approaching_rim():
 		if can_dunk(d):
 			_start_dunk()
@@ -567,6 +581,8 @@ func dunk_range_bonus() -> float:
 		+ (skv("dk_tomahawk", "range_bonus") if sk("dk_tomahawk") > 0 else 0.0)
 
 func can_dunk(d: float) -> bool:
+	if game != null and game.power.dunk_on(self):
+		return d < game.power.val(self, "reach", 4.5)      # (v0.28) TERREMOTO: salta desde lejos
 	var dk := dunk_attr()
 	var extra := dunk_range_bonus()
 	if dk >= 0.6:
@@ -958,6 +974,8 @@ func drib_cd_max(mv: String) -> float:
 
 ## Coste real del próximo regate: base × posición × (1 + 50 % por cada regate de los últimos 2,5 s).
 func drib_cost(mv: String) -> float:
+	if game != null and game.power.on(self, "dribble"):
+		return 0.0      # (v0.28) RELÁMPAGO: los regates no gastan
 	var doc: Dictionary = Db.dribbles_doc
 	var fat: Dictionary = doc["fatigue"]
 	var now: float = game.sim_time if game != null else 0.0

@@ -26,6 +26,11 @@ func _ready() -> void:
 		print("RESULTADO: %d bien, %d fallos" % [passes, fails])
 		get_tree().quit(1 if fails > 0 else 0)
 		return
+	if "--solo-v28" in OS.get_cmdline_user_args():
+		await _v28()
+		print("RESULTADO: %d bien, %d fallos" % [passes, fails])
+		get_tree().quit(1 if fails > 0 else 0)
+		return
 	if "--solo-reborn" in OS.get_cmdline_user_args():
 		await _reborn()
 		print("RESULTADO: %d bien, %d fallos" % [passes, fails])
@@ -173,6 +178,7 @@ func _ready() -> void:
 	await _v23()
 	await _v24()
 	await _reborn()
+	await _v28()
 	print("RESULTADO: %d bien, %d fallos" % [passes, fails])
 	get_tree().quit(1 if fails > 0 else 0)
 
@@ -181,6 +187,12 @@ func _reborn() -> void:
 	add_child(tr)
 	await tr.run(self)
 	tr.queue_free()
+
+func _v28() -> void:
+	var t28 = load("res://tests/tests_v28.gd").new()
+	add_child(t28)
+	await t28.run(self)
+	t28.queue_free()
 
 func _v24() -> void:
 	var t24 = load("res://tests/tests_v24.gd").new()
@@ -551,6 +563,8 @@ func _hm(cfg: Dictionary) -> Match:
 	var c := {"mode": "match", "headless": true, "seed": 5, "human": "kai", "format": 3, "control": "single",
 		"difficulty": "normal", "minutes": 3.0, "target": 21, "lineup_seed": 0}
 	c.merge(cfg, true)
+	if not c.has("powers") and not c.has("powers_auto"):
+		c["powers"] = false      # (v0.28) las pruebas de mecánicas sueltas no llevan RIOT POWER salvo que lo pidan
 	var m := Match.new()
 	m.configure(c)
 	add_child(m)

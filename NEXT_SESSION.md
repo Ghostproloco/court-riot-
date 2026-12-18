@@ -8,8 +8,20 @@
 - Cancela las ejecuciones redundantes; no actives servicios de pago ni cambies la visibilidad de los repositorios.
 
 ## Estado
-- Rama `claude/court-riot-v0-1` del repositorio `Ghostproloco/court-riot-`. Última versión: **v0.27**
-  (PROJECT REBORN, fase C: formas de tiro por nivel, pantalla MOVIMIENTOS y caída de «tobillos rotos»).
+- Rama `claude/court-riot-v0-1` del repositorio `Ghostproloco/court-riot-`. Última versión: **v0.28**
+  (PROJECT REBORN, fase D: RIOT POWER, y jugadores con más vida).
+  - v0.28: `data/powers.json`, `scripts/match/riot_power.gd` (`RiotPower`: `add`, `on_event`, `tick`,
+    `activate`, ganchos y la IA), `Player.power` / `power_on`, `cfg.powers` / `power_start` / `power_rate`,
+    `hud.power_cutin`, `PlayerVisual._power_fx` / `_look` / `_calling`, `ball.set_power_trail`, botón PODER,
+    pestaña PODER en MOVIMIENTOS; animaciones `call_ball` y `power_up`; la IA con forma de tiro; pruebas
+    `tests/tests_v28.gd` (`--solo-v28`); capturas `tools/shots_v28.tscn` (`--cids=`, `--life`);
+    `balance.tscn -- --no-powers`; en la web, `?debug=1&pow=1` llena las barras para probar.
+    Las pruebas antiguas (`_hm`) van sin poderes salvo que pidan `powers: true`.
+  - **Siguiente** (por orden sugerido): animación de cuerpo propia por poder y cámara de poder; poderes en
+    misiones y logros; biblioteca de regates por nivel con EQUIPAR en MOVIMIENTOS; estilos en regates, mates
+    y celebraciones; tiros firma; después fases E-H del encargo. Pedir opinión a la persona sobre la
+    frecuencia de carga (hoy ~2 poderes por partido de 3 minutos para quien juega).
+  - Anterior, v0.27 (fase C: formas de tiro por nivel, pantalla MOVIMIENTOS y caída de «tobillos rotos»).
   - v0.27: `data/moves.json` (`shots`, `dunks`), `Db.shot_forms` / `shot_form`, `Save.shot_form` /
     `shot_form_unlocked` / `set_shot_form`, `Player.shot_form` (en `begin_shot`), `cfg.shot_form` en
     `_equip_skills`; `PlayerVisual.SHOOTS` y caída `ankle_fall` en el grado 3; `menu._page_moves` y
@@ -17,9 +29,7 @@
     `tests_reborn.gd` (`--solo-reborn`); capturas `tools/shots_v27.tscn`.
   - v0.26: `_sculpt_face` + `face` en `vroid_cast.py`; `STYLES`/`styled` en `anims.py` (`definitions(rig, style)`
     lee `characters.json → style`); `data/styles.json`, `Db.style_of`.
-  - **Siguiente**: la IA con formas de tiro; biblioteca de regates por nivel (y en MOVIMIENTOS con EQUIPAR);
-    estilos también en regates, mates y celebraciones; tiros firma por jugador; RIOT POWER (fase D). Encargo
-    vigente: el documento «PROJECT REBORN» de 72 puntos (fases A-H).
+  - Encargo vigente: el documento «PROJECT REBORN» de 72 puntos (fases A-H).
   **Lee primero `docs/REBORN_AUDIT.md`** y `DESARROLLO.md` §18.
   - Hecho:
     - laboratorio `tools/char_lab.tscn` (`--audit`, `--frames`);

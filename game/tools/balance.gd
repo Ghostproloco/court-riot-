@@ -51,6 +51,8 @@ static func new_agg() -> Dictionary:
 func play(cfg: Dictionary) -> Dictionary:
 	VInput.clear()
 	var m := Match.new()
+	if "--no-powers" in OS.get_cmdline_user_args():
+		cfg["powers"] = false        # (v0.28) para comparar con y sin RIOT POWER
 	m.configure(cfg)
 	add_child(m)
 	m.set_physics_process(false)

@@ -702,6 +702,15 @@ def v09(A, S, HOLD, d_slam, d_hang, d_hang2, d_land, l0, l_to, l_rel, l_land, s_
     ch_off = S(over(ch_on, lean=-8), hR=(0.12, -0.34, 1.42))
     ch_pt = S(over(IDLE, lean=-10, head_x=12, fingR=20, wfR=-10), hR=(-0.2, -0.55, 1.75))
     A["cel_chest"] = dict(len=46, loop=False, f=keys_anim([(0, STANCE), (8, ch_off), (12, ch_on), (17, ch_off), (21, ch_on), (30, ch_pt), (38, ch_pt), (46, IDLE)], 46), ev={})
+    # (v0.28) PEDIR EL BALÓN: el brazo derecho arriba, mano abierta, dos sacudidas; el izquierdo marca dónde lo quiere
+    call1 = S(over(STANCE, lean=4, head_x=6, fing_=8, wfR=-12, shrugR=8), hR=(-0.30, -0.16, 2.02), hL=(0.26, -0.34, 1.12))
+    call2 = S(over(call1, lean=2, twist=5, wfR=8), hR=(-0.42, -0.24, 1.96), hL=(0.28, -0.38, 1.16))
+    A["call_ball"] = dict(len=24, loop=True, f=keys_anim([(0, call1), (6, call2), (12, call1), (18, call2), (24, call1)], 24, loop=True), ev={})
+    # (v0.28) RIOT POWER: se recoge con los puños al pecho y estalla, brazos abiertos abajo, pecho fuera y cabeza atrás
+    pw_in = S(over(STANCE, drop=0.12, lean=16, head_x=-14, fing_=95, shrug_=8), hL=(0.14, -0.20, 1.22), hR=(-0.14, -0.20, 1.22))
+    pw_out = S(over(IDLE, drop=0.05, lean=-12, head_x=22, fing_=95, shrug_=4, wf_=-12), hL=(0.52, 0.04, 0.92), hR=(-0.52, 0.04, 0.92))
+    pw_out2 = S(over(pw_out, lean=-15, head_x=26), hL=(0.56, 0.06, 0.96), hR=(-0.56, 0.06, 0.96))
+    A["power_up"] = dict(len=24, loop=False, f=keys_anim([(0, STANCE), (5, pw_in), (10, pw_out), (15, pw_out2), (20, pw_out), (24, STANCE)], 24), ev={})
 
 
 # ----------------------------------------------------------------- v0.10: alley-oop por tipo y pase por la espalda

@@ -17,6 +17,7 @@ var guard_held := false       # DEFENSA intensa: pegarse a tu marca (en defensa,
 var box_held := false         # (v0.16) BLOQUEAR el rebote (balón en el aire, mantener)
 var switch_down := false      # CAMBIAR de jugador (solo en el modo de control de equipo)
 var skill_down := false       # (v0.9) lanzar la habilidad activa equipada
+var power_down := false       # (v0.28) lanzar el RIOT POWER (barra llena)
 var pass_dir := Vector2.ZERO  # dirección preferida para el pase
 var drib_dir := Vector2.ZERO  # joystick en el momento de pulsar REGATE (elige el regate; v0.5)
 var face := Vector2.ZERO      # hacia dónde mirar si no se mueve (defensa)
@@ -39,6 +40,7 @@ func clear() -> void:
 	box_held = false
 	switch_down = false
 	skill_down = false
+	power_down = false
 	pass_dir = Vector2.ZERO
 	drib_dir = Vector2.ZERO
 	face = Vector2.ZERO

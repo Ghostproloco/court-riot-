@@ -17,6 +17,7 @@ var drills_doc: Dictionary = {}
 var rating: Dictionary = {}          # (v0.14) valoración y MVP
 var courts: Dictionary = {}          # (v0.15) canchas: decorado, cielo y luz
 var economy: Dictionary = {}         # (v0.13) gemas, fichajes, grados, objetos, premio diario
+var powers: Dictionary = {}          # (v0.28) RIOT POWER: un poder por personaje
 var moves: Dictionary = {}           # (Reborn) movimientos por nivel: formas de tiro
 var styles: Dictionary = {}          # (Reborn) estilos de movimiento por personaje
 var modes: Dictionary = {}           # (v0.18) modos offline: estilos, copa, liga, rey de la pista, último tiro, eventos
@@ -47,6 +48,7 @@ func _ready() -> void:
 	modes = _json("res://data/modes.json")
 	styles = _json("res://data/styles.json")
 	moves = _json("res://data/moves.json")
+	powers = _json("res://data/powers.json")
 	styles.erase("_nota")
 	_setup_input()
 
@@ -175,10 +177,10 @@ func _setup_input() -> void:
 		"move_left": [KEY_A, KEY_LEFT], "move_right": [KEY_D, KEY_RIGHT],
 		"move_up": [KEY_W, KEY_UP], "move_down": [KEY_S, KEY_DOWN],
 		"shoot": [KEY_SPACE, KEY_J], "pass": [KEY_K], "action": [KEY_L], "sprint": [KEY_SHIFT],
-		"switch": [KEY_Q], "pause": [KEY_ESCAPE, KEY_P],
+		"switch": [KEY_Q], "pause": [KEY_ESCAPE, KEY_P], "power": [KEY_E, KEY_F],
 	}
 	var pads := {"shoot": JOY_BUTTON_A, "pass": JOY_BUTTON_B, "action": JOY_BUTTON_X,
-		"sprint": JOY_BUTTON_RIGHT_SHOULDER, "switch": JOY_BUTTON_LEFT_SHOULDER, "pause": JOY_BUTTON_START}
+		"sprint": JOY_BUTTON_RIGHT_SHOULDER, "switch": JOY_BUTTON_LEFT_SHOULDER, "pause": JOY_BUTTON_START, "power": JOY_BUTTON_Y}
 	var axes := {"move_left": [JOY_AXIS_LEFT_X, -1.0], "move_right": [JOY_AXIS_LEFT_X, 1.0],
 		"move_up": [JOY_AXIS_LEFT_Y, -1.0], "move_down": [JOY_AXIS_LEFT_Y, 1.0]}
 	for action in map.keys():

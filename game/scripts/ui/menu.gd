@@ -409,7 +409,7 @@ func _page_main() -> void:
 	pl.size = Vector2(500, 30)
 	pl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	p.add_child(pl)
-	var ver := _label("v0.27 · prototipo", 15, Color(WHITE, 0.5), f_semi)
+	var ver := _label("v0.28 · prototipo", 15, Color(WHITE, 0.5), f_semi)
 	ver.position = Vector2(W - 150, H - 26)
 	p.add_child(ver)
 	if not login_shown and Save.login_state()["can"]:
@@ -522,6 +522,12 @@ func _page_chars() -> void:
 	spec.autowrap_mode = TextServer.AUTOWRAP_WORD
 	spec.custom_minimum_size = Vector2(400, 0)
 	vb.add_child(spec)
+	var pw: Dictionary = RiotPower.def(cid)
+	if not pw.is_empty():
+		var pl := _label("RIOT POWER · %s — %s" % [pw["name"], pw["desc"]], 16, Color(str(pw.get("color", "#ffffff"))).lerp(WHITE, 0.25), f_semi)
+		pl.autowrap_mode = TextServer.AUTOWRAP_WORD
+		pl.custom_minimum_size = Vector2(400, 0)
+		vb.add_child(pl)
 	if pp.has("base_move"):
 		var bm := _label(str(pp["base_move"]), 16, CYAN, f_semi)
 		bm.autowrap_mode = TextServer.AUTOWRAP_WORD
@@ -868,7 +874,9 @@ var moves_cid := ""            # personaje cuyos movimientos se miran (el de PER
 var moves_tab := "shots"       # shots · dribbles · dunks
 var moves_sel := ""
 
-const MOVE_TABS := [["shots", "TIROS"], ["dribbles", "REGATES"], ["dunks", "MATES"]]
+const MOVE_TABS := [["shots", "TIROS"], ["dribbles", "REGATES"], ["dunks", "MATES"], ["power", "PODER"]]
+const POWER_ANIM := {"shot": "shoot", "dunk": "dunk_tomahawk", "dribble": "crossover", "steal": "steal", "wall": "block"}
+const POWER_HOW := {"shot": "Lánzalo con balón y tira dentro de su alcance.", "dunk": "Lánzalo con balón y pulsa TIRAR yendo al aro.", "dribble": "Lánzalo con balón y haz un regate junto al defensor.", "steal": "Lánzalo en defensa, cerca del que lleva el balón.", "wall": "Lánzalo en defensa, cerca del aro: salta solo al tiro."}
 
 ## Lista de [id, nombre, anim, estado, ¿disponible?, texto] de la pestaña abierta para un personaje.
 func _moves_rows(cid: String, tab: String) -> Array:
@@ -911,6 +919,12 @@ func _moves_rows(cid: String, tab: String) -> Array:
 				state = "EQUIPADO" if ok else "HABILIDAD"
 				how = "Con la habilidad %s%s." % [str(sk.get("name", sid)), "" if Db.skill_fits(sid, cid) else " (no es de tu posición)"]
 			rows.append([m, str(d.get("name", m)).to_upper(), str(d.get("anim", m)), state, ok, str(d.get("desc", "")) + ". " + how])
+	elif tab == "power":
+		var pw: Dictionary = RiotPower.def(cid)
+		if not pw.is_empty():
+			var kd := str(pw.get("kind", ""))
+			rows.append([cid, str(pw["name"]), str(POWER_ANIM.get(kd, "celebrate")), "RIOT POWER · %d s" % int(pw.get("dur", 6)), true,
+				"%s %s La barra se llena jugando: moverte, defender encima, anotar, asistir, robar, taponar, rebotear y regatear. Con la barra llena, pulsa PODER (tecla E)." % [str(pw["desc"]), str(POWER_HOW.get(kd, ""))]])
 	else:
 		for k in Db.moves.get("dunks", []):
 			var sid := str(k.get("skill", ""))
@@ -1002,6 +1016,14 @@ func _page_moves() -> void:
 			hb.add_child(_button("PROBAR", func():
 				var c := Modes.lab_cfg(cid, Save.loadout(cid), 1, "normal", "top", true)
 				c["shot_form"] = str(row[0])
+				_app().start_match(c), PANEL, 24, 170))
+	elif moves_tab == "power":
+		vb.add_child(_label("«%s»" % str(RiotPower.def(cid).get("cry", "")), 20, Color(str(RiotPower.def(cid).get("color", "#ffffff"))), f_semi))
+		vb.add_child(hb)
+		if Db.chars[cid]["ready"]:
+			hb.add_child(_button("PROBAR", func():
+				var c := Modes.lab_cfg(cid, Save.loadout(cid), 1, "normal", "top", true)
+				c["power_start"] = 1.0
 				_app().start_match(c), PANEL, 24, 170))
 	else:
 		vb.add_child(hb)

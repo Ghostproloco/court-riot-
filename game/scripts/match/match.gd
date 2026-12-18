@@ -41,6 +41,8 @@ var invariant_errors: Array = []
 var match_id := ""            # clave única de este partido (recompensas sin duplicados)
 var scenario = null           # desafío de carrera o ejercicio guiado (Scenario / Drill)
 var drill_miss = null         # ejercicio de rebote: el tiro de este jugador falla siempre
+var power := RiotPower.new()   # (v0.28) RIOT POWER (se activa en el primer paso; ver _init_power)
+var _power_init := false
 var echo_log := false        # web con ?debug=1: copia los eventos a la consola del navegador (pruebas)
 
 func configure(c: Dictionary) -> void:
@@ -283,6 +285,9 @@ func _equip_skills(diff: String) -> void:
 			var xid := str(extra.get(p.position_id, ""))
 			if Db.skills.has(xid) and p.position_id in Db.skills[xid]["positions"]:
 				p.skills[xid] = lvl_ai
+			# (v0.28) la IA tira con su forma: exteriores RÁPIDO, interiores ALTO (en fácil, todos la de serie)
+			if str(cfg.get("difficulty", "normal")) != "easy":
+				p.shot_form = str({"PG": "quick", "SG": "quick", "PF": "high", "C": "high"}.get(p.position_id, "base"))
 	if cfg.has("force_skills"):   # pruebas
 		for p in players:
 			if p.team == 0 and p.slot == 0:
@@ -308,9 +313,30 @@ func _spawn(team: int, slot: int, cid: String) -> void:
 func _physics_process(dt: float) -> void:
 	if paused or phase == "over":
 		return
+	if power.freeze > 0.0:
+		power.freeze -= dt      # (v0.28) pausa dramática al lanzar un poder: el partido se congela un instante
+		return
 	step(dt)
 
+## (v0.28) Poderes: en partidos y modos de partido; no en entrenamientos, concursos ni desafíos con reglas propias
+## (salvo que el desafío los pida con cfg.powers). STREET LAB sí, y con la barra rápida.
+func _init_power() -> void:
+	_power_init = true
+	var mode := str(cfg.get("mode", "match"))
+	var dflt: bool = mode == "streetlab" or (not training and scenario == null)
+	power.setup(self)
+	power.enabled = bool(cfg.get("powers", dflt))
+	if cfg.has("power_start"):
+		for p in players:
+			p.power = float(cfg["power_start"])
+	# pruebas de la web (?debug=1&pow=1): todos empiezan con la barra llena
+	if echo_log and power.enabled and bool(JavaScriptBridge.eval("location.search.indexOf('pow=1') >= 0", true)):
+		for p in players:
+			p.power = 1.0
+
 func step(dt: float) -> void:
+	if not _power_init:
+		_init_power()
 	sim_time += dt
 	phase_t += dt
 	for p in players:
@@ -335,6 +361,7 @@ func step(dt: float) -> void:
 		for p in players:
 			if p.state != Player.CELEBRATE:
 				p.intent.clear()
+	power.tick(dt)
 	for p in players:
 		var e0: float = p.energy
 		p.step(dt)
@@ -853,6 +880,7 @@ func shot_chance(p, timing: float, speed0: float, kind := "jump") -> Dictionary:
 	if c >= 0.85:
 		prob = minf(prob, 0.35)
 	prob = clampf(prob, 0.02, 0.95)
+	prob = power.shot_prob(p, prob, kind, d)      # (v0.28) tiro con RIOT POWER
 	return {"p": prob, "base": base, "timing": tq, "contest": c, "fatigue": fatigue, "balance": balance, "three": three, "dist": d,
 		"kind": kind}
 
@@ -924,6 +952,8 @@ func _launch(p, from: Vector3, make: bool, info: Dictionary, arc: float) -> void
 	var three: bool = info["three"]
 	var shot := {"shooter": p, "team": p.team, "points": 3 if three else 2, "cleared": not rules.need_clear,
 		"make_planned": make, "info": info, "t": sim_time}
+	if str(info.get("kind", "")) == "jump":
+		power.on_release(p, shot)
 	p.stats["fga"] += 1
 	if training and _counts_training():
 		Save.data["training"]["attempts"] += 1
@@ -959,7 +989,10 @@ func dunk_slam(p) -> void:
 	if ball.holder != p:
 		return
 	# un defensor en el aire junto al aro puede taponar el mate
+	var pw_dunk: bool = power.dunk_on(p)     # (v0.28) TERREMOTO: ni tapón ni fallo
 	for d in teams[1 - p.team]:
+		if pw_dunk:
+			break
 		if d.state == Player.BLOCK and d.airborne() and d.dist_to(p) < 1.3 and d.st.get("blk_on", null) != p:
 			d.st["blk_on"] = p
 			var chance : float = 0.15 + 0.4 * d.a("block") - 0.25 * p.a("strength") - 0.15 * p.a("dunk")
@@ -975,7 +1008,7 @@ func dunk_slam(p) -> void:
 	var alley: bool = str(p.st.get("an", "")).begins_with("alley")
 	# (v0.23) un mate con un defensor encima también se puede salir: antes entraba siempre que no lo taponaran y
 	# el tiro de dos llegaba al 65 % (4 mates por partido). Sin nadie cerca casi nunca falla.
-	if not training:
+	if not training and not pw_dunk:
 		var c := _raw_contest(p)
 		if rng.f() < dunk_miss_chance(p, alley, c):
 			_dunk_miss(p, alley, c)
@@ -1018,6 +1051,7 @@ func dunk_slam(p) -> void:
 	elif dk == "dunk_tomahawk" or dk == "alley_tomahawk":
 		_toast("¡HACHAZO!", Color("#ff6a1a"))
 	_log("dunk", {"p": p.name, "alley": alley, "move": dk})
+	power.on_slam(p)
 
 ## (v0.23) Probabilidad de que un mate se salga, según la defensa encima (0-1), el mate y la fuerza del jugador.
 func dunk_miss_chance(p, alley: bool, contest_v: float) -> float:
@@ -1442,9 +1476,14 @@ func try_steal(d) -> int:
 func try_block(b) -> bool:
 	var reach: Vector3 = b.reach_point()
 	# tiro en vuelo
-	if ball.state == Ball.S.SHOT and ball.shot.get("live", false) and ball.last_touch_team != b.team:
+	var wall: bool = power.wall_on(b)       # (v0.28) MURALLA: más alcance y tapón seguro
+	var wr: float = power.val(b, "block_r", 1.2) if wall else 0.0
+	if ball.state == Ball.S.SHOT and ball.shot.get("live", false) and ball.last_touch_team != b.team and not ball.shot.has("power"):
 		var rim := Court.rim()
 		var near_rim := Vector2(ball.position.x - rim.x, ball.position.z - rim.z).length() < 1.0
+		if wall and ball.air_time < 0.6 and ball.position.distance_to(reach) < wr and not (ball.vel.y < -0.3 and near_rim):
+			_blocked(b, ball.shot["shooter"])
+			return true
 		if ball.position.distance_to(reach) < 0.75:
 			if ball.vel.y < -0.3 and near_rim and ball.position.y > rim.y:
 				# interferencia: el balón ya bajaba hacia el aro -> canasta concedida
@@ -1474,10 +1513,12 @@ func try_block(b) -> bool:
 					return true
 	# bandeja o mate antes de soltar
 	var h = ball.holder
-	if h != null and h.team != b.team and h.state in [Player.LAYUP, Player.DUNK] and b.airborne() and b.st.get("blk_on", null) != h:
-		if b.dist_to(h) < 1.35 and reach.y > ball.position.y - 0.35:
+	if h != null and h.team != b.team and h.state in [Player.LAYUP, Player.DUNK] and b.airborne() and b.st.get("blk_on", null) != h and not power.dunk_on(h):
+		if b.dist_to(h) < (1.35 if not wall else wr + 0.6) and (wall or reach.y > ball.position.y - 0.35):
 			b.st["blk_on"] = h          # (v0.14) una sola tirada por salto contra esa bandeja o ese mate
 			var chance2 : float = 0.1 + 0.35 * b.a("block") - 0.25 * h.a("strength") + (b.H - h.H) * 0.4
+			if wall:
+				chance2 = 9.0
 			if h.state == Player.LAYUP and h.st.get("reverse", false):
 				chance2 *= h.skv("sf_reversa", "block_mult")
 			if h.state == Player.LAYUP and h.st.get("hook", false):
@@ -1490,7 +1531,7 @@ func try_block(b) -> bool:
 				chance2 *= h.skv("dk_tomahawk", "block_mult")
 			if b.sk("c_tapon") > 0:
 				chance2 *= b.skv("c_tapon", "chance_mult")
-			if rng.f() < clampf(chance2, 0.03, 0.6):
+			if wall or rng.f() < clampf(chance2, 0.03, 0.6):
 				if h.state == Player.DUNK:
 					h.st["blocked"] = true
 				else:
@@ -1519,6 +1560,7 @@ func _blocked(b, shooter) -> void:
 	else:
 		ball.make_loose(ball.position, dir * 4.0 + Vector3(rng.range_f(-1.5, 1.5), 1.0, 0), b.team)
 	b.stats["blk"] += 1
+	power.on_block(b)
 	if fx != null:
 		fx.burst("block", ball.position, Color("#f2ede4"))
 	buzz(b, 45)
@@ -1546,6 +1588,7 @@ func try_grab(p, high: bool) -> bool:
 			return false
 	var reach: Vector3 = p.reach_point()
 	var r : float = 0.55 + (0.25 * p.a("rebound") if high else 0.0)
+	var pw_grab: float = power.val(p, "grab_mult", 1.0) if power.wall_on(p) else 1.0   # (v0.28) MURALLA: imán de rebotes
 	if high:
 		r *= rebound_factor(p)
 	# (v0.23) quien coge el balón pisando fuera de la pista lo saca fuera (como en la realidad)
@@ -1555,6 +1598,7 @@ func try_grab(p, high: bool) -> bool:
 	r = 0.55 + (0.25 * p.a("rebound") if high else 0.0)
 	if high:
 		r *= rebound_factor(p)
+	r *= pw_grab
 	if ball.position.distance_to(reach) < r or (not high and _low_reach(p)):
 		var was_shot := not ball.shot.is_empty()
 		var shooter_team: int = int(ball.shot.get("team", -1))
@@ -1686,6 +1730,8 @@ func on_drib_fail(p, mv: String, cost: float, why := "energy") -> void:
 	_log("drib_fail", {"p": p.name, "move": mv, "why": why, "cost": snappedf(cost, 0.01), "energy": snappedf(p.energy, 0.01)})
 
 func on_drib_cut(p, mv: String, exit_dir: Vector3) -> void:
+	if power.on_drib_cut(p, exit_dir):
+		return      # (v0.28) RELÁMPAGO: el defensor cae seguro
 	var br: Dictionary = Db.dribbles_doc["break"]
 	var q: float = float(p.st.get("q", 0.5))
 	var need: float = float(br["min_wrong"]) - float(br["quality_k"]) * q
@@ -1745,12 +1791,14 @@ func _on_scored(shot: Dictionary) -> void:
 	if ball.state != Ball.S.DEAD and not training:
 		ball.state = Ball.S.DEAD
 	if res["counted"]:
+		power.on_scored(shot)
 		p.stats["pts"] += pts
 		p.stats["fgm"] += 1
 		if is_three:
 			p.stats["tpm"] += 1
 		if not last_pass.is_empty() and last_pass["passer"].team == team and last_pass["passer"] != p and sim_time - last_pass["t"] < 5.0:
 			last_pass["passer"].stats["ast"] += 1
+			power.add(last_pass["passer"], "assist")
 		last_pass = {}
 		# (v0.16) el aviso dice qué EQUIPO anota, no qué personaje (el nombre sale en las estadísticas)
 		var what := "CANASTA"
@@ -1881,6 +1929,7 @@ func _log(kind: String, info: Dictionary) -> void:
 		scenario.on_event(kind, info)
 	if quests != null:
 		quests.on_event(kind, info)
+	power.on_event(kind, info)
 	if echo_log:
 		print("CR %s %s ctl=%s" % [kind, str(info), controlled.cid if controlled != null else "-"])
 	if log_events.size() > 4000:

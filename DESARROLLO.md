@@ -142,6 +142,23 @@ AUTOMÁTICAMENTE desde la v0.4.
 - `match.gd`, `menu.gd` y `player.gd` son demasiado grandes.
 - Nada probado en un móvil real: controles, rendimiento, vibración, zonas seguras.
 
+## 21. v0.28: RIOT POWER (Reborn, fase D) y jugadores con más vida
+
+| Qué | Estado |
+|---|---|
+| Un poder por personaje (9), barra que se llena jugando, activación con botón / tecla / mando | IMPLEMENTADO · VERIFICADO AUTOMÁTICAMENTE (`--solo-v28`: datos, carga, activación, tope, aviso único) |
+| Efecto de cada tipo: tiro (4), mate, regate, robo (2), muro | IMPLEMENTADO · VERIFICADO AUTOMÁTICAMENTE (una prueba por tipo; SUPERNOVA punteado desde 6,4 m: ≥ 75 % dentro en 30 intentos) |
+| La IA carga y lanza su poder | IMPLEMENTADO · VERIFICADO AUTOMÁTICAMENTE (4 partidos 3c3: se lanzan, hacen efecto y se ven ≥ 3 tipos) |
+| Presentación a pantalla, aura, anillo, chispas, estela del balón, onda del mate | IMPLEMENTADO · capturas en Linux (Godot, render por software) de los 9: `docs/media/reborn/v28_*.jpg` · revisado a ojo |
+| Botón PODER táctil | IMPLEMENTADO · VERIFICADO CON TOQUES EMULADOS (Chromium de escritorio, ver CHANGELOG) |
+| Barra del poder en el marcador y pestaña PODER en MOVIMIENTOS | IMPLEMENTADO · sin captura propia del menú |
+| Cabeza que sigue el balón, pedir el balón (`call_ball`), pose de poder (`power_up`) | IMPLEMENTADO · animaciones revisadas a ojo en KAI (laboratorio) · la mirada, revisada en capturas de partido |
+| La IA usa formas de tiro (RÁPIDO exteriores, ALTO interiores; fácil: de serie) | IMPLEMENTADO · cubierto por la batería y el equilibrio, sin prueba propia |
+| Equilibrio con poderes | medido con `tools/balance.tscn` (ver CHANGELOG) |
+| Poderes en concursos, entrenamientos y desafíos con guion | desactivados a propósito |
+| Movimiento propio por poder (animación de cuerpo distinta para cada uno) | PENDIENTE (los 9 comparten la pose `power_up`; lo distinto es el efecto) |
+| Todo en un iPhone o Android | PENDIENTE DE IPHONE REAL · PENDIENTE DE ANDROID REAL |
+
 ## 20. v0.27: formas de tiro por nivel, MOVIMIENTOS y caída de «tobillos rotos» (Reborn, fase C, segunda parte)
 
 | Qué | Estado |
