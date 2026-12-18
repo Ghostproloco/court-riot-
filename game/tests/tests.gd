@@ -21,6 +21,11 @@ func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--sims="):
 			sims = int(a.split("=")[1])
+	if "--solo-v20" in OS.get_cmdline_user_args():
+		await _v20()
+		print("RESULTADO: %d bien, %d fallos" % [passes, fails])
+		get_tree().quit(1 if fails > 0 else 0)
+		return
 	if "--solo-v19" in OS.get_cmdline_user_args():
 		await _v19()
 		print("RESULTADO: %d bien, %d fallos" % [passes, fails])
@@ -137,8 +142,15 @@ func _ready() -> void:
 	await _v17()
 	await _v18()
 	await _v19()
+	await _v20()
 	print("RESULTADO: %d bien, %d fallos" % [passes, fails])
 	get_tree().quit(1 if fails > 0 else 0)
+
+func _v20() -> void:
+	var t20 = load("res://tests/tests_v20.gd").new()
+	add_child(t20)
+	await t20.run(self)
+	t20.queue_free()
 
 func _v19() -> void:
 	var t19 = load("res://tests/tests_v19.gd").new()

@@ -20,6 +20,10 @@ const DEFAULTS := {
 		"note": "", "seed": 0},
 	"draft": {"active": false, "stage": "", "team": [], "game": 0, "runs": 0, "done": 0, "best": 0, "pending": false,
 		"last": "", "note": "", "seed": 0},
+	# (v0.20)
+	"lab": {"cid": "", "skills": [], "lv": 1, "def": "normal", "sit": "top", "inf": true, "sessions": 0},
+	"custom": {"format": 3, "court": "block7", "ai": 0.5, "style": "", "scoring": "23", "dunk": 0, "target": 11,
+		"minutes": 3, "clock": 12, "skills": true, "talents": true, "energy": 1.0, "games": 0, "wins": 0},
 }
 const SERIES_PENDING := ["kotc", "survival", "draft"]   # abandonar un partido de estas series cuenta como derrota
 const ME := "riot"
@@ -135,6 +139,13 @@ static func on_result(cfg: Dictionary, result: Dictionary, match_id: String) -> 
 		"rival": out = _rival_result(cfg, result, match_id)
 		"survival": out = _survival_result(cfg, result, match_id)
 		"draft": out = _draft_result(cfg, result, match_id)
+	if bool(cfg.get("custom", false)):
+		var cs := state("custom")
+		if str(cs.get("last", "")) != match_id:
+			cs["last"] = match_id
+			cs["games"] = int(cs["games"]) + 1
+			if int(result["winner"]) == 0:
+				cs["wins"] = int(cs["wins"]) + 1
 	var ev := event_on_result(series, result, match_id)
 	if ev != "":
 		out["lines"] = (out.get("lines", []) as Array) + [ev]
@@ -488,6 +499,46 @@ static func event_on_result(series: String, result: Dictionary, mid: String) -> 
 static func contest_cfg(diff: String, money_rack := 4) -> Dictionary:
 	return {"mode": "contest", "human": Save.data["selected"], "contest_diff": diff, "money_rack": clampi(money_rack, 0, 4),
 		"court": "", "seed": int(Time.get_ticks_usec() & 0x7fffffff)}
+
+## (v0.20) CUSTOM MATCH: todo lo que se elige cambia el partido de verdad (valor de las canastas, objetivo, tiempo,
+## reloj de posesión, nivel y estilo de la IA, habilidades, talentos y energía máxima de todos).
+const CUSTOM_SCORING := {"23": "2 Y 3 (normal)", "12": "1 Y 2 (calle)", "24": "2 Y 4 (triple de oro)"}
+static func custom_cfg(c := {}) -> Dictionary:
+	if c.is_empty():
+		c = state("custom")
+	var fmt := clampi(int(c["format"]), 1, 3)
+	var style := str(c["style"])
+	var sd := style_def(style)
+	var cfg := {"mode": "match", "custom": true, "format": fmt, "human": Save.data["selected"], "control": "single",
+		"difficulty": "normal", "ai_level": clampf(float(c["ai"]), 0.0, 1.15), "rival_style": style,
+		"rival_name": ("RIVALES · " + str(sd.get("name", ""))) if style != "" else "RIVALES",
+		"roster1": roster_for(style, fmt), "court": str(c["court"]), "target": int(c["target"]),
+		"minutes": float(c["minutes"]), "shot_clock": float(c["clock"]), "lineup_seed": 0,
+		"seed": int(Time.get_ticks_usec() & 0x7fffffff)}
+	match str(c["scoring"]):
+		"12":
+			cfg["pts_two"] = 1
+			cfg["pts_three"] = 2
+		"24":
+			cfg["pts_three"] = 4
+	if int(c["dunk"]) > 0:
+		cfg["pts_dunk"] = int(c["dunk"])
+	if not bool(c["skills"]):
+		cfg["no_skills"] = true
+	if not bool(c["talents"]):
+		cfg["no_talents"] = true
+	if float(c["energy"]) < 0.999:
+		cfg["energy_cap_all"] = float(c["energy"])
+	return cfg
+
+## (v0.20) STREET LAB: personaje (también prestado), habilidades a prueba con su nivel, defensor, situación y energía.
+static func lab_cfg(cid: String, skills: Array, lv: int, defender: String, situation: String, infinite: bool) -> Dictionary:
+	var c := {"mode": "streetlab", "human": cid, "skills": skills.duplicate(), "skill_lv": lv, "lab_def": defender,
+		"lab_situation": situation, "lab_infinite": infinite, "court": "", "format": 1,
+		"loan": not Save.is_unlocked(cid), "seed": int(Time.get_ticks_usec() & 0x7fffffff)}
+	if defender != "none":
+		c["roster1"] = [Match._cid_for(Db.position_of(cid), [cid])]
+	return c
 
 static func dunk_cfg(diff: String) -> Dictionary:
 	var me: String = Save.data["selected"]

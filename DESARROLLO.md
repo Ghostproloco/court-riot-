@@ -142,6 +142,17 @@ AUTOMÁTICAMENTE desde la v0.4.
 - `match.gd`, `menu.gd` y `player.gd` son demasiado grandes.
 - Nada probado en un móvil real: controles, rendimiento, vibración, zonas seguras.
 
+## 13. v0.20 (fase 4 del encargo, tercera parte): STREET LAB, CUSTOM MATCH y misiones de modos
+
+| Qué | Estado |
+|---|---|
+| STREET LAB: personaje prestado, habilidades bloqueadas a nivel 1-3, 4 defensores, 4 situaciones, energía infinita, repeticiones, panel con lecturas | IMPLEMENTADO · VERIFICADO AUTOMÁTICAMENTE (cfg, colocación, fin de repetición, panel con regate y tiro reales, habilidades a nivel 3, sin premios ni misiones) · revisado en capturas |
+| CUSTOM MATCH: formato, cancha, canastas 2-3 / 1-2 / 2-4, mate, objetivo, tiempo, posesión, IA, estilo, habilidades, talentos, energía | IMPLEMENTADO · VERIFICADO AUTOMÁTICAMENTE (cada opción llega al partido y cambia los puntos, el reloj y la energía; contador una vez por partido) · revisado en capturas |
+| Misiones y logros de los modos | IMPLEMENTADO · VERIFICADO AUTOMÁTICAMENTE (cada estadística sube con su evento) |
+| Los dos modos en la web con toques | ver el informe de la entrega (VERIFICADO CON TOQUES EMULADOS si pasa) |
+| STORY MODE (8 × 5) | PENDIENTE (v0.21) |
+| Todo en un iPhone o Android | PENDIENTE DE IPHONE REAL · PENDIENTE DE ANDROID REAL |
+
 ## 12. v0.19 (fase 4 del encargo, segunda parte): concursos, supervivencia y draft
 
 | Qué | Estado |
@@ -152,7 +163,7 @@ AUTOMÁTICAMENTE desde la v0.4.
 | DRAFT CHALLENGE: cartas al azar, personajes prestados, 3 partidos | IMPLEMENTADO · VERIFICADO AUTOMÁTICAMENTE (cartas deterministas, prestados que no se desbloquean, XP a tu personaje, premio) · revisado en capturas |
 | Los cuatro modos en la web con toques: concurso de triples completo, dos mates reales, empezar y abandonar un draft, pantalla de SURVIVAL | VERIFICADO CON TOQUES EMULADOS (Chromium 844x390, 0 errores de consola) |
 | Tiempos del concurso de triples y notas de los mates con una persona jugando | PENDIENTE (no jugado a mano) |
-| STREET LAB, CUSTOM MATCH ampliado, STORY MODE (8 × 5) | PENDIENTE (no aparecen en el menú) |
+| STREET LAB, CUSTOM MATCH ampliado, STORY MODE (8 × 5) | entonces PENDIENTE; los dos primeros, hechos en la v0.20 |
 | Todo en un iPhone o Android | PENDIENTE DE IPHONE REAL · PENDIENTE DE ANDROID REAL |
 
 ## 11. v0.18 (fase 4 del encargo): modos offline

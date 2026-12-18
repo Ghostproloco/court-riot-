@@ -2,6 +2,33 @@
 
 Qué se hizo, cómo se comprobó y qué no se comprobó. Lo más reciente arriba.
 
+## 2026-12-18 · v0.20 · Fase 4 (3): STREET LAB, CUSTOM MATCH y misiones de modos
+
+La persona pidió hacer todo lo que queda de una vez y, al final, un prompt para ChatGPT con todo lo que hay.
+
+### Hecho
+- **STREET LAB** (`scripts/modes/street_lab.gd`, escenario `StreetLab`; `Modes.lab_cfg`; pantalla
+  `menu._page_lab`): personaje (prestado si no lo tienes), habilidades a prueba a nivel 1-3, defensor, situación,
+  energía; repeticiones que se recolocan; panel con lecturas de regates, tiros, habilidades, robos y tapones.
+- **CUSTOM MATCH** (`Modes.custom_cfg`; `menu._page_custommatch`): todas las reglas llegan al partido
+  (`pts_two`, `pts_three`, `pts_dunk`, `shot_clock`, `no_skills`, `no_talents`, `energy_cap_all`, cancha, IA,
+  estilo). Contador de partidos y victorias.
+- **Misiones y logros de los modos** (`data/missions.json`, `QuestTracker`).
+- Arreglo encontrado con el «mono»: en la pausa entre repeticiones del laboratorio, el defensor que había robado
+  podía ir a anotar. Ahora se queda quieto hasta recolocar.
+- `tools/soak.gd`: el «mono» juega también 4 laboratorios y 3 partidos a medida con reglas distintas.
+
+### Cómo se comprobó
+- `tools/check.tscn`: 0 scripts con errores.
+- `--solo-v20`: 56 bien, 0 fallos.
+- Batería completa (`--sims=6`): 1051 bien, 0 fallos (antes del arreglo de la pausa; `--solo-v20` después).
+- Soak de 30 partidos: 0 problemas. Mono (base 800 y 900, con laboratorio y partidos a medida): 0 problemas.
+- Capturas `tools/shots_v20.tscn` revisadas: 12 tarjetas en MODOS, pantallas del laboratorio y del partido a
+  medida, intro y panel en juego (`docs/media/v0.20/`).
+
+### No comprobado
+- Nada en un iPhone ni en Android. Nadie ha jugado el laboratorio ni el partido a medida a mano.
+
 ## 2026-12-17 · v0.19 · Fase 4 (2): concursos, supervivencia y draft
 
 La persona pidió «Sigue»: continué con el resto del punto 28 del encargo (modos).

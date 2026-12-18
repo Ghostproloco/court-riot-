@@ -1,5 +1,5 @@
 {
- "_nota": "Misiones diarias y logros (v0.11), propios y locales: no hay servidor, rankings ni dinero real. Cada día (fecha del dispositivo) salen 3 misiones del catálogo, elegidas con la fecha como semilla; se cumplen jugando partidos, desafíos de la carrera o ejercicios, y la recompensa se recoge en MISIONES. Los logros suman toda tu historia y tienen 3 niveles. 'stat' es un contador que el juego mide de TU jugador (ver docs/GAMEPLAY.md).",
+ "_nota": "Misiones diarias y logros (v0.11), propios y locales: no hay servidor, rankings ni dinero real. Cada día (fecha del dispositivo) salen 3 misiones del catálogo, elegidas con la fecha como semilla; se cumplen jugando partidos, desafíos de la carrera o ejercicios, y la recompensa se recoge en MISIONES. Los logros suman toda tu historia y tienen 3 niveles. 'stat' es un contador que el juego mide de TU jugador (ver docs/GAMEPLAY.md). v0.20: misiones y logros de MODOS (partidos de modo, concursos, LAST SHOT).",
  "daily_count": 3,
  "missions": [
   {
@@ -150,6 +150,56 @@
    "reward": {
     "coins": 70,
     "xp": 110
+   }
+  },
+  {
+   "id": "m_mode",
+   "text": "Juega 2 partidos de MODOS (liga, copa, rey de la pista, concursos, LAST SHOT...)",
+   "stat": "mode_games",
+   "goal": 2,
+   "reward": {
+    "coins": 90,
+    "xp": 130
+   }
+  },
+  {
+   "id": "m_mode_win",
+   "text": "Gana 1 partido o concurso de MODOS",
+   "stat": "mode_wins",
+   "goal": 1,
+   "reward": {
+    "coins": 120,
+    "xp": 160
+   }
+  },
+  {
+   "id": "m_contest",
+   "text": "Suma 12 puntos en TRIPLE CONTEST",
+   "stat": "contest_pts",
+   "goal": 12,
+   "reward": {
+    "coins": 90,
+    "xp": 130
+   }
+  },
+  {
+   "id": "m_dunkb",
+   "text": "Suma 60 puntos de los jueces en DUNK BATTLE",
+   "stat": "dunk_pts",
+   "goal": 60,
+   "reward": {
+    "coins": 90,
+    "xp": 130
+   }
+  },
+  {
+   "id": "m_clutch",
+   "text": "Supera 1 situación de LAST SHOT",
+   "stat": "clutch_wins",
+   "goal": 1,
+   "reward": {
+    "coins": 110,
+    "xp": 150
    }
   }
  ],
@@ -331,6 +381,61 @@
     3,
     20,
     75
+   ]
+  },
+  {
+   "id": "a_modes",
+   "name": "TODOTERRENO",
+   "text": "Partidos y concursos de MODOS ganados",
+   "stat": "mode_wins",
+   "tiers": [
+    5,
+    25,
+    100
+   ]
+  },
+  {
+   "id": "a_contest",
+   "name": "FRANCOTIRADOR",
+   "text": "Puntos en TRIPLE CONTEST",
+   "stat": "contest_pts",
+   "tiers": [
+    30,
+    200,
+    800
+   ]
+  },
+  {
+   "id": "a_dunkb",
+   "name": "SHOWMAN",
+   "text": "Puntos de los jueces en DUNK BATTLE",
+   "stat": "dunk_pts",
+   "tiers": [
+    150,
+    1000,
+    4000
+   ]
+  },
+  {
+   "id": "a_clutch",
+   "name": "SANGRE FRÍA",
+   "text": "Situaciones de LAST SHOT superadas",
+   "stat": "clutch_wins",
+   "tiers": [
+    3,
+    10,
+    20
+   ]
+  },
+  {
+   "id": "a_champ",
+   "name": "CAMPEÓN DE CONCURSOS",
+   "text": "Concursos ganados (triples o mates)",
+   "stat": "contest_wins",
+   "tiers": [
+    1,
+    5,
+    20
    ]
   }
  ]

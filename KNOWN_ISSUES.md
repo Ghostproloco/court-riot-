@@ -13,6 +13,16 @@
   probable es la política de seguridad del visor con WebAssembly o la memoria de Safari (~40 MB de descarga).
 - Al cargar la web no hay barra de progreso real mientras baja el motor (solo una barra indeterminada).
 
+## v0.20 (STREET LAB y CUSTOM MATCH)
+- STREET LAB no se ha jugado a mano: la duración de cada repetición (14 s máximo) y la pausa (1,4 s) están
+  elegidas a ojo.
+- En STREET LAB el defensor es siempre de la misma posición que tu personaje; no se puede elegir quién.
+- El panel del laboratorio ocupa la esquina superior izquierda; en un iPhone con muesca puede quedar justo
+  (se respeta la zona segura, pero no se ha visto en un iPhone).
+- En CUSTOM MATCH con «1 y 2» el tiro libre de calle no existe (no hay tiros libres en el juego); la canasta de
+  dentro vale 1 y la de fuera 2.
+- CUSTOM MATCH da la experiencia y las monedas de un partido normal aunque elijas la IA más fácil.
+
 ## v0.19 (concursos, supervivencia y draft)
 - **Ningún concurso se ha jugado a mano.** El tiempo del concurso de triples se calibró con un tiro perfecto
   inmediato (27,5 s para 25 balones); una persona tardará más. Puede que NORMAL (50 s) o DIFÍCIL (42 s) sean

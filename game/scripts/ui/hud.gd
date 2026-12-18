@@ -443,6 +443,8 @@ func _to_menu() -> void:
 func menu_page() -> String:
 	if game.cfg.get("trial", false):
 		return "sign"
+	if bool(game.cfg.get("custom", false)):
+		return "custommatch"
 	var series := str(game.cfg.get("series", ""))
 	if series != "":
 		return series
@@ -450,6 +452,7 @@ func menu_page() -> String:
 		"lastshot": return "lastshot"
 		"contest": return "contest"
 		"dunk": return "dunk"
+		"streetlab": return "streetlab"
 		"event": return "events"
 		"career": return "career"
 		"drill": return "train"

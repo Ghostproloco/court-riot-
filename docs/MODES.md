@@ -189,7 +189,49 @@ clave.
 - Una derrota (o salir a mitad) termina el draft. Premio: la primera vez 800 monedas + 12 gemas; después,
   250 monedas por draft completado.
 
+## STREET LAB (v0.20) · `scripts/modes/street_lab.gd` (`StreetLab`)
+- Laboratorio libre, sin premios ni derrota, que no cuenta para misiones. Se elige en `_page_lab`:
+  - **personaje**: cualquiera de los listos; si no lo tienes, viene prestado (no se desbloquea);
+  - **habilidades**: hasta 3 (las ranuras) de su posición, también las que no tienes (🔒), a **nivel 1, 2 o 3**
+    (`cfg.skills` y `cfg.skill_lv`, que `_equip_skills` respeta);
+  - **defensor**: SIN DEFENSOR, MANIQUÍ (quieto, `frozen`), IA NORMAL (nivel 0,5) o IA DIFÍCIL (1,0). El defensor
+    es un personaje de la misma posición que el tuyo;
+  - **situación**: FRONTAL (8,2 m), ALA (5,6 / 5,0, alternando el lado), POSTE BAJO (de espaldas, defensor a
+    0,95 m) o CONTRAATAQUE (desde 12,5 m con el defensor 2,2 m por detrás);
+  - **energía**: INFINITA (se rellena cada fotograma) o REAL.
+- Cada **repetición** coloca a los dos jugadores y te da el balón. Termina con canasta, cuando el tiro ya ha
+  caído (0,8 s después de tocar suelo o mano, o 4 s después del tiro), si cambia la posesión, si el balón queda
+  suelto 3 s o a los 14 s. Luego, 1,4 s de pausa y otra repetición. Se sale desde la pausa.
+- **Panel** (arriba a la izquierda): tiros y acierto, puntos, tiros perfectos, regates, desequilibrios y
+  pérdidas; las habilidades con su nivel y cuántas veces se activaron; la energía; y las 4 últimas lecturas:
+  - regate: nombre, calidad, distancia del defensor y si fue ENLACE; si no salió (sin energía) lo dice con el
+    coste; si el defensor lo leyó, cuánto iba al lado malo y cuánto hacía falta; si lo desequilibraste;
+  - tiro o mate: tipo, distancia, veredicto del momento (perfecto, pronto, tarde…), presión y probabilidad;
+  - robo y tapón; habilidades activadas.
+- Pruebas: `-- --solo-v20`. Capturas: `tools/shots_v20.tscn`.
+
+## CUSTOM MATCH (v0.20)
+- Antes, el partido rápido tenía formato, rival y dificultad. CUSTOM MATCH (`_page_custommatch`, guardado en
+  `Save.data.modes.custom`) deja elegir y **cambia el partido de verdad** (`Modes.custom_cfg`):
+  - formato 1 contra 1, 2 contra 2 o 3 contra 3; cancha BLOCK 7, PIER 9 o SKYLINE;
+  - **canastas**: 2 y 3 (normal), 1 y 2 (calle) o 2 y 4 (triple de oro) → `pts_two` / `pts_three`;
+  - **el mate vale** lo normal, 3 o 4 → `pts_dunk`;
+  - gana a 7, 11, 15 o 21; tiempo 2, 3, 5 o 10 minutos; **posesión** de 8, 12 o 24 s (`shot_clock`);
+  - nivel de la IA (muy fácil 0,2, normal 0,5, difícil 0,8, leyenda 1,1) y estilo del rival (mixto o uno de
+    los 7 equipos temáticos);
+  - habilidades SÍ / NO (nadie las usa), talentos SÍ / NO, energía máxima 100 / 75 / 50 % para los 6 jugadores
+    (`energy_cap_all`).
+- Cuenta partidos y victorias (una vez por partido). Da la experiencia y las monedas de un partido normal.
+
+## Misiones y logros de los modos (v0.20)
+- Estadísticas nuevas que suma `QuestTracker`: `mode_games` y `mode_wins` (fin de un escenario de LAST SHOT o
+  evento, de un concurso o de una serie), `clutch_wins` (LAST SHOT superado), `contest_pts`, `contest_wins`,
+  `dunk_pts`, `dunk_wins`.
+- Misiones diarias nuevas: jugar 2 partidos de modos, ganar 1, 12 puntos en TRIPLE CONTEST, 60 puntos de jueces
+  en DUNK BATTLE, superar 1 LAST SHOT.
+- Logros nuevos (3 niveles): TODOTERRENO (5 / 25 / 100 victorias en modos), FRANCOTIRADOR (30 / 200 / 800 puntos
+  de concurso), SHOWMAN (150 / 1000 / 4000 puntos de jueces), SANGRE FRÍA (3 / 10 / 20 LAST SHOT), CAMPEÓN DE
+  CONCURSOS (1 / 5 / 20 concursos ganados).
+
 ## Pendiente de los modos del encargo (punto 28)
-- STREET LAB, CUSTOM MATCH ampliado y STORY MODE de 8 capítulos × 5 desafíos: **no están hechos** y no
-  aparecen en el menú.
-- Más misiones y logros ligados a los modos.
+- STORY MODE de 8 capítulos × 5 desafíos distintos: en la v0.21.

@@ -1,5 +1,20 @@
 # Cambios
 
+## v0.20 · 2026-12-18 · Fase 4 del encargo (3): STREET LAB, CUSTOM MATCH y misiones de modos
+Detalle en `docs/MODES.md`.
+- **STREET LAB** (MODOS): laboratorio sin premios con cualquier personaje (los no fichados, prestados), hasta 3
+  habilidades de su posición a nivel 1-3 (también bloqueadas), defensor (ninguno, maniquí, IA normal o difícil),
+  situación (frontal, ala, poste bajo, contraataque) y energía infinita o real. Repeticiones que se recolocan
+  solas y un panel con números: calidad de cada regate, si el defensor lo leyó o perdió el equilibrio, veredicto,
+  presión y probabilidad de cada tiro, habilidades activadas y resumen de la sesión.
+- **CUSTOM MATCH** (MODOS): partido a medida que cambia las reglas de verdad: formato, cancha, valor de las
+  canastas (2 y 3 / 1 y 2 / 2 y 4), valor del mate, a cuánto se gana, tiempo, reloj de posesión (8 / 12 / 24 s),
+  nivel y estilo de la IA, habilidades y talentos sí o no, energía máxima de los 6 jugadores.
+- **Misiones y logros de los modos**: 5 misiones diarias y 5 logros nuevos (jugar y ganar modos, puntos de
+  concurso, puntos de jueces, LAST SHOT, concursos ganados).
+- El partido acepta `pts_two`, `shot_clock`, `skill_lv` y `energy_cap_all` en la configuración.
+- MODOS tiene ahora 12 tarjetas.
+
 ## v0.19 · 2026-12-17 · Fase 4 del encargo (2): concursos, supervivencia y draft
 Cuatro modos nuevos en MODOS, todos offline contra la IA. Detalle en `docs/MODES.md`.
 - **TRIPLE CONTEST**:

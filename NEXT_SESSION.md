@@ -1,9 +1,19 @@
 # Para la próxima sesión (continuar exactamente desde aquí)
 
 ## Estado
-- Rama `claude/court-riot-v0-1` del repositorio `Ghostproloco/court-riot-`. Última versión: **v0.19** (fase 4 del
-  encargo, segunda parte: TRIPLE CONTEST, DUNK BATTLE, SURVIVAL COURT y DRAFT CHALLENGE). **Lee primero
-  `DESARROLLO.md`** (sección 12 para la v0.19, 11 para la v0.18), `docs/MODES.md` (modos) y `docs/ECONOMY.md`.
+- Rama `claude/court-riot-v0-1` del repositorio `Ghostproloco/court-riot-`. Última versión: **v0.20** (STREET
+  LAB, CUSTOM MATCH y misiones de modos). **Lee primero `DESARROLLO.md`** (sección 13 para la v0.20, 12 para la
+  v0.19), `docs/MODES.md` (modos) y `docs/ECONOMY.md`.
+  - v0.20:
+    - `scripts/modes/street_lab.gd` (`StreetLab`, `cfg.mode` = `streetlab`, cuenta como `training`);
+      `Modes.lab_cfg(cid, skills, nivel, defensor, situación, infinita)`; `cfg.skill_lv` en `_equip_skills`;
+    - `Modes.custom_cfg(c)` con `pts_two`, `shot_clock`, `energy_cap_all` (nuevos en el partido);
+    - pantallas `menu._page_lab` y `menu._page_custommatch` (con `_opt_row`); 12 tarjetas en MODOS;
+    - pruebas `-- --solo-v20` (56); capturas `tools/shots_v20.tscn -- --out=DIR`.
+  - **Siguiente**: STORY MODE de 8 capítulos × 5 desafíos distintos (v0.21); luego repeticiones, celebraciones,
+    música, RIOT PASS gratis, perfil e historial (v0.22); IA y juego (v0.23); contenido (v0.24); técnico.
+
+  Antes, **v0.19** (concursos, supervivencia y draft):
   - v0.19:
     - concursos como escenarios: `scripts/modes/contest.gd` (`Contest`) y `scripts/modes/dunk_battle.gd`
       (`DunkBattle`); el partido los crea con `cfg.mode` = `contest` / `dunk` (cuentan como `training`: sin rival
@@ -17,13 +27,7 @@
     - web: rama `claude/web` a7eee5d, artefacto versión 1797551301-1003 (próxima `base_version`; se suben solo
       `index.html` e `index.data.js` si el motor no cambia); pruebas web `scratchpad/webv19.js` y `webv19b.js`
       (844x390, toques emulados).
-  - **Siguiente** (lo que queda del punto 28 del encargo):
-    - STREET LAB (laboratorio de habilidades y movimientos);
-    - CUSTOM MATCH ampliado (los modificadores `pts_three`, `pts_dunk`, `no_skills`, `no_talents`, `court`,
-      `score`, `ai_level`, `energy_cap` ya existen en el partido);
-    - STORY MODE de 8 capítulos × 5 desafíos distintos (no 40 iguales);
-    - misiones y logros de los modos;
-    - o lo que pida la persona.
+  - (Lo que entonces quedaba del punto 28 se hizo en la v0.20, salvo STORY MODE.)
 
   Antes, **v0.18** (modos offline):
   - v0.18:

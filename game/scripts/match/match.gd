@@ -51,12 +51,12 @@ func _ready() -> void:
 		echo_log = bool(JavaScriptBridge.eval("location.search.indexOf('debug=1') >= 0", true))
 	lab = cfg.get("mode", "match") == "lab"
 	var mode: String = cfg.get("mode", "match")
-	training = mode in ["training", "lab", "drill", "contest", "dunk"]   # (v0.19) concursos: sin rival ni posesiones
+	training = mode in ["training", "lab", "drill", "contest", "dunk", "streetlab"]   # (v0.19) concursos: sin rival ni posesiones; (v0.20) STREET LAB
 	rng.reseed(int(cfg.get("seed", Time.get_ticks_usec() & 0x7fffffff)))
 	match_id = "match:%d:%d" % [int(Time.get_unix_time_from_system()), Time.get_ticks_usec()]
 	var diff: String = cfg.get("difficulty", "normal")
 	rules.setup({"target": cfg.get("target", Db.rules["target_score"]), "time_limit": float(cfg.get("minutes", 3)) * 60.0,
-		"shot_clock": Db.rules["shot_clock"], "training": training, "first": int(cfg.get("first", 0)),
+		"shot_clock": float(cfg.get("shot_clock", Db.rules["shot_clock"])), "training": training, "first": int(cfg.get("first", 0)),
 		"no_overtime": (mode == "career" and Db.challenge(str(cfg.get("challenge", ""))).get("end", "") != "match") or bool(cfg.get("no_overtime", false)),
 		"score": cfg.get("score", [0, 0])})
 	rules.event.connect(_on_rule)
@@ -102,6 +102,11 @@ func _ready() -> void:
 	for i in roster1.size():
 		_spawn(1, i, roster1[i])
 	_equip_skills(diff)
+	# (v0.20) CUSTOM MATCH: energía máxima de todos
+	if cfg.has("energy_cap_all"):
+		for p in players:
+			p.energy_cap = clampf(float(cfg["energy_cap_all"]), 0.3, 1.0)
+			p.energy = p.energy_cap
 	# (v0.19) SURVIVAL COURT: el cansancio de la serie baja la energía máxima de tus jugadores
 	if cfg.has("energy_cap"):
 		for p in teams[0]:
@@ -149,6 +154,9 @@ func _ready() -> void:
 	elif mode == "dunk":
 		scenario = DunkBattle.new()    # (v0.19) DUNK BATTLE
 		scenario.setup(self, cfg)
+	elif mode == "streetlab":
+		scenario = StreetLab.new()     # (v0.20) STREET LAB
+		scenario.setup(self, cfg)
 	elif mode == "drill":
 		scenario = Drill.new()
 		scenario.setup(self, Db.drill_def(str(cfg.get("drill", "finta"))))
@@ -157,7 +165,7 @@ func _ready() -> void:
 		if hud != null:
 			hud.scenario_start(scenario)
 	# (v0.11) misiones y logros: partidos, carrera y ejercicios (no el tiro libre ni el laboratorio)
-	if (not headless or cfg.get("quests", false)) and not mode in ["training", "lab"]:
+	if (not headless or cfg.get("quests", false)) and not mode in ["training", "lab", "streetlab"]:
 		quests = QuestTracker.new(self)
 
 ## (v0.11) suma lo hecho a misiones y logros al terminar y avisa de las misiones cumplidas
@@ -177,7 +185,7 @@ func _exit_tree() -> void:
 
 ## (v0.19) Los concursos no suman al contador del TIRO LIBRE.
 func _counts_training() -> bool:
-	return not str(cfg.get("mode", "")) in ["contest", "dunk"]
+	return not str(cfg.get("mode", "")) in ["contest", "dunk", "streetlab"]
 
 func _on_scenario_ended(_won: bool) -> void:
 	phase = "over"
@@ -244,7 +252,7 @@ func _equip_skills(diff: String) -> void:
 			# (v0.11) un desafío puede prestar habilidades; si no, tu equipación guardada
 			for id in (cfg["skills"] if cfg.has("skills") else Save.loadout(human_cid)):
 				if Db.skills.has(id):
-					p.skills[id] = maxi(1, Save.skill_level(id))
+					p.skills[id] = clampi(int(cfg["skill_lv"]), 1, int(Db.skills_doc.get("max_level", 3))) if cfg.has("skill_lv") else maxi(1, Save.skill_level(id))
 		elif not cfg.get("no_skills", false) and not cfg.get("no_ai_skills", false):
 			for id in Db.skill_ids_for(p.position_id):
 				if p.skills.size() >= slots:
@@ -1652,6 +1660,8 @@ func _on_scored(shot: Dictionary) -> void:
 		pts = int(cfg["pts_dunk"])
 	elif is_three and cfg.has("pts_three"):
 		pts = int(cfg["pts_three"])
+	elif not is_three and cfg.has("pts_two"):
+		pts = int(cfg["pts_two"])     # (v0.20) CUSTOM MATCH: «1 y 2» de la calle
 	shot["points"] = pts
 	var res := rules.basket(team, pts, shot.get("cleared", true))
 	if scenario != null:
@@ -1688,8 +1698,9 @@ func _on_scored(shot: Dictionary) -> void:
 					fx.burst("three", Court.rim() + Vector3(0, -0.25, 0), team_color(team))
 				elif tq == "perfect":
 					fx.burst("perfect", Court.rim() + Vector3(0, -0.2, 0), Color("#ffd27a"))
-		if training and _counts_training():
-			Save.data["training"]["makes"] += 1
+		if training and not str(cfg.get("mode", "")) in ["contest", "dunk"]:
+			if _counts_training():
+				Save.data["training"]["makes"] += 1
 			ball.state = Ball.S.LOOSE
 			return
 		if p.state == Player.FREE:

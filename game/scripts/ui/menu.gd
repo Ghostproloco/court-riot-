@@ -233,7 +233,7 @@ func go(name: String) -> void:
 	# (v0.13) en FICHAR y TIENDA las fichas ocupan el centro: el personaje de fondo se esconde
 	if dummy != null:
 		dummy.visible = not name in ["shop", "inventory", "modes", "kotc", "cup", "league", "lastshot", "events", "rival",
-			"contest", "dunk", "survival", "draft"]
+			"contest", "dunk", "survival", "draft", "streetlab", "custommatch"]
 		if ball != null:
 			ball.visible = dummy.visible     # (v0.17) sin personaje, el balón tampoco (antes flotaba solo)
 		_silhouette(false)
@@ -264,6 +264,8 @@ func go(name: String) -> void:
 		"dunk": _page_dunk()
 		"survival": _page_survival()
 		"draft": _page_draft()
+		"streetlab": _page_lab()
+		"custommatch": _page_custommatch()
 		_: _page_main()
 
 func _app():
@@ -272,6 +274,9 @@ func _app():
 # ------------------------------------------------------------------ páginas
 
 const NEWS_V08 := [
+	"v0.20 · STREET LAB (MODOS): laboratorio libre con cualquier personaje (también los no fichados) y cualquier habilidad de su posición a nivel 1, 2 o 3. Eliges defensor (ninguno, maniquí, IA normal o difícil), situación (frontal, ala, poste bajo, contraataque) y energía infinita. El panel explica con números cada regate, tiro y habilidad.",
+	"v0.20 · CUSTOM MATCH (MODOS): partido a medida. Formato, cancha, valor de las canastas (2 y 3, 1 y 2, 2 y 4), lo que vale el mate, a cuánto se gana, tiempo, posesión, nivel y estilo de la IA, con o sin habilidades y talentos, y energía máxima.",
+	"v0.20 · Misiones y logros nuevos de los modos: jugar y ganar modos, puntos en TRIPLE CONTEST y DUNK BATTLE, finales de LAST SHOT y títulos de RIOT CUP.",
 	"v0.19 · MÁS MODOS en MODOS: TRIPLE CONTEST (5 posiciones contra el reloj, balones RIOT y ESTRELLA, racha EN LLAMAS), DUNK BATTLE (eliges el mate y los jueces puntúan dificultad, ejecución, variedad y tiempo), SURVIVAL COURT (partidos seguidos con cansancio que se arrastra) y DRAFT CHALLENGE (equipo de cartas al azar, también personajes no fichados).",
 	"v0.19 · En SURVIVAL y DRAFT, salir de un partido a medias cuenta como derrota. El cansancio de SURVIVAL no se recupera pagando.",
 	"v0.18 · MODOS OFFLINE (botón MODOS en la portada): STREET LEAGUE (13 divisiones de BRONCE III a LEYENDA, PL, ascensos y retos), RIOT CUP (torneo de 8 con cuadro guardado y trofeos), KING OF THE COURT (1 contra 1 en racha, hitos 3-5-10-15-20), LAST SHOT (20 finales de partido), RIVAL NIGHT (7 equipos con estrategias distintas) y EVENTO DE HOY (uno por día con tema semanal).",
@@ -286,6 +291,8 @@ const NEWS_V08 := [
 	"Antes: v0.13 fichajes, gemas, tienda y grados · v0.12 bote de verdad · v0.11 misiones y logros · v0.10 alley-oop y gancho · v0.9 mates y 31 habilidades · v0.8 personajes anime.",
 ]
 const TIPS := [
+	"STREET LAB: prueba una habilidad bloqueada antes de fichar al personaje. Sin premios ni derrota: sal con PAUSA.",
+	"CUSTOM MATCH con habilidades y talentos en NO: gana quien juega mejor, no quien tiene más.",
 	"TRIPLE CONTEST: tras soltar, el siguiente balón ya es tuyo. 3 aciertos seguidos y estás EN LLAMAS: +1 en los 3 siguientes.",
 	"DUNK BATTLE: repetir el mismo mate puntúa cada vez menos. Alterna mates, lados y alley-oops.",
 	"SURVIVAL COURT: correr y regatear cansa para los partidos siguientes. Dosifica el SPRINT.",
@@ -575,7 +582,7 @@ func _page_main() -> void:
 	pl.size = Vector2(500, 30)
 	pl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	p.add_child(pl)
-	var ver := _label("v0.19 · prototipo", 15, Color(WHITE, 0.5), f_semi)
+	var ver := _label("v0.20 · prototipo", 15, Color(WHITE, 0.5), f_semi)
 	ver.position = Vector2(W - 150, H - 26)
 	p.add_child(ver)
 	if not login_shown and Save.login_state()["can"]:
@@ -2321,6 +2328,9 @@ func _page_modes() -> void:
 		["DUNK BATTLE", "MEJOR MATE %d · %d TROFEOS" % [int(dk["best_dunk"]), (dk["trophies"] as Array).size()], "Concurso de mates: los jueces puntúan dificultad, ejecución, variedad y tiempo.", Color("#ff4a6a"), "dunk"],
 		["SURVIVAL COURT", ("SERIE EN CURSO · %d VICTORIAS" % int(sv["wins"])) if bool(sv["active"]) else "RÉCORD %d VICTORIAS" % int(sv["best"]), "Partidos seguidos con cansancio que se arrastra. Una derrota y se acaba.", Color("#c0a040"), "survival"],
 		["DRAFT CHALLENGE", ("DRAFT EN CURSO · %d/3" % int(dr["game"])) if bool(dr["active"]) else "%d COMPLETADOS" % int(dr["done"]), "Elige equipo entre cartas al azar (también no fichados) y gana 3 seguidos.", Color("#7ee08a"), "draft"],
+	# (v0.20)
+		["STREET LAB", "%d SESIONES" % int(Modes.state("lab")["sessions"]), "Laboratorio libre: cualquier personaje y habilidad, defensor y situación a elegir, con datos de cada jugada.", Color("#b06cff"), "streetlab"],
+		["CUSTOM MATCH", "%d JUGADOS · %d GANADOS" % [int(Modes.state("custom")["games"]), int(Modes.state("custom")["wins"])], "Partido a tu medida: valor de las canastas, tiempo, posesión, IA, estilo, energía, habilidades.", Color("#e8e8e8"), "custommatch"],
 	]
 	var ncol := 4
 	var cw := minf(380.0, (W - 96.0 - 18.0 * (ncol - 1)) / ncol)
@@ -3070,3 +3080,150 @@ func _page_draft() -> void:
 	play.alignment = HORIZONTAL_ALIGNMENT_CENTER
 	play.name = "Play"
 	c3.add_child(play)
+
+# ------------------------------------------------------------------ (v0.20) STREET LAB y CUSTOM MATCH
+
+## Fila «TÍTULO  [op1] [op2]…» que guarda la elección en un estado de modo y repinta la página.
+func _opt_row(parent: Control, title: String, opts: Array, cur, on_pick: Callable, prefix: String, bw := 120.0, fs := 18) -> void:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 6)
+	parent.add_child(row)
+	var l := _label(title, 19, Color(WHITE, 0.85), f_txt)
+	l.custom_minimum_size = Vector2(150, 0)
+	row.add_child(l)
+	for o in opts:
+		var v = o[0]
+		var b := _button(str(o[1]), func(): on_pick.call(v), ORANGE if str(cur) == str(v) else PANEL, fs, bw)
+		b.custom_minimum_size = Vector2(bw, 44)
+		b.alignment = HORIZONTAL_ALIGNMENT_CENTER
+		b.name = "%s_%s" % [prefix, str(v)]
+		row.add_child(b)
+
+## STREET LAB
+func _page_lab() -> void:
+	var p := _new_page()
+	_header(p, "STREET LAB")
+	_back_to_modes(p)
+	var st := Modes.state("lab")
+	var cid := str(st["cid"])
+	if cid == "" or not Db.chars.has(cid) or not Db.chars[cid].get("ready", false):
+		cid = Save.data["selected"]
+		st["cid"] = cid
+	# las habilidades elegidas tienen que valer para el personaje (si cambias de personaje se limpian)
+	var sk: Array = []
+	for id in st["skills"]:
+		if Db.skills.has(id) and Db.skill_fits(str(id), cid) and Db.skills[id]["activation"] != "estetica":
+			sk.append(id)
+	st["skills"] = sk
+	var sub := _label("Laboratorio libre: prueba cualquier personaje (también los que no tienes) y cualquier habilidad de su posición, a cualquier nivel. Sin premios ni derrota.", 17, Color(WHITE, 0.75), f_semi)
+	sub.position = Vector2(48, 92)
+	p.add_child(sub)
+	var cols := HBoxContainer.new()
+	cols.position = Vector2(48, 126)
+	cols.add_theme_constant_override("separation", 14)
+	p.add_child(cols)
+	var c1 := _col(cols, "PERSONAJE Y HABILIDADES", 860)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 6)
+	c1.add_child(row)
+	for c in Db.char_ids(true):
+		var k: String = c
+		var b := _button(str(Db.chars[c]["name"]), func(): st["cid"] = k; st["skills"] = []; go("streetlab"), ORANGE if c == cid else PANEL, 18, 112)
+		b.custom_minimum_size = Vector2(112, 44)
+		b.alignment = HORIZONTAL_ALIGNMENT_CENTER
+		b.name = "LabChar_" + c
+		row.add_child(b)
+	c1.add_child(_label("%s · %s%s" % [str(Db.chars[cid]["name"]), str(Db.pos_profile(cid).get("name", "")).to_upper(),
+		"" if Save.is_unlocked(cid) else "  ·  NO FICHADO: prestado para el laboratorio"], 18, CYAN if Save.is_unlocked(cid) else ORANGE, f_semi))
+	c1.add_child(_label("HABILIDADES A PROBAR (hasta %d, también las que no tienes)" % int(Db.skills_doc.get("slots", 2)), 18, WHITE, f_txt))
+	var grid := GridContainer.new()
+	grid.columns = 3
+	grid.add_theme_constant_override("h_separation", 6)
+	grid.add_theme_constant_override("v_separation", 5)
+	c1.add_child(grid)
+	for id in Db.skill_ids_for(Db.position_of(cid), cid):
+		if Db.skills[id]["activation"] == "estetica":
+			continue
+		var sid: String = id
+		var on: bool = sid in sk
+		var mark := "" if Save.skill_unlocked(sid) else " 🔒"
+		var b := _button(str(Db.skills[sid]["name"]) + mark, func():
+			var cur: Array = st["skills"]
+			if sid in cur:
+				cur.erase(sid)
+			elif cur.size() < int(Db.skills_doc.get("slots", 2)):
+				cur.append(sid)
+			go("streetlab"), CYAN if on else PANEL, 16, 276)
+		b.custom_minimum_size = Vector2(276, 40)
+		b.name = "LabSkill_" + sid
+		grid.add_child(b)
+	_opt_row(c1, "NIVEL", [[1, "NIVEL 1"], [2, "NIVEL 2"], [3, "NIVEL 3"]], int(st["lv"]), func(v): st["lv"] = int(v); go("streetlab"), "LabLv", 130)
+	if not sk.is_empty():
+		var eff := []
+		for id in sk:
+			eff.append("%s: %s" % [str(Db.skills[id]["name"]), ", ".join(Db.skill_effects_text(id, int(st["lv"])))])
+		c1.add_child(_wrap("\n".join(eff), 15, Color(WHITE, 0.75)))
+	var c2 := _col(cols, "LA JUGADA", 560)
+	var defs := []
+	for k in StreetLab.DEFENDERS.keys():
+		defs.append([k, StreetLab.DEFENDERS[k]])
+	_opt_row(c2, "DEFENSOR", defs.slice(0, 2), str(st["def"]), func(v): st["def"] = str(v); go("streetlab"), "LabDef", 180, 16)
+	_opt_row(c2, "", defs.slice(2, 4), str(st["def"]), func(v): st["def"] = str(v); go("streetlab"), "LabDef", 180, 16)
+	var sits := []
+	for k in StreetLab.SITUATIONS.keys():
+		sits.append([k, StreetLab.situation_name(k)])
+	_opt_row(c2, "SITUACIÓN", sits.slice(0, 2), str(st["sit"]), func(v): st["sit"] = str(v); go("streetlab"), "LabSit", 180, 16)
+	_opt_row(c2, "", sits.slice(2, 4), str(st["sit"]), func(v): st["sit"] = str(v); go("streetlab"), "LabSit", 180, 16)
+	_opt_row(c2, "ENERGÍA", [[true, "INFINITA"], [false, "REAL"]], bool(st["inf"]), func(v): st["inf"] = bool(v); go("streetlab"), "LabInf", 180, 16)
+	c2.add_child(_wrap("Cada jugada se recoloca sola al acabar (canasta, fallo, robo, tapón o 14 s). El panel dice la calidad de cada regate, si el defensor lo leyó o perdió el equilibrio, la probabilidad y el momento de cada tiro y cuántas veces se activó cada habilidad.", 15, Color(WHITE, 0.75)))
+	var play := _button("ENTRAR AL LAB", func():
+		st["sessions"] = int(st["sessions"]) + 1
+		Save.save_game()
+		_app().start_match(Modes.lab_cfg(cid, st["skills"], int(st["lv"]), str(st["def"]), str(st["sit"]), bool(st["inf"]))), ORANGE, 28, 520)
+	play.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	play.name = "Play"
+	c2.add_child(play)
+
+## CUSTOM MATCH
+func _page_custommatch() -> void:
+	var p := _new_page()
+	_header(p, "CUSTOM MATCH")
+	_back_to_modes(p)
+	var c := Modes.state("custom")
+	var sub := _label("Partido a tu medida contra la IA. Todo lo que eliges cambia el partido de verdad. Jugados %d · ganados %d." % [int(c["games"]), int(c["wins"])], 17, Color(WHITE, 0.75), f_semi)
+	sub.position = Vector2(48, 92)
+	p.add_child(sub)
+	var cols := HBoxContainer.new()
+	cols.position = Vector2(48, 126)
+	cols.add_theme_constant_override("separation", 14)
+	p.add_child(cols)
+	var set := func(k: String, v): c[k] = v; go("custommatch")
+	var c1 := _col(cols, "REGLAS", 740)
+	_opt_row(c1, "FORMATO", [[1, "1 VS 1"], [2, "2 VS 2"], [3, "3 VS 3"]], int(c["format"]), func(v): set.call("format", int(v)), "CmFmt", 130)
+	var copts := []
+	for cid in Db.court_ids():
+		copts.append([cid, str(Db.court_def(cid).get("name", cid))])
+	_opt_row(c1, "CANCHA", copts, str(c["court"]), func(v): set.call("court", str(v)), "CmCourt", 170, 16)
+	var sco := []
+	for k in Modes.CUSTOM_SCORING.keys():
+		sco.append([k, Modes.CUSTOM_SCORING[k]])
+	_opt_row(c1, "CANASTAS", sco, str(c["scoring"]), func(v): set.call("scoring", str(v)), "CmScore", 182, 15)
+	_opt_row(c1, "EL MATE VALE", [[0, "LO NORMAL"], [3, "3 PUNTOS"], [4, "4 PUNTOS"]], int(c["dunk"]), func(v): set.call("dunk", int(v)), "CmDunk", 150, 16)
+	_opt_row(c1, "GANA A", [[7, "7"], [11, "11"], [15, "15"], [21, "21"]], int(c["target"]), func(v): set.call("target", int(v)), "CmTarget", 100)
+	_opt_row(c1, "TIEMPO", [[2, "2 MIN"], [3, "3 MIN"], [5, "5 MIN"], [10, "10 MIN"]], int(c["minutes"]), func(v): set.call("minutes", int(v)), "CmMin", 100)
+	_opt_row(c1, "POSESIÓN", [[8, "8 S"], [12, "12 S"], [24, "24 S"]], int(c["clock"]), func(v): set.call("clock", int(v)), "CmClock", 100)
+	var c2 := _col(cols, "RIVAL Y JUGADORES", 640)
+	_opt_row(c2, "NIVEL IA", [[0.2, "MUY FÁCIL"], [0.5, "NORMAL"], [0.8, "DIFÍCIL"], [1.1, "LEYENDA"]], float(c["ai"]), func(v): set.call("ai", float(v)), "CmAi", 116, 15)
+	var styles := []
+	for k in (Db.modes.get("styles", {}) as Dictionary).keys():
+		styles.append([k, str(Modes.style_def(k).get("name", "MIXTO")) if k != "" else "MIXTO"])
+	_opt_row(c2, "ESTILO", styles.slice(0, 4), str(c["style"]), func(v): set.call("style", str(v)), "CmStyle", 116, 14)
+	_opt_row(c2, "", styles.slice(4, 8), str(c["style"]), func(v): set.call("style", str(v)), "CmStyle", 116, 14)
+	_opt_row(c2, "HABILIDADES", [[true, "SÍ"], [false, "NO (nadie)"]], bool(c["skills"]), func(v): set.call("skills", bool(v)), "CmSkills", 150, 16)
+	_opt_row(c2, "TALENTOS", [[true, "SÍ"], [false, "NO"]], bool(c["talents"]), func(v): set.call("talents", bool(v)), "CmTal", 150, 16)
+	_opt_row(c2, "ENERGÍA", [[1.0, "100 %"], [0.75, "75 %"], [0.5, "50 %"]], float(c["energy"]), func(v): set.call("energy", float(v)), "CmEnergy", 116, 16)
+	c2.add_child(_wrap("Energía: la máxima de los 6 jugadores (menos energía = menos sprints y regates seguidos). Sin habilidades ni talentos, gana quien juega mejor, no quien tiene más.", 15, Color(WHITE, 0.7)))
+	var play := _button("JUGAR", func(): Save.save_game(); _app().start_match(Modes.custom_cfg(c)), ORANGE, 30, 600)
+	play.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	play.name = "Play"
+	c2.add_child(play)

@@ -114,6 +114,13 @@ Leyenda: ✅ hecho y probado · 🟡 hecho sin probar del todo · ⬜ pendiente 
 - ⬜ Servidor autoritativo (la lógica ya está separada del dibujo y es determinista por semilla)
 - ⬜ Antes de usar cualquier servicio externo se explicarán los requisitos de alojamiento y su coste
 
+## v0.20 · Fase 4 (3): STREET LAB, CUSTOM MATCH y misiones de modos
+- ✅ STREET LAB: cualquier personaje y habilidad a nivel 1-3, defensor, situación, energía, panel con números
+- ✅ CUSTOM MATCH: valor de canastas y mate, objetivo, tiempo, posesión, IA, estilo, habilidades, talentos, energía
+- ✅ 5 misiones diarias y 5 logros de los modos
+- ⬜ STORY MODE (8 × 5 desafíos) → v0.21
+- ⬜ Probar en un iPhone real
+
 ## v0.19 · Fase 4 (2): concursos, supervivencia y draft
 - ✅ TRIPLE CONTEST: 5 posiciones, balones RIOT y ESTRELLA, fuego, tiempo, récord y 3 dificultades
 - ✅ DUNK BATTLE: elegir mate y alley-oop, 5 jueces, sin repetir sin fin el mismo mate, clasificación y final

@@ -80,6 +80,27 @@ func on_event(kind: String, info: Dictionary) -> void:
 				_inc("games")
 				if bool(info.get("won", false)):
 					_inc("wins")
+			# (v0.20) LAST SHOT y eventos: partido de modo; LAST SHOT superado
+			if str(game.cfg.get("mode", "")) in ["lastshot", "event"]:
+				_inc("mode_games")
+				if bool(info.get("won", false)):
+					_inc("mode_wins")
+					if str(game.cfg.get("mode", "")) == "lastshot":
+						_inc("clutch_wins")
+		# (v0.20) concursos
+		"contest_end":
+			_inc("contest_pts", int(info.get("score", 0)))
+			_inc("mode_games")
+			if bool(info.get("won", false)):
+				_inc("contest_wins")
+				_inc("mode_wins")
+		"dunk_judged":
+			_inc("dunk_pts", int(info.get("total", 0)))
+		"dunk_end":
+			_inc("mode_games")
+			if bool(info.get("won", false)):
+				_inc("contest_wins")
+				_inc("mode_wins")
 		"finish":
 			if str(game.cfg.get("mode", "")) == "career" and game.scenario != null:
 				return    # lo cuenta «scenario_end»
@@ -87,6 +108,11 @@ func on_event(kind: String, info: Dictionary) -> void:
 			_inc("games")
 			if int(info.get("winner", -1)) == 0:
 				_inc("wins")
+			# (v0.20) partido de una serie de MODOS (liga, copa, rey de la pista, rival, survival, draft)
+			if str(game.cfg.get("series", "")) != "":
+				_inc("mode_games")
+				if int(info.get("winner", -1)) == 0:
+					_inc("mode_wins")
 
 ## Suma a la partida guardada (una sola vez). Las estadísticas del partido (puntos, asistencias, rebotes,
 ## robos, tapones, triples) salen de las del jugador.

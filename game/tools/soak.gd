@@ -60,6 +60,19 @@ func _monkey_all(n: int, states: Dictionary) -> void:
 	for d in Db.drills_doc.get("list", []):
 		cfgs.append({"mode": "drill", "drill": str(d["id"]), "headless": true, "drive_input": true, "human": "kai",
 			"seed": 7900 + base + cfgs.size(), "minutes": 3.0, "format": 3})
+	# (v0.20) STREET LAB (4 situaciones con defensores distintos) y CUSTOM MATCH con reglas cambiadas
+	var defs := ["none", "dummy", "normal", "hard"]
+	var sits := ["top", "wing", "post", "break"]
+	for k in 4:
+		var lc: Dictionary = Modes.lab_cfg(cids[k % 5], [], 1 + k % 3, defs[k], sits[k], k % 2 == 0)
+		lc.merge({"headless": true, "drive_input": true, "seed": 8100 + base + k, "minutes": 3.0}, true)
+		cfgs.append(lc)
+	for k in 3:
+		var cc: Dictionary = Modes.custom_cfg({"format": [1, 2, 3][k], "court": ["block7", "pier9", "skyline"][k],
+			"ai": 0.5, "style": ["", "dunkers", "shooters"][k], "scoring": ["12", "24", "23"][k], "dunk": [0, 3, 4][k],
+			"target": 21, "minutes": 2, "clock": [8, 12, 24][k], "skills": k != 1, "talents": k != 2, "energy": [1.0, 0.75, 0.5][k]})
+		cc.merge({"headless": true, "drive_input": true, "seed": 8200 + base + k, "human": cids[k]}, true)
+		cfgs.append(cc)
 	var visual := "--visual" in OS.get_cmdline_user_args()
 	if visual:
 		pass
@@ -109,7 +122,7 @@ func _one(cfg: Dictionary, states: Dictionary, monkey := false) -> Dictionary:
 	var last_bp := Vector3.ZERO
 	var reported := {}
 	var limit := int((float(cfg["minutes"]) * 60.0 * 2.0 + 180.0) / DT)
-	if monkey and cfg["mode"] == "drill":
+	if monkey and cfg["mode"] in ["drill", "streetlab"]:
 		limit = mini(limit, int(240.0 / DT))      # los entrenamientos no terminan solos
 	for i in limit:
 		if monkey:
@@ -171,7 +184,7 @@ func _one(cfg: Dictionary, states: Dictionary, monkey := false) -> Dictionary:
 			else:
 				still_t = 0.0
 			last_bp = bp
-	if m.phase != "over" and not (monkey and cfg["mode"] == "drill"):
+	if m.phase != "over" and not (monkey and cfg["mode"] in ["drill", "streetlab"]):
 		_bad(cfg, m, "el partido no termina (fase %s, %.0f s)" % [m.phase, m.sim_time])
 	for e in m.invariant_errors.slice(0, 5):
 		_bad(cfg, m, "invariante: " + str(e))
