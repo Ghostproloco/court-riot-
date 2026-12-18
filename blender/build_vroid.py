@@ -305,11 +305,21 @@ class VroidBuilder(BC.Builder):
         ath = C.get("ath", 1.0)
         SEG = (("UpperArm", 0.16), ("LowerArm", 0.10), ("UpperLeg", 0.07), ("LowerLeg", 0.07), ("UpperChest", 0.05), ("Chest", 0.04))
 
+        girth = C.get("girth", {})      # (Reborn) complexión propia: multiplicador por segmento
+
         def seg_k(n):
+            g = 1.0
+            for key, x in girth.items():
+                if key in n:
+                    g = x
+                    break
             for key, x in SEG:
                 if key in n:
-                    return 1.0 + x * ath
-            return 1.0
+                    return (1.0 + x * ath) * g
+            return g
+        # (Reborn) tronco más ancho que profundo (espalda en V del jugador fuerte); 1.0 = como antes
+        tw, td = C.get("torso_w", 1.0), C.get("torso_d", 1.0)
+        TORSO = ("Spine", "Chest", "UpperChest")
         neck = vj["J_Bip_C_Neck"]
         for o in self.vobjs:
             me = o.data
@@ -329,12 +339,16 @@ class VroidBuilder(BC.Builder):
                     elif "Neck" in n:
                         hw += 0.5 * w
                     b = bulk * seg_k(n) if (n in segs and not any(t in n for t in no_bulk)) else 1.0
-                    if n in segs and b != 1.0:
+                    tors = n in segs and any(n.endswith(x) for x in TORSO) and (tw != 1.0 or td != 1.0)
+                    if n in segs and (b != 1.0 or tors):
                         a, c = segs[n]
                         ab = c - a
                         t = max(0.0, min(1.0, (p - a).dot(ab) / max(ab.length_squared, 1e-9)))
                         q = a + ab * t
-                        acc += (q + (p - q) * b) * w
+                        r = (p - q) * b
+                        if tors:
+                            r = Vector((r.x * tw, r.y * td, r.z))
+                        acc += (q + r) * w
                     else:
                         acc += p * w
                     wsum += w
@@ -346,7 +360,8 @@ class VroidBuilder(BC.Builder):
                     k = 1.0 + (headk - 1.0) * min(1.0, hw)
                     p = neck + (p - neck) * k
                 v.co = p
-        self._shoulders_hands(0.022 * ath, 1.0 + 0.08 * ath)
+        self._retarget_limbs(C.get("prop", {}))
+        self._shoulders_hands(C.get("shoulder_dx", 0.022 * ath), C.get("hand_k", 1.0 + 0.08 * ath))
         hs = C.get("hair_scale", 1.0)
         if hs != 1.0 and self.hair_src is not None:
             hc = vj["J_Bip_C_Head"] + Vector((0, 0, 0.08))
@@ -362,6 +377,83 @@ class VroidBuilder(BC.Builder):
             for k in d:
                 d[k] = S @ d[k]
         self.head_top = self.H
+
+    # (Reborn) proporciones de referencia (fracción de la estatura; ver game/tools/char_lab.gd → REF).
+    # Las bases de VRoid traen el brazo (hombro-codo) muy corto (0,126 H, humano ≈ 0,186 H) y el antebrazo
+    # largo: el codo queda alto y el antebrazo parece desproporcionado. El muslo es corto y la espinilla larga.
+    PROP = dict(upper=0.165, fore=0.137, thigh=0.243)
+
+    def _retarget_limbs(self, prop):
+        """(Reborn) Cambia la longitud de brazo, antebrazo y muslo ESTIRANDO a lo largo de cada hueso: un
+        vértice del brazo se mueve según su posición en el segmento (nada en el hombro, todo en el codo) y su
+        peso; lo que cuelga del codo se mueve entero. La pierna conserva su longitud total (solo sube o baja
+        la rodilla), así que los pies siguen en el suelo y la estatura no cambia."""
+        P = dict(self.PROP)
+        P.update(prop)
+        vj, vt = self.vj, self.vj_tail
+        top = max(v.co.z for v in self.face_src.data.vertices)
+        log = []
+        for v in ("L", "R"):
+            def J(n):
+                return vj[f"J_Bip_{v}_{n}"]
+            sh, el, wr = J("UpperArm"), J("LowerArm"), J("Hand")
+            hp, kn, an = J("UpperLeg"), J("LowerLeg"), J("Foot")
+            u1, u2 = (el - sh), (wr - el)
+            d1 = u1.normalized() * (P["upper"] * top - u1.length)
+            d2 = u2.normalized() * (P["fore"] * top - u2.length)
+            l1, l2 = (kn - hp), (an - kn)
+            dk = l1.normalized() * (P["thigh"] * top - l1.length)
+            # la rodilla se mueve a lo largo del muslo; para conservar el largo total de la pierna, el tobillo
+            # no se mueve y la espinilla absorbe la diferencia (casi la misma dirección)
+            log.append((v, round(u1.length / top, 3), round(u2.length / top, 3), round(l1.length / top, 3)))
+            hand_keys = ("Hand", "Index", "Middle", "Ring", "Little", "Thumb")
+
+            def disp(name, p):
+                if f"_{v}_" not in name:
+                    return None
+                if name.endswith("UpperArm"):
+                    t = max(0.0, min(1.0, (p - sh).dot(u1) / u1.length_squared))
+                    return d1 * t
+                if name.endswith("LowerArm"):
+                    t = max(0.0, min(1.0, (p - el).dot(u2) / u2.length_squared))
+                    return d1 + d2 * t
+                if any(k in name for k in hand_keys):
+                    return d1 + d2
+                if name.endswith("UpperLeg"):
+                    t = max(0.0, min(1.0, (p - hp).dot(l1) / l1.length_squared))
+                    return dk * t
+                if name.endswith("LowerLeg"):
+                    t = max(0.0, min(1.0, (p - kn).dot(l2) / l2.length_squared))
+                    return dk * (1.0 - t)
+                return None
+            for o in self.vobjs:
+                gi = {g.index: g.name for g in o.vertex_groups}
+                for vert in o.data.vertices:
+                    acc = Vector()
+                    tot = 0.0
+                    moved = False
+                    p = vert.co.copy()
+                    for g in vert.groups:
+                        if g.weight <= 0:
+                            continue
+                        tot += g.weight
+                        dd = disp(gi.get(g.group, ""), p)
+                        if dd is not None:
+                            acc += dd * g.weight
+                            moved = True
+                    if moved and tot > 0:
+                        vert.co = p + acc / tot
+            for d in (vj, vt):
+                for key in list(d.keys()):
+                    if f"_{v}_" not in key:
+                        continue
+                    if any(k in key for k in hand_keys) or (d is vt and key.endswith("LowerArm")):
+                        d[key] = d[key] + d1 + d2
+                    elif (d is vj and key.endswith("LowerArm")) or (d is vt and key.endswith("UpperArm")):
+                        d[key] = d[key] + d1
+                    elif (d is vj and key.endswith("LowerLeg")) or (d is vt and key.endswith("UpperLeg")):
+                        d[key] = d[key] + dk
+        print("proporciones antes (brazo, antebrazo, muslo / estatura):", log)
 
     def _shoulders_hands(self, dx, hk):
         """(v0.12) Hombros más anchos (el brazo entero se separa dx del cuerpo; la clavícula, a medias) y manos
@@ -525,6 +617,10 @@ class VroidBuilder(BC.Builder):
 
     # ------------------------------------------------------------------ utilidades de malla
     def add(self, ob, part=None):
+        side = {BC.P_SHOE_L: "L", BC.P_SOCK_L: "L", BC.P_ARMTRIM_L: "L",
+                BC.P_SHOE_R: "R", BC.P_SOCK_R: "R", BC.P_ARMTRIM_R: "R"}.get(part)
+        if side:
+            ob["cr_side"] = side      # (Reborn) _transfer: la pieza solo sigue a los huesos de su lado
         self.groups.setdefault(self.cur, []).append(ob)
         return ob
 
@@ -727,19 +823,26 @@ class VroidBuilder(BC.Builder):
         def off(co, n, w):
             u = max(0.0, min(1.0, (top - co.z) / span))
             band = 0.028 if co.z > top - 0.07 * k else 0.0     # (v0.12) cintura por fuera de la camiseta metida
-            return (0.012 + grow * u + band) * k
+            # (Reborn) por dentro del muslo la pernera apenas se separa: antes crecía igual por todos lados, las
+            # dos perneras se tocaban y el pantalón se leía como una falda (sobre todo del color de la camiseta)
+            inner = max(0.0, -n.x * (1 if co.x > 0 else -1))
+            g = grow * u * (1.0 - 0.8 * inner)
+            return (0.012 + g + band) * k
 
         def ov(co, n):
             if co.z > top - 0.035 * k:
                 return ("#ffffff", TEAM_SEC)      # cintura
-            if n.x * (1 if co.x > 0 else -1) > 0.93 and co.z < top - 0.06 * k:
+            if co.z < hem + 0.035 * k:
+                return ("#ffffff", TEAM_SEC)      # (Reborn) remate del bajo: separa el pantalón de la pierna
+            if n.x * (1 if co.x > 0 else -1) > 0.85 and co.z < top - 0.06 * k:
                 return ("#ffffff", TEAM_SEC)      # franja lateral
             return None
         return self.skin_region(name, pred, off, mat, override=ov, smooth=6, min_off=0.009, cuts=(hem, top))
 
     def bottom_base(self):
         J = self.J
-        self._bottom("shorts", J["kneeL"].z + 0.02 * self.k, 0.045, self.m_shorts)
+        # (Reborn) por encima de la rodilla (antes la tapaba: con la camiseta parecía un vestido)
+        self._bottom("shorts", J["kneeL"].z + 0.065 * self.k, 0.038, self.m_shorts)
 
     def bottom_alt(self):
         J = self.J
@@ -1068,14 +1171,29 @@ class VroidBuilder(BC.Builder):
     def _transfer(self, ob, k=6):
         """Pesos de las piezas modeladas aparte (zapatillas): media de los vértices de piel más cercanos."""
         groups = {}
+        # (Reborn) una pieza de un lado (zapatilla, muñequera) solo sigue a los huesos de ese lado. Antes, la
+        # parte de dentro de una zapatilla cogía también la piel del otro pie (los pies están juntos en
+        # reposo) y, al separar las piernas (defensa, regates), la zapatilla se estiraba de un pie al otro.
+        n = max(len(ob.data.vertices), 1)
+        side = ob.get("cr_side")
+        if side is None:
+            cx = sum((ob.matrix_world @ v.co).x for v in ob.data.vertices) / n
+            sx = cx if self.J["ankleL"].x > 0 else -cx          # sx > 0: lado izquierdo del personaje
+            side = "L" if sx > 0.03 else ("R" if sx < -0.03 else None)
+        drop = {"L": "Right", "R": "Left"}.get(side)
         for v in ob.data.vertices:
+            wco = ob.matrix_world @ v.co
             acc = {}
             tot = 0.0
-            for co, idx, d in self._sk_kd.find_n(ob.matrix_world @ v.co, k):
+            for co, idx, d in self._sk_kd.find_n(wco, k * 3 if drop else k):
                 w = 1.0 / (d + 0.003) ** 2
                 tot += w
                 for bn, x in self._sk_w[idx].items():
+                    if drop and bn.startswith(drop):
+                        continue
                     acc[bn] = acc.get(bn, 0.0) + x * w
+            if not acc and drop:
+                acc = {("Left" if side == "L" else "Right") + "Foot": 1.0}   # solo había piel del otro pie cerca
             ws = sorted(acc.items(), key=lambda x: -x[1])[:4]
             sm = sum(x for _, x in ws) or 1.0
             for bn, x in ws:

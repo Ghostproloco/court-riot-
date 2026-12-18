@@ -142,6 +142,23 @@ AUTOMÁTICAMENTE desde la v0.4.
 - `match.gd`, `menu.gd` y `player.gd` son demasiado grandes.
 - Nada probado en un móvil real: controles, rendimiento, vibración, zonas seguras.
 
+## 18. v0.25: PROJECT REBORN, fases A y B (auditoría y nuevo estándar de personajes)
+
+Detalle, tablas y capturas en `docs/REBORN_AUDIT.md`.
+
+| Qué | Estado |
+|---|---|
+| Laboratorio de personajes (`tools/char_lab.tscn`): interactivo, auditoría de 12 vistas, fotogramas, validación anatómica | IMPLEMENTADO · probado en escritorio Linux (Vulkan por software) |
+| Proporciones de los 9 (brazo/antebrazo 1,13 → 0,83; muslo 0,22 → 0,24; envergadura 0,90-0,98 → 0,97-1,07) | IMPLEMENTADO (`_retarget_limbs`) · VERIFICADO AUTOMÁTICAMENTE (tabla del laboratorio) · revisado a ojo en las hojas |
+| Complexión por posición (`girth`, `torso_w`, `torso_d`, `shoulder_dx`, `hand_k` en `vroid_cast.py`) | IMPLEMENTADO · revisado a ojo |
+| Zapatillas que no se estiran entre los pies (`cr_side` en `_transfer`) | IMPLEMENTADO · revisado a ojo fotograma a fotograma |
+| Defensa nueva y peso que pasa de un pie al otro | IMPLEMENTADO · revisado a ojo en los 9 |
+| `keys_anim` con cúbica monótona y solape de tronco y cabeza (41 animaciones) | IMPLEMENTADO · VERIFICADO AUTOMÁTICAMENTE (batería completa) · revisado a ojo solo el tiro de KAI |
+| Pruebas con los modelos nuevos | VERIFICADO AUTOMÁTICAMENTE: 1381 bien, 0 fallos; soak de 30 y mono sin problemas; equilibrio de 40 partidos |
+| Caras y expresiones propias, pelo de ZURI, ropa que parece vestido, regate erguido, pies que deslizan en defensa | PENDIENTE |
+| Fases C-H del documento (animaciones por estilo, RIOT POWER, vestuario, canchas, tarjetas, presentación, optimización) | PENDIENTE |
+| Todo en un iPhone o Android | PENDIENTE DE IPHONE REAL · PENDIENTE DE ANDROID REAL |
+
 ## 17. v0.24: contenido (ICON, SECRET, canchas, regates, prendas)
 
 | Qué | Estado |

@@ -867,3 +867,32 @@ Petición: «Sigue» (siguiente fase del encargo integral, puntos 20-24).
 ### No comprobado
 - Nada en un móvil real. Los retos de OMEN no los ha cumplido una persona. Los regates nuevos no se han visto en
   movimiento a ojo.
+
+## 2026-12-18 · v0.25 · PROJECT REBORN, fases A y B
+### Hecho
+- `game/tools/char_lab.gd` y `.tscn`: laboratorio y auditoría.
+  - 12 vistas, tabla de proporciones con referencias humanas, fotogramas con contactos y esqueleto.
+  - `PlayerVisual.make_material` extraído para usar el mismo material que el juego.
+- Auditoría «antes» de los 9; los hallazgos están en `docs/REBORN_AUDIT.md`.
+- `blender/build_vroid.py`:
+  - `_retarget_limbs`;
+  - `girth`, `torso_w` y `torso_d` en `shape_body`;
+  - zapatillas con `cr_side` en `add` y `_transfer`, con respaldo al pie propio;
+  - pantalón con menos vuelo y bajo rematado.
+- `blender/vroid_cast.py`: complexión de los 9 por posición.
+- `blender/anims.py`: `DEFENSE` y `defense()` nuevos; `keys_anim` con cúbica monótona y `LAG`.
+- Los 9 reconstruidos e importados; retratos regenerados (`tools/portraits.tscn`).
+### Cómo se probó
+- `check.tscn`: 0 errores.
+- Batería completa: 1381 bien, 0 fallos.
+- Soak de 30 partidos: 0 problemas. Mono: 0 problemas.
+- `balance.tscn --n=40`: sin cambios raros.
+- A ojo:
+  - hojas de auditoría de los 9 (`docs/media/reborn/`);
+  - fotogramas de defensa de los pies de KAI y ROCCO;
+  - tiro de KAI fotograma a fotograma;
+  - capturas en partido (GREEN PARK) y en PERSONAJES (`tools/shots_v24.tscn`).
+### No probado
+- Móvil real.
+- Web y artefacto (no se republicaron).
+- El resto de animaciones con la interpolación nueva, una a una.

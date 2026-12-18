@@ -118,6 +118,8 @@ func _app():
 # ------------------------------------------------------------------ páginas
 
 const NEWS_V08 := [
+	"v0.25 · PROJECT REBORN: los 9 personajes con proporciones nuevas (brazo, antebrazo y muslo corregidos) y complexión según su posición: ROCCO y BRICK ya parecen fuertes.",
+	"v0.25 · Defensa nueva: base ancha, cadera baja y una mano alta. Las animaciones se mueven con más continuidad y las zapatillas ya no se estiran al separar los pies.",
 	"v0.24 · Personajes nuevos: ZURI (ICON, alera veterana que no falla con el reloj quemando) y OMEN (SECRET: no se compra, se consigue con 4 retos en FICHAR).",
 	"v0.24 · 3 canchas nuevas: UNDERPASS (bajo el puente, de noche), GREEN PARK (parque por la mañana) y SUNSET BEACH (playa al atardecer). Ya son 6.",
 	"v0.24 · 3 regates nuevos con habilidad: DOBLE CRUCE, AMAGO Y CRUCE y TIJERA. Equípalos en HABILIDADES y salen con la misma dirección del joystick.",

@@ -15,6 +15,17 @@
   frenada a 4 MB/s); **no en Safari**. La descarga total es de **73,6 MB** (paquete de 45 MB en base64 + motor de
   32 MB): en datos móviles es mucho, y en un iPhone con poca memoria puede no arrancar (sin probar).
 
+## v0.25 (PROJECT REBORN, fases A y B)
+- **Caras**: siguen siendo las de VRoid con pocos cambios. Faltan rasgos propios por personaje (mandíbula, nariz,
+  cejas) y expresiones. El pelo de ZURI parece un casco.
+- **Ropa**: con camiseta y pantalón del mismo color y la franja negra de la cintura, de lejos parece un vestido.
+- **Regate de reposo** todavía algo erguido. La locomoción sigue sin «bloquear» el pie de apoyo al suelo: en
+  defensa los pies pueden deslizar un poco cuando el jugador se desplaza.
+- La interpolación nueva se revisó fotograma a fotograma solo en el tiro de KAI y en la defensa; el resto pasa
+  las pruebas automáticas, pero no se ha mirado una a una.
+- Las chicas (NOVA, MIRA y ZURI) quedan bajo el rango de hombros de la tabla del laboratorio, que está pensada
+  para hombres; es deliberado.
+
 ## v0.24 (contenido)
 - ZURI y OMEN tienen 8 prendas cada uno, pero no hay variantes de cara ni de pelo nuevas para ellos.
 - Regates: 10 en total (7 base + 3 variantes). Los variantes reutilizan poses de los base; el doble cruce solo se

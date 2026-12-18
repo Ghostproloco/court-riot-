@@ -76,8 +76,12 @@ STANCE = P(drop=0.045, hfwd=0.01, lean=9, head_x=-5,
            af_=12, ao_=-30, el_=32, at_=12, fing_=12, wf_=5)
 IDLE = P(drop=0.02, lean=3, head_x=-2, fxL=0.03, fxR=0.03, fyL=0.02, fyR=-0.04,
          af_=3, ao_=-34, el_=14, at_=6, fing_=18)
-DEFENSE = P(drop=0.15, hfwd=0.02, lean=22, head_x=-18, fxL=0.16, fxR=0.16, fyL=0.02, fyR=0.0,
-            af_=30, ao_=26, el_=32, fing_=5, wf_=-5, at_=-10)
+# (Reborn) defensa de verdad: base ancha, cadera baja, espalda recta inclinada y cabeza arriba; una mano alta
+# delante (molesta el tiro o el pase) y la otra baja y abierta hacia la línea de pase, codos doblados.
+# Antes: base estrecha, rodillas casi rectas y los dos brazos en cruz (pose en T).
+DEFENSE = P(drop=0.23, hfwd=0.03, lean=24, head_x=-22, fxL=0.23, fxR=0.23, fyL=0.04, fyR=-0.02, toe_=4,
+            afR=92, aoR=-12, elR=58, atR=-6, wfR=-20, fingR=6, sprR=14,
+            afL=32, aoL=8, elL=40, atL=-24, wfL=-12, fingL=6, sprL=16, shrug_=2)
 HOLDB = over(STANCE, drop=0.06, lean=12, head_x=-10, at_=28, fing_=22, wf_=-8)
 # (entrega 2) postura de bote de calle: más baja y ancha, tronco inclinado, cabeza arriba y el brazo libre
 # en guardia delante del cuerpo (antes iba casi de pie y con el brazo libre colgando)
@@ -159,15 +163,58 @@ def dribble_arm2(p, phase, side, keys):
 
 
 # ----------------------------------------------------------------- generadores
-def keys_anim(keys, length, loop=False):
-    """keys: [(frame, pose)], interpolación suave por tramos."""
+# (Reborn) canales que llegan un poco después que el resto (tronco y cabeza): solape y seguimiento
+LAG = {"lean": 1.2, "twist": 1.6, "bend": 1.6, "head_x": 2.2, "head_z": 2.2}
+
+
+def _mono_slopes(xs, ys):
+    """Pendientes de una cúbica monótona (Fritsch-Carlson): la velocidad es continua entre claves y la curva
+    nunca se pasa de los valores de las claves (un pie no atraviesa el suelo, una mano no atraviesa el balón)."""
+    n = len(xs)
+    d = [(ys[i + 1] - ys[i]) / max(xs[i + 1] - xs[i], 1e-6) for i in range(n - 1)]
+    m = [0.0] * n
+    for i in range(1, n - 1):
+        if d[i - 1] * d[i] > 0:
+            w1 = 2 * (xs[i + 1] - xs[i]) + (xs[i] - xs[i - 1])
+            w2 = (xs[i + 1] - xs[i]) + 2 * (xs[i] - xs[i - 1])
+            m[i] = (w1 + w2) / (w1 / d[i - 1] + w2 / d[i])
+    return m
+
+
+def keys_anim(keys, length, loop=False, lag=True):
+    """keys: [(frame, pose)]. (Reborn) Antes cada tramo era un smoothstep independiente: todas las partes
+    paraban a la vez en cada clave (movimiento de muñeco). Ahora cada canal usa una cúbica monótona con
+    velocidad continua (sigue moviéndose a través de la clave si va en la misma dirección) y el tronco y la
+    cabeza llegan un poco después (LAG, en fotogramas). Las claves siguen siendo exactas en su fotograma."""
+    xs = [float(k[0]) for k in keys]
+    names = list(keys[0][1].keys())
+    slopes = {}
+    for nm in names:
+        ys = [k[1][nm] for k in keys]
+        if all(abs(y - ys[0]) < 1e-9 for y in ys):
+            continue
+        slopes[nm] = (ys, _mono_slopes(xs, ys))
+
+    def ev(nm, fr):
+        ys, m = slopes[nm]
+        if fr <= xs[0]:
+            return ys[0]
+        if fr >= xs[-1]:
+            return ys[-1]
+        i = 0
+        while fr > xs[i + 1]:
+            i += 1
+        h = xs[i + 1] - xs[i]
+        t = (fr - xs[i]) / max(h, 1e-6)
+        t2, t3 = t * t, t * t * t
+        return ((2 * t3 - 3 * t2 + 1) * ys[i] + (t3 - 2 * t2 + t) * h * m[i]
+                + (-2 * t3 + 3 * t2) * ys[i + 1] + (t3 - t2) * h * m[i + 1])
+
     def f(fr):
-        if fr <= keys[0][0]:
-            return keys[0][1]
-        for (f0, a), (f1, b) in zip(keys, keys[1:]):
-            if fr <= f1:
-                return mix(a, b, L.smooth((fr - f0) / max(f1 - f0, 1e-6)))
-        return keys[-1][1]
+        q = dict(keys[0][1])
+        for nm in slopes:
+            q[nm] = ev(nm, fr - (LAG.get(nm, 0.0) if lag else 0.0))
+        return q
     return f
 
 
@@ -256,15 +303,22 @@ def definitions(rig):
 
     # DEFENSA: desplazamiento lateral (pasos cortos sin cruzar)
     def defense(fr):
+        # paso deslizado: un pie se separa y el otro lo sigue sin cruzarse; el peso pasa de un pie al otro
+        # (la cadera se va hacia el pie que apoya) y el tronco rebota un poco en cada apoyo
         ph = fr / 20
+        w = math.sin(2 * math.pi * ph)
         p = dict(DEFENSE)
-        p["fzL"] = 0.05 * max(0, math.sin(2 * math.pi * ph))
-        p["fzR"] = 0.05 * max(0, math.sin(2 * math.pi * (ph + 0.5)))
-        p["fxL"] = 0.16 + 0.05 * math.sin(2 * math.pi * ph)
-        p["fxR"] = 0.16 - 0.05 * math.sin(2 * math.pi * ph)
-        p["drop"] = 0.15 + 0.012 * math.cos(4 * math.pi * ph)
-        p["afL"] = 30 + 6 * math.sin(2 * math.pi * ph)
-        p["afR"] = 30 - 6 * math.sin(2 * math.pi * ph)
+        p["fzL"] = 0.045 * max(0.0, w) ** 1.5
+        p["fzR"] = 0.045 * max(0.0, -w) ** 1.5
+        p["fxL"] = 0.23 + 0.05 * w
+        p["fxR"] = 0.23 - 0.05 * w
+        p["hroll"] = -3.5 * w                   # peso sobre el pie de apoyo
+        p["hyaw"] = 2.0 * math.sin(2 * math.pi * (ph - 0.1))
+        p["drop"] = 0.23 + 0.014 * math.cos(4 * math.pi * ph)
+        p["lean"] = 24 + 1.5 * math.cos(4 * math.pi * (ph - 0.06))
+        p["head_x"] = -22 - 1.5 * math.cos(4 * math.pi * (ph - 0.12))   # la cabeza llega un poco después
+        p["afL"] = 32 + 5 * math.sin(2 * math.pi * (ph - 0.08))
+        p["afR"] = 92 - 4 * math.sin(2 * math.pi * (ph - 0.08))
         return p
     A["defense"] = dict(len=20, loop=True, f=defense, ev={}, speed=3.6)
 

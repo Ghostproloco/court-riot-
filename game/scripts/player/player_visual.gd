@@ -65,29 +65,7 @@ func setup(player) -> void:
 	# misma pose que se dibuja en ese fotograma (antes la leía del fotograma anterior)
 	ap.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
 	skel = model.find_children("*", "Skeleton3D", true, false)[0]
-	mat = ShaderMaterial.new()
-	mat.shader = load("res://shaders/character.gdshader")
-	mat.set_shader_parameter("team_primary", TEAM_COLORS[p.team][0])
-	mat.set_shader_parameter("team_secondary", TEAM_COLORS[p.team][1])
-	# (v0.8) personajes anime: atlas de la cara, sombreado en dos tonos y contorno
-	var atlas_path := "res://assets/characters/%s_atlas.png" % cid
-	if ResourceLoader.exists(atlas_path):
-		var tex: Texture2D = load(atlas_path)
-		mat.set_shader_parameter("use_atlas", true)
-		mat.set_shader_parameter("atlas", tex)
-		mat.set_shader_parameter("toon", 1.0)
-		mat.set_shader_parameter("rim_amount", 0.5)
-		# (v0.13) sin quemar la piel clara y con la cara plana de anime (ver character.gdshader)
-		mat.set_shader_parameter("diffuse_k", ANIME_DIFFUSE)
-		mat.set_shader_parameter("ambient_k", ANIME_AMBIENT)
-		mat.set_shader_parameter("face_flat", 1.0)
-		if Save.setting("quality") != "low":
-			var ol := ShaderMaterial.new()
-			ol.shader = load("res://shaders/outline.gdshader")
-			ol.set_shader_parameter("use_atlas", true)
-			ol.set_shader_parameter("atlas", tex)
-			ol.set_shader_parameter("width", 0.0065 * p.H / 1.85)
-			mat.next_pass = ol
+	mat = make_material(cid, p.team, p.H)
 	for mi in model.find_children("*", "MeshInstance3D", true, false):
 		(mi as MeshInstance3D).material_override = mat
 		(mi as MeshInstance3D).layers = 1 | CHAR_LAYER   # capa 2: la luz propia de los jugadores
@@ -116,6 +94,34 @@ func setup(player) -> void:
 	add_child(ring)
 	apply_outfit(p.outfit)
 	play("idle", 0.0)
+
+## (Reborn) Material de un personaje (el mismo en el partido, el menú y el laboratorio de personajes):
+## colores del equipo, atlas de la cara, sombreado anime en dos tonos y contorno (salvo calidad baja).
+static func make_material(cid: String, team: int, H: float) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = load("res://shaders/character.gdshader")
+	m.set_shader_parameter("team_primary", TEAM_COLORS[team][0])
+	m.set_shader_parameter("team_secondary", TEAM_COLORS[team][1])
+	# (v0.8) personajes anime: atlas de la cara, sombreado en dos tonos y contorno
+	var atlas_path := "res://assets/characters/%s_atlas.png" % cid
+	if ResourceLoader.exists(atlas_path):
+		var tex: Texture2D = load(atlas_path)
+		m.set_shader_parameter("use_atlas", true)
+		m.set_shader_parameter("atlas", tex)
+		m.set_shader_parameter("toon", 1.0)
+		m.set_shader_parameter("rim_amount", 0.5)
+		# (v0.13) sin quemar la piel clara y con la cara plana de anime (ver character.gdshader)
+		m.set_shader_parameter("diffuse_k", ANIME_DIFFUSE)
+		m.set_shader_parameter("ambient_k", ANIME_AMBIENT)
+		m.set_shader_parameter("face_flat", 1.0)
+		if Save.setting("quality") != "low":
+			var ol := ShaderMaterial.new()
+			ol.shader = load("res://shaders/outline.gdshader")
+			ol.set_shader_parameter("use_atlas", true)
+			ol.set_shader_parameter("atlas", tex)
+			ol.set_shader_parameter("width", 0.0065 * H / 1.85)
+			m.next_pass = ol
+	return m
 
 var hint: MeshInstance3D
 

@@ -1,5 +1,30 @@
 # Cambios
 
+## v0.25 · 2026-12-18 · PROJECT REBORN, fases A y B: auditoría y nuevo estándar de los 9 personajes
+- **Laboratorio de personajes** (`game/tools/char_lab.tscn`, no es parte del juego).
+  - Modo interactivo con esqueleto, contactos, eventos y fotograma a fotograma.
+  - Auditoría de 12 vistas por personaje y validación anatómica con referencias humanas.
+  - Informe en `docs/REBORN_AUDIT.md` con capturas de antes y después en `docs/media/reborn/`.
+- **Proporciones corregidas en los 9**:
+  - El brazo era más corto que el antebrazo (relación 1,13; ahora ~0,83, como en una persona).
+  - El muslo era corto y la pierna larga: la rodilla ahora está en su sitio.
+  - La envergadura pasa de 0,90-0,98 a 0,97-1,07 veces la estatura.
+- **Complexión según la posición**: ROCCO y BRICK, anchos y fuertes (espalda, cuello, brazos y manos);
+  bases y escoltas, fibrosos; aleros con más envergadura.
+- **Zapatillas**: ya no se estiran de un pie al otro al separar las piernas (pasaba en defensa y regates).
+- **Pantalón**: menos vuelo por dentro y el bajo rematado con el color secundario.
+- **Defensa nueva**: base ancha, cadera baja, espalda inclinada y cabeza arriba. Una mano alta delante y la
+  otra baja y abierta; el peso pasa de un pie al otro (antes, pose casi en T con las rodillas rectas).
+- **Animaciones más naturales**: las 41 animaciones con claves usan curvas con velocidad continua (ya no se paran
+  todas las partes a la vez en cada clave). El tronco y la cabeza llegan un poco después (solape).
+- Retratos del menú regenerados con los cuerpos nuevos.
+- Comprobado:
+  - batería completa: 1381 bien, 0 fallos;
+  - soak de 30 partidos y mono: 0 problemas;
+  - equilibrio de 40 partidos sin cambios raros;
+  - revisado a ojo en las hojas de auditoría de los 9 y fotograma a fotograma en defensa (pies) y tiro.
+  - **No probado en un móvil real.**
+
 ## v0.24 · 2026-12-18 · Contenido: 3 canchas, ZURI (ICON), OMEN (SECRET), 3 regates nuevos
 - **3 canchas nuevas** hechas en Blender por script (ya son 6, todas con las mismas medidas):
   **UNDERPASS** (bajo un paso elevado, de noche, pilares con grafiti y luz de sodio), **GREEN PARK** (parque por

@@ -1,10 +1,26 @@
 # Para la próxima sesión (continuar exactamente desde aquí)
 
 ## Estado
-- Rama `claude/court-riot-v0-1` del repositorio `Ghostproloco/court-riot-`. Última versión: **v0.24** (contenido:
-  ZURI ICON, OMEN SECRET con retos, canchas UNDERPASS / PARK / SUNSET BEACH, 3 regates variantes, 16 prendas,
-  `menu.gd` partido, barra de carga web, `docs/ONLINE.md`; antes, v0.23: órdenes, bloqueo y continuación, fueras).
-  **Lee primero `DESARROLLO.md`** (sección 17 para la v0.24, 16 para la v0.23), `docs/MODES.md` y `docs/ECONOMY.md`.
+- Rama `claude/court-riot-v0-1` del repositorio `Ghostproloco/court-riot-`. Última versión: **v0.25**
+  (PROJECT REBORN, fases A y B). Encargo vigente: el documento «PROJECT REBORN» de 72 puntos (fases A-H).
+  **Lee primero `docs/REBORN_AUDIT.md`** y `DESARROLLO.md` §18.
+  - Hecho:
+    - laboratorio `tools/char_lab.tscn` (`--audit`, `--frames`);
+    - proporciones (`_retarget_limbs`, `PROP`) y complexión por posición en `vroid_cast.py`;
+    - zapatillas (`cr_side`), defensa nueva y `keys_anim` con cúbica monótona y `LAG` en `anims.py`;
+    - los 9 reconstruidos con `build_vroid.py`, retratos regenerados.
+  - **Siguiente (fase B pendiente y C)**:
+    - caras propias por personaje (mandíbula, nariz, cejas con claves de forma o escultura en `build_vroid.py`)
+      y expresiones;
+    - pelo de ZURI;
+    - ropa que no parezca vestido (franja de cintura y colores de pantalón);
+    - regate de reposo más bajo;
+    - bloquear el pie de apoyo en la locomoción;
+    - estilos de animación por personaje (fase C), RIOT POWER (D)…
+  - Lo que **no** se puede hacer aquí: probar en iPhone o Android reales y generar el APK (red bloqueada).
+  - Web y artefacto siguen en v0.24 (no se republicaron con la v0.25).
+- Versión anterior **v0.24** (contenido: ZURI ICON, OMEN SECRET con retos, canchas UNDERPASS / PARK / SUNSET
+  BEACH, 3 regates variantes, 16 prendas, `menu.gd` partido, barra de carga web, `docs/ONLINE.md`).
   - v0.24: menú en 3 archivos (`scripts/ui/menu_core.gd` → `menu_modes.gd` → `menu.gd`, herencia en cadena);
     `Match.clutch_time`, exclusivas `ex_zuri` / `ex_omen`; `Save.secret_challenges` / `secret_ready` /
     `claim_secret`; `Player.drib_variant` y `dribbles.json → variants`; canchas con `blender/build_court.py
