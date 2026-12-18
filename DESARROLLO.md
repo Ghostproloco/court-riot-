@@ -142,6 +142,18 @@ AUTOMÁTICAMENTE desde la v0.4.
 - `match.gd`, `menu.gd` y `player.gd` son demasiado grandes.
 - Nada probado en un móvil real: controles, rendimiento, vibración, zonas seguras.
 
+## 19. v0.26: caras propias y estilos de movimiento (Reborn, fase C, primera parte)
+
+| Qué | Estado |
+|---|---|
+| Caras propias por personaje (ojos, inclinación, mandíbula, barbilla, cejas, pómulos) | IMPLEMENTADO (`_sculpt_face`) · revisado a ojo en las caras de los 9 (`docs/media/reborn/los9_caras_antes_despues.png`) |
+| Peinado nuevo de ZURI | IMPLEMENTADO · revisado a ojo · falta la opinión de la persona |
+| Regate de reposo más bajo | IMPLEMENTADO · revisado a ojo |
+| 7 estilos de movimiento (datos, Blender y pantalla PERSONAJES) | IMPLEMENTADO · VERIFICADO AUTOMÁTICAMENTE (`--solo-reborn`: estilos válidos y mismos tiempos de eventos) · revisado a ojo en el bote de los 9 (diferencias sutiles) |
+| Estilos en regates, mates, celebraciones; movimientos por nivel; menú MOVIMIENTOS | PENDIENTE |
+| Pruebas | VERIFICADO AUTOMÁTICAMENTE: 1444 bien, 0 fallos; soak de 30 y mono sin problemas |
+| Todo en un iPhone o Android | PENDIENTE DE IPHONE REAL · PENDIENTE DE ANDROID REAL |
+
 ## 18. v0.25: PROJECT REBORN, fases A y B (auditoría y nuevo estándar de personajes)
 
 Detalle, tablas y capturas en `docs/REBORN_AUDIT.md`.

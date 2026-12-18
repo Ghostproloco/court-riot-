@@ -914,7 +914,7 @@
    "parts": {
     "acc_alt": 427,
     "acc_base": 410,
-    "body": 17522,
+    "body": 17509,
     "bottom_alt": 1520,
     "bottom_base": 844,
     "shoes_alt": 5936,
@@ -923,8 +923,8 @@
     "top_base": 1031
    },
    "style": "anime",
-   "tris": 25703,
-   "verts": 13091
+   "tris": 25690,
+   "verts": 13083
   }
  },
  "ghost": {
@@ -1842,7 +1842,7 @@
    "parts": {
     "acc_alt": 700,
     "acc_base": 359,
-    "body": 16519,
+    "body": 16569,
     "bottom_alt": 1518,
     "bottom_base": 892,
     "shoes_alt": 5944,
@@ -1851,8 +1851,8 @@
     "top_base": 863
    },
    "style": "anime",
-   "tris": 24521,
-   "verts": 12317
+   "tris": 24571,
+   "verts": 12359
   }
  },
  "kai": {
@@ -2780,7 +2780,7 @@
    },
    "style": "anime",
    "tris": 25576,
-   "verts": 13122
+   "verts": 13121
   }
  },
  "mira": {
@@ -3698,7 +3698,7 @@
    "parts": {
     "acc_alt": 445,
     "acc_base": 146,
-    "body": 17653,
+    "body": 17661,
     "bottom_alt": 1576,
     "bottom_base": 952,
     "shoes_alt": 5892,
@@ -3707,8 +3707,8 @@
     "top_base": 1503
    },
    "style": "anime",
-   "tris": 26102,
-   "verts": 13340
+   "tris": 26110,
+   "verts": 13344
   }
  },
  "nova": {
@@ -4626,7 +4626,7 @@
    "parts": {
     "acc_alt": 456,
     "acc_base": 72,
-    "body": 17594,
+    "body": 17611,
     "bottom_alt": 1580,
     "bottom_base": 952,
     "shoes_alt": 5848,
@@ -4635,8 +4635,8 @@
     "top_base": 1314
    },
    "style": "anime",
-   "tris": 25780,
-   "verts": 13281
+   "tris": 25797,
+   "verts": 13289
   }
  },
  "omen": {
@@ -5554,7 +5554,7 @@
    "parts": {
     "acc_alt": 97,
     "acc_base": 724,
-    "body": 16631,
+    "body": 16678,
     "bottom_alt": 1554,
     "bottom_base": 906,
     "shoes_alt": 5848,
@@ -5563,8 +5563,8 @@
     "top_base": 1148
    },
    "style": "anime",
-   "tris": 25257,
-   "verts": 12402
+   "tris": 25304,
+   "verts": 12440
   }
  },
  "rocco": {
@@ -6482,7 +6482,7 @@
    "parts": {
     "acc_alt": 700,
     "acc_base": 338,
-    "body": 9431,
+    "body": 9430,
     "bottom_alt": 1520,
     "bottom_base": 844,
     "shoes_alt": 5944,
@@ -6491,7 +6491,7 @@
     "top_base": 909
    },
    "style": "anime",
-   "tris": 17434,
+   "tris": 17433,
    "verts": 6019
   }
  },
@@ -7410,7 +7410,7 @@
    "parts": {
     "acc_alt": 169,
     "acc_base": 454,
-    "body": 8951,
+    "body": 8953,
     "bottom_alt": 1552,
     "bottom_base": 892,
     "shoes_alt": 5848,
@@ -7419,8 +7419,8 @@
     "top_base": 1045
    },
    "style": "anime",
-   "tris": 17210,
-   "verts": 5707
+   "tris": 17212,
+   "verts": 5713
   }
  },
  "zuri": {
@@ -8338,7 +8338,7 @@
    "parts": {
     "acc_alt": 367,
     "acc_base": 238,
-    "body": 17490,
+    "body": 10362,
     "bottom_alt": 1568,
     "bottom_base": 916,
     "shoes_alt": 5848,
@@ -8347,8 +8347,8 @@
     "top_base": 1316
    },
    "style": "anime",
-   "tris": 25832,
-   "verts": 13207
+   "tris": 18704,
+   "verts": 6616
   }
  }
 }

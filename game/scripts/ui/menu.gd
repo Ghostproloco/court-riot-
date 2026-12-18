@@ -408,7 +408,7 @@ func _page_main() -> void:
 	pl.size = Vector2(500, 30)
 	pl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	p.add_child(pl)
-	var ver := _label("v0.25 · prototipo", 15, Color(WHITE, 0.5), f_semi)
+	var ver := _label("v0.26 · prototipo", 15, Color(WHITE, 0.5), f_semi)
 	ver.position = Vector2(W - 150, H - 26)
 	p.add_child(ver)
 	if not login_shown and Save.login_state()["can"]:
@@ -512,6 +512,9 @@ func _page_chars() -> void:
 	vb.add_child(_label("%s  #%s" % [c2["name"], c2["number"]], 44, ORANGE if ready else Color(WHITE, 0.5), f_big))
 	var pp: Dictionary = Db.pos_profile(cid)
 	vb.add_child(_label("%s · %s · %.2f m · NV %d · %s" % [_cat_name(cid), str(pp.get("name", c2["role"])).to_upper(), float(c2["height"]), Save.char_level(cid), Save.star_text(Save.star(cid))], 20, CYAN, f_semi))
+	var sty := Db.style_of(cid)
+	if sty["id"] != "":
+		vb.add_child(_label("ESTILO %s · %s" % [sty["id"], sty["name"]], 17, ORANGE, f_semi))
 	for k in ["speed", "handling", "three", "dunk", "rebound", "block"]:
 		vb.add_child(_attr_bar(ATTR_NAMES[k], int(c2["attr"][k]), ready))
 	var spec := _label(c2["specialty"], 17, Color(WHITE, 0.85), f_semi)

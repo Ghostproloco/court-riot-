@@ -26,7 +26,8 @@
   },
   "position": "PG",
   "category": "street",
-  "signature": "pg_relampago"
+  "signature": "pg_relampago",
+  "style": "TECHNICIAN"
  },
  "nova": {
   "name": "NOVA",
@@ -54,7 +55,8 @@
   },
   "position": "SG",
   "category": "street",
-  "signature": "sg_recibe"
+  "signature": "sg_recibe",
+  "style": "ACROBAT"
  },
  "ghost": {
   "name": "GHOST",
@@ -82,7 +84,8 @@
   },
   "position": "SF",
   "category": "pro",
-  "signature": "sf_parada"
+  "signature": "sf_parada",
+  "style": "SNIPER"
  },
  "brick": {
   "name": "BRICK",
@@ -110,7 +113,8 @@
   },
   "position": "PF",
   "category": "pro",
-  "signature": "pf_potente"
+  "signature": "pf_potente",
+  "style": "POWER"
  },
  "rocco": {
   "name": "ROCCO",
@@ -138,7 +142,8 @@
   },
   "position": "C",
   "category": "pro",
-  "signature": "c_tapon"
+  "signature": "c_tapon",
+  "style": "GUARDIAN"
  },
  "vex": {
   "name": "VEX",
@@ -166,7 +171,8 @@
   },
   "position": "PG",
   "category": "elite",
-  "signature": "ex_vex"
+  "signature": "ex_vex",
+  "style": "SHOWMAN"
  },
  "mira": {
   "name": "MIRA",
@@ -194,7 +200,8 @@
   },
   "position": "SF",
   "category": "elite",
-  "signature": "ex_mira"
+  "signature": "ex_mira",
+  "style": "FLOW"
  },
  "zuri": {
   "name": "ZURI",
@@ -222,7 +229,8 @@
   },
   "position": "SF",
   "category": "icon",
-  "signature": "ex_zuri"
+  "signature": "ex_zuri",
+  "style": "SNIPER"
  },
  "omen": {
   "name": "OMEN",
@@ -250,6 +258,7 @@
   },
   "position": "SG",
   "category": "secret",
-  "signature": "ex_omen"
+  "signature": "ex_omen",
+  "style": "FLOW"
  }
 }

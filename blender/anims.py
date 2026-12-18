@@ -85,7 +85,8 @@ DEFENSE = P(drop=0.23, hfwd=0.03, lean=24, head_x=-22, fxL=0.23, fxR=0.23, fyL=0
 HOLDB = over(STANCE, drop=0.06, lean=12, head_x=-10, at_=28, fing_=22, wf_=-8)
 # (entrega 2) postura de bote de calle: más baja y ancha, tronco inclinado, cabeza arriba y el brazo libre
 # en guardia delante del cuerpo (antes iba casi de pie y con el brazo libre colgando)
-DRIB_BODY = over(STANCE, drop=0.16, lean=24, head_x=-20, fxL=0.11, fxR=0.11, fyL=0.11, fyR=-0.09,
+# (Reborn) más bajo y con la base algo más ancha: antes, de pie casi recto con el balón
+DRIB_BODY = over(STANCE, drop=0.2, lean=26, head_x=-22, fxL=0.13, fxR=0.13, fyL=0.12, fyR=-0.1,
                  afL=34, aoL=-10, elL=90, atL=68, wfL=-6, fingL=20, shrugL=3)
 
 
@@ -249,10 +250,65 @@ def gait(base, phase, stride, lift, stance_frac, bob, arm_swing, arm_el, lean_ad
     return p
 
 
+# ----------------------------------------------------------------- estilos (Reborn, fase C)
+# Cada personaje tiene un estilo de movimiento (game/data/characters.json → "style"). El estilo cambia las poses
+# base (altura, inclinación, base, brazo libre, cabeza), el rebote y el braceo al correr, la defensa y el gesto
+# del tiro. NO cambia los tiempos de los eventos (soltar, despegue, aterrizaje…): la lógica del juego es la misma
+# para todos. Valores: drop/wide en m (para 1,85 m), lean/head en grados, el resto multiplicadores o grados.
+STYLE_DEF = dict(drop=0.0, lean=0.0, wide=0.0, head=0.0, guard_af=0.0, guard_ao=0.0, guard_el=0.0,
+                 bob=1.0, swing=1.0, lift=1.0, sway=0.0, twist=1.0,
+                 def_drop=0.0, def_arms=0.0, def_wide=0.0, flick=0.0, follow=0.0, offhand=0.0)
+STYLES = {
+    # base que lo controla todo: bote bajo y protegido, brazo libre en guardia alta
+    "TECHNICIAN": dict(drop=0.02, lean=3, wide=0.01, guard_af=10, guard_el=8, head=-2),
+    # espectáculo: bote suelto y algo más alto, cadera que se balancea, brazo libre suelto, braceo amplio
+    "SHOWMAN": dict(drop=-0.005, lean=-1, guard_af=-16, guard_el=-28, guard_ao=6, sway=1.0, swing=1.12, bob=1.1,
+                    offhand=18),
+    # tirador: erguido, cabeza arriba mirando el aro, muñeca que remata y brazo que se queda arriba
+    "SNIPER": dict(drop=-0.015, lean=-3, head=-4, flick=14, follow=4, swing=0.92),
+    # acróbata: ligero, rebota mucho al correr, levanta más los pies
+    "ACROBAT": dict(drop=-0.01, wide=-0.01, bob=1.45, lift=1.18, swing=1.05, lean=2, twist=1.15),
+    # potencia: bajo, ancho, hombros adelante, codo libre hacia fuera, zancada pesada
+    "POWER": dict(drop=0.02, lean=5, wide=0.03, guard_ao=14, guard_el=12, bob=0.8, lift=0.85, swing=1.15,
+                  def_drop=0.01, def_wide=0.02),
+    # guardián: defensa muy baja y ancha con los brazos arriba (muro), ataque sobrio
+    "GUARDIAN": dict(drop=0.015, lean=2, wide=0.025, bob=0.85, lift=0.9, def_drop=0.035, def_arms=16,
+                     def_wide=0.035),
+    # fluido: relajado, más giro de tronco al correr, brazo libre bajo
+    "FLOW": dict(lean=-1, guard_af=-8, guard_el=-14, twist=1.3, swing=0.88, sway=0.45),
+}
+
+
+def style_params(style):
+    st = dict(STYLE_DEF)
+    st.update(STYLES.get(style or "", {}))
+    return st
+
+
+def styled(p, st, guard=None):
+    """Aplica el estilo a una pose base: altura, inclinación, base y cabeza; guard = lado del brazo libre."""
+    q = over(p, drop=p["drop"] + st["drop"], lean=p["lean"] + st["lean"], head_x=p["head_x"] + st["head"],
+             fxL=p["fxL"] + st["wide"], fxR=p["fxR"] + st["wide"])
+    if guard:
+        q[f"af{guard}"] += st["guard_af"]
+        q[f"ao{guard}"] += st["guard_ao"]
+        q[f"el{guard}"] = max(0.0, q[f"el{guard}"] + st["guard_el"])
+    return q
+
+
 # ----------------------------------------------------------------- definición de animaciones
-def definitions(rig):
+def definitions(rig, style=None):
     A = {}
     S = lambda p, **t: solve(rig, p, **t)
+    ST = style_params(style)
+    # poses base con el estilo del personaje (nombres locales: todo lo de abajo las usa)
+    STANCE = styled(globals()["STANCE"], ST)
+    HOLDB = styled(globals()["HOLDB"], ST)
+    DRIB_BODY = styled(globals()["DRIB_BODY"], ST, guard="L")
+    IDLE = globals()["IDLE"]
+    D0 = globals()["DEFENSE"]
+    DEFENSE = over(D0, drop=D0["drop"] + ST["def_drop"], fxL=D0["fxL"] + ST["def_wide"], fxR=D0["fxR"] + ST["def_wide"],
+                   afL=D0["afL"] + ST["def_arms"], afR=D0["afR"] + ST["def_arms"] * 0.6)
 
     # REPOSO sin balón: respiración y balanceo leve
     def idle(fr):
@@ -269,6 +325,11 @@ def definitions(rig):
     def idle_ball(fr):
         ph = fr / 20
         p = drib_body_push(DRIB_BODY, drib_push_amount(ph))
+        if ST["sway"]:
+            # cadera y hombros que se mecen con el bote (no mueve la mano que bota: va con IK por claves)
+            p["hroll"] += 3.0 * ST["sway"] * math.sin(2 * math.pi * ph)
+            p["twist"] += 4.0 * ST["sway"] * math.sin(2 * math.pi * (ph - 0.15))
+            p["head_z"] += 3.0 * ST["sway"] * math.sin(2 * math.pi * (ph - 0.3))
         return dribble_arm2(p, ph, "R", d_keys)
     DEV = {"bounce": 10 / FPS, "hand": 0.0, "release": 20 * DRIB_RELEASE / FPS}
     A["idle_ball"] = dict(len=20, loop=True, f=idle_ball, ev=dict(DEV), hand="R")
@@ -283,7 +344,9 @@ def definitions(rig):
     RUNB = over(STANCE, drop=0.075, lean=16, head_x=-12, af_=8, ao_=-31, at_=8, fing_=38, spr_=2)
 
     def run(fr):
-        return gait(RUNB, fr / 18, 0.95, 0.22, 0.36, 0.03, 50, 88)
+        p = gait(RUNB, fr / 18, 0.95, 0.22 * ST["lift"], 0.36, 0.03 * ST["bob"], 50 * ST["swing"], 88)
+        p["twist"] *= ST["twist"]
+        return p
     A["run"] = dict(len=18, loop=True, f=run, ev={"step": [0.0, 9 / FPS]}, speed=5.4)
 
     RUNBALL = over(STANCE, drop=0.08, lean=20, head_x=-16, afL=40, aoL=-20, elL=80, atL=30)
@@ -293,7 +356,8 @@ def definitions(rig):
     r_keys = dribble_keys(S, RUNBALL, "R", top=(-0.33, -0.44, 0.96), low=(-0.35, -0.56, 0.80), wait=(-0.33, -0.42, 0.99))
 
     def run_ball(fr):
-        p = gait(RUNBALL, fr / 18, 0.88, 0.18, 0.38, 0.028, 0, 80, dribble=("R", r_keys))
+        p = gait(RUNBALL, fr / 18, 0.88, 0.18 * ST["lift"], 0.38, 0.028 * ST["bob"], 0, 80, dribble=("R", r_keys))
+        p["twist"] *= ST["twist"]
         p["afL"], p["elL"] = RUNBALL["afL"], RUNBALL["elL"]
         p["fingL"] = 30
         return p
@@ -335,7 +399,8 @@ def definitions(rig):
     TOB = over(HOLDB, drop=-0.02, lean=4, head_x=-12, toe_=38, fyL=0.04, fyR=-0.01)
     s_to = S(TOB, **two((0, -0.22, 1.55)))
     s_set = S(over(TOB, fz_=0.05, toe_=30, head_x=-16, lean=2), **two((0, -0.14, 1.98)))
-    s_rel = over(s_set, afR=168, aoR=-26, elR=6, wfR=55, fingR=0, atR=10, afL=135, elL=40, lean=2)
+    s_rel = over(s_set, afR=168 + ST["follow"], aoR=-26, elR=6, wfR=55 + ST["flick"], fingR=0, atR=10,
+                 afL=135 - ST["offhand"] * 0.5, aoL=s_set["aoL"] + ST["offhand"], elL=40, lean=2)
     s_air = over(s_rel, fzL=0.07, fzR=0.04, fyL=0.06, fyR=-0.02)
     s_land = over(STANCE, drop=0.11, lean=8, afR=100, aoR=-28, elR=25, wfR=40, afL=55, elL=35, aoL=-20)
     A["shoot"] = dict(len=36, loop=False, f=keys_anim(
@@ -1045,9 +1110,10 @@ def solve(rig, p, **targets):
     return q
 
 
-def build_all(builder, arm_ob):
+def build_all(builder, arm_ob, style=None):
     rig = Rig(builder, arm_ob)
-    defs = definitions(rig)
+    defs = definitions(rig, style)
+    print("estilo de animación:", style or "(base)")
     events = {}
     for name, a in defs.items():
         L.new_action(arm_ob, name)

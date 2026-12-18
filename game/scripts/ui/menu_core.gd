@@ -118,6 +118,8 @@ func _app():
 # ------------------------------------------------------------------ páginas
 
 const NEWS_V08 := [
+	"v0.26 · Cada personaje tiene su ESTILO de movimiento (TÉCNICO, TIRADOR, POTENCIA, GUARDIÁN, ESPECTÁCULO, ACRÓBATA, FLUIDO): míralo en PERSONAJES.",
+	"v0.26 · Caras propias: ojos, mandíbula y barbilla distintos para cada personaje. ZURI estrena peinado.",
 	"v0.25 · PROJECT REBORN: los 9 personajes con proporciones nuevas (brazo, antebrazo y muslo corregidos) y complexión según su posición: ROCCO y BRICK ya parecen fuertes.",
 	"v0.25 · Defensa nueva: base ancha, cadera baja y una mano alta. Las animaciones se mueven con más continuidad y las zapatillas ya no se estiran al separar los pies.",
 	"v0.24 · Personajes nuevos: ZURI (ICON, alera veterana que no falla con el reloj quemando) y OMEN (SECRET: no se compra, se consigue con 4 retos en FICHAR).",

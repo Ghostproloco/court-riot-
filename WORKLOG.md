@@ -896,3 +896,27 @@ Petición: «Sigue» (siguiente fase del encargo integral, puntos 20-24).
 - Móvil real.
 - Web en Safari (solo Chromium de escritorio con toques emulados; artefacto actualizado a 1797564644-b461).
 - El resto de animaciones con la interpolación nueva, una a una.
+
+## 2026-12-18 · v0.26 · Reborn: caras propias y estilos de movimiento
+### Hecho
+- `build_vroid.py`: `_sculpt_face` (ojos, inclinación, mandíbula, barbilla, cejas, pómulos; protege la nuca y la
+  costura del cuello). Primer intento casi invisible (9 mm máximo): el factor de la parte delantera anulaba los
+  lados; corregido.
+- `vroid_cast.py`: `face` para los 9; ZURI con mechones generados (`hair="buzz"` + `spikes`).
+- `anims.py`:
+  - `DRIB_BODY` más bajo;
+  - `STYLES`, `style_params` y `styled`;
+  - `definitions(rig, style)` con poses base locales por estilo;
+  - balanceo en `idle_ball`, rebote, braceo y giro en `run` y `run_ball`, remate del tiro.
+- `build_vroid.py` lee el estilo de `game/data/characters.json`.
+- `data/styles.json`, `Db.style_of` y línea ESTILO en PERSONAJES. Pruebas `tests/tests_reborn.gd`.
+- Los 9 reconstruidos y retratos regenerados.
+### Cómo se probó
+- `check.tscn`: 0 errores.
+- `--solo-reborn`: 63 bien.
+- Batería completa: 1444 bien, 0 fallos.
+- Soak de 30 partidos y mono: 0 problemas.
+- Capturas de caras (antes y después) y del bote de los 9.
+### No probado
+- Móvil real.
+- Las diferencias de estilo en partido real (solo en el laboratorio).

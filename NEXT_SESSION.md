@@ -1,8 +1,12 @@
 # Para la próxima sesión (continuar exactamente desde aquí)
 
 ## Estado
-- Rama `claude/court-riot-v0-1` del repositorio `Ghostproloco/court-riot-`. Última versión: **v0.25**
-  (PROJECT REBORN, fases A y B). Encargo vigente: el documento «PROJECT REBORN» de 72 puntos (fases A-H).
+- Rama `claude/court-riot-v0-1` del repositorio `Ghostproloco/court-riot-`. Última versión: **v0.26**
+  (PROJECT REBORN: caras propias, peinado de ZURI, estilos de movimiento; antes, v0.25: fases A y B).
+  - v0.26: `_sculpt_face` + `face` en `vroid_cast.py`; `STYLES`/`styled` en `anims.py` (`definitions(rig, style)`
+    lee `characters.json → style`); `data/styles.json`, `Db.style_of`; pruebas `--solo-reborn` (63).
+  - **Siguiente**: estilos también en regates, mates y celebraciones; biblioteca de movimientos por nivel y menú
+    MOVIMIENTOS (EQUIPAR / PROBAR); ankle breaker de 3 grados; tiros por jugador; RIOT POWER (fase D). Encargo vigente: el documento «PROJECT REBORN» de 72 puntos (fases A-H).
   **Lee primero `docs/REBORN_AUDIT.md`** y `DESARROLLO.md` §18.
   - Hecho:
     - laboratorio `tools/char_lab.tscn` (`--audit`, `--frames`);

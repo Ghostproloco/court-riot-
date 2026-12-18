@@ -16,10 +16,13 @@
   32 MB): en datos móviles es mucho, y en un iPhone con poca memoria puede no arrancar (sin probar).
 
 ## v0.25 (PROJECT REBORN, fases A y B)
-- **Caras**: siguen siendo las de VRoid con pocos cambios. Faltan rasgos propios por personaje (mandíbula, nariz,
-  cejas) y expresiones. El pelo de ZURI parece un casco.
+- (v0.26) **Caras**: ya tienen rasgos propios (ojos, mandíbula, barbilla, cejas), pero los cambios son moderados y
+  no hay expresiones que cambien durante el partido. La nariz no se toca. El peinado nuevo de ZURI (mechones hacia
+  atrás) es una apuesta de estilo: de espaldas parece un erizo; **falta que lo vea la persona**.
+- (v0.26) **Estilos de movimiento**: las diferencias entre estilos son sutiles. Afectan a la postura, el bote, la
+  carrera, la defensa y el tiro; los regates, mates y celebraciones todavía son iguales para todos.
 - **Ropa**: con camiseta y pantalón del mismo color y la franja negra de la cintura, de lejos parece un vestido.
-- **Regate de reposo** todavía algo erguido. La locomoción sigue sin «bloquear» el pie de apoyo al suelo: en
+- La locomoción sigue sin «bloquear» el pie de apoyo al suelo: en
   defensa los pies pueden deslizar un poco cuando el jugador se desplaza.
 - La interpolación nueva se revisó fotograma a fotograma solo en el tiro de KAI y en la defensa; el resto pasa
   las pruebas automáticas, pero no se ha mirado una a una.

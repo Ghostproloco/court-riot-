@@ -1,0 +1,10 @@
+{
+ "_nota": "(Reborn, fase C) Estilos de movimiento. Cada personaje tiene uno en characters.json → style. Las poses del estilo se hornean en Blender (blender/anims.py → STYLES): cambian la postura, el bote, la carrera, la defensa y el gesto del tiro, nunca los tiempos de los eventos.",
+ "TECHNICIAN": {"name": "TÉCNICO", "desc": "Bote bajo y protegido, brazo libre en guardia alta. Todo bajo control."},
+ "SHOWMAN": {"name": "ESPECTÁCULO", "desc": "Bote suelto, cadera que se mece y brazos amplios. Juega para el público."},
+ "SNIPER": {"name": "TIRADOR", "desc": "Erguido, cabeza arriba mirando el aro y muñeca que remata el tiro."},
+ "ACROBAT": {"name": "ACRÓBATA", "desc": "Ligera, rebota al correr y levanta los pies. Siempre lista para saltar."},
+ "POWER": {"name": "POTENCIA", "desc": "Bajo y ancho, hombros adelante, codo fuera y zancada pesada."},
+ "GUARDIAN": {"name": "GUARDIÁN", "desc": "Defiende muy bajo y ancho con los brazos arriba: un muro."},
+ "FLOW": {"name": "FLUIDO", "desc": "Relajado, gira el tronco al correr y deja caer el brazo libre."}
+}

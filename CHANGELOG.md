@@ -1,5 +1,26 @@
 # Cambios
 
+## v0.26 · 2026-12-18 · PROJECT REBORN: caras propias y estilos de movimiento (fase C, primera parte)
+- **Caras propias** (`_sculpt_face` en `blender/build_vroid.py`, parámetros `face` en `vroid_cast.py`):
+  - cada personaje cambia el tamaño y la inclinación de los ojos, la mandíbula, la barbilla, las cejas y los pómulos;
+  - la unión con el cuello no se toca, así que no se abre ningún hueco;
+  - ROCCO y BRICK, mandíbula ancha y ojos pequeños; GHOST y OMEN, mirada afilada; NOVA y MIRA, ojos grandes.
+- **ZURI, peinado nuevo**: mechones generados peinados hacia atrás (antes, una melena con cinta que parecía un casco).
+- **Regate de reposo más bajo** y con la base más ancha.
+- **Estilos de movimiento por personaje**:
+  - 7 estilos: TECHNICIAN, SHOWMAN, SNIPER, ACROBAT, POWER, GUARDIAN y FLOW
+    (`data/styles.json`, `characters.json → style`, `STYLES` en `blender/anims.py`);
+  - cambian la postura, el bote, la carrera (rebote, braceo y giro del tronco), la defensa y el gesto del tiro;
+  - **no cambian los tiempos** de los eventos: el juego es igual de justo para todos;
+  - se ven en PERSONAJES.
+- **Pruebas nuevas** (`tests/tests_reborn.gd`, `--solo-reborn`, 63): proporciones de los 9 modelos con referencias
+  humanas, estilos válidos y mismos tiempos de eventos en los 9.
+- Comprobado:
+  - batería completa: 1444 bien, 0 fallos;
+  - soak de 30 partidos y mono: 0 problemas;
+  - caras de los 9 y bote de los 9 revisados en capturas.
+  - **No probado en un móvil real.**
+
 ## v0.25 · 2026-12-18 · PROJECT REBORN, fases A y B: auditoría y nuevo estándar de los 9 personajes
 - **Laboratorio de personajes** (`game/tools/char_lab.tscn`, no es parte del juego).
   - Modo interactivo con esqueleto, contactos, eventos y fotograma a fotograma.

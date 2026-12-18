@@ -202,6 +202,7 @@ class VroidBuilder(BC.Builder):
                     mix += (kc - co) * kb.value
             face.shape_key_clear()
             face.data.vertices.foreach_set("co", mix)
+        self._sculpt_face(face)
         hair = None
         if C["hair"] not in ("base", "buzz"):
             harm, hms = import_vrm(os.path.join(SRC, C["hair"] + ".vrm"))
@@ -501,6 +502,75 @@ class VroidBuilder(BC.Builder):
                         d[k] = d[k] + off
                     elif "Shoulder" in k and d is vt:
                         d[k] = d[k] + off                 # la cola de la clavícula es el hombro; la raíz no se mueve
+
+    def _sculpt_face(self, face):
+        """(Reborn) Rasgos propios por personaje sobre la cara de VRoid (antes todas eran la misma cara con otro
+        color). C["face"]: eyes (tamaño de los ojos), tilt (grados; + = rabillo exterior arriba, mirada afilada),
+        jaw (anchura de la mandíbula), chin (alargar la barbilla, fracción de la distancia ojos-boca),
+        brow (subir/bajar las cejas, misma unidad) y cheek (anchura de los pómulos)."""
+        F = self.C.get("face")
+        if not F:
+            return
+        me = face.data
+        mats = [m.name if m else "" for m in me.materials]
+        vmat = {}
+        for p in me.polygons:
+            for i in p.vertices:
+                vmat.setdefault(i, mats[p.material_index])
+        V = me.vertices
+        EYE = ("EyeIris", "EyeWhite", "EyeHighlight", "FaceEyelash", "FaceEyeline")
+
+        def ids(keys):
+            return [i for i, mn in vmat.items() if any(k in mn for k in keys)]
+        iris = ids(("EyeIris",))
+        mouth = ids(("FaceMouth",))
+        if not iris or not mouth:
+            print("cara: sin ojos o boca, no se esculpe")
+            return
+        ec = {}
+        for sd in (1, -1):
+            pts = [V[i].co for i in iris if V[i].co.x * sd > 0]
+            ec[sd] = sum(pts, Vector()) / max(len(pts), 1)
+        eye_z = (ec[1].z + ec[-1].z) / 2
+        mz = sum((V[i].co.z for i in mouth)) / len(mouth)
+        D = max(eye_z - mz, 1e-4)
+        skin_y = [V[i].co.y for i, mn in vmat.items() if "SKIN" in mn]
+        y_front, y_back = min(skin_y), max(skin_y)
+        z_min = min(V[i].co.z for i in vmat)
+        eyes, tilt = F.get("eyes", 1.0), math.radians(F.get("tilt", 0.0))
+        jaw, chin, brow, cheek = F.get("jaw", 1.0), F.get("chin", 0.0), F.get("brow", 0.0), F.get("cheek", 1.0)
+        eye_ids = set(ids(EYE))
+        brow_ids = set(ids(("FaceBrow",)))
+        for i, mn in vmat.items():
+            v = V[i]
+            co = v.co.copy()
+            if i in eye_ids:
+                sd = 1 if co.x > 0 else -1
+                c = ec[sd]
+                d = co - c
+                ca, sa = math.cos(tilt * sd), math.sin(tilt * sd)
+                dx, dz = d.x * ca - d.z * sa, d.x * sa + d.z * ca
+                co = Vector((c.x + dx * eyes, co.y, c.z + dz * eyes))
+            elif i in brow_ids:
+                sd = 1 if co.x > 0 else -1
+                co.z += brow * D
+                # las cejas siguen la inclinación de los ojos (la mitad)
+                co.z += math.sin(tilt * 0.5) * (co.x - ec[sd].x) * sd
+            # parte delantera (no toca la nuca ni la costura del cuello)
+            fr = max(0.0, min(1.0, (y_back - co.y) / max(y_back - y_front, 1e-4) * 2.5))
+            # la costura con el cuello (lo más bajo de la cara) no se mueve: no se abre un hueco con el cuerpo
+            fr *= max(0.0, min(1.0, (co.z - z_min) / (0.45 * D)))
+            if co.z < mz + 0.35 * D:
+                t = max(0.0, min(1.0, (mz + 0.35 * D - co.z) / (1.35 * D)))
+                co.x *= 1.0 + (jaw - 1.0) * t * fr
+            if co.z < mz:
+                t = max(0.0, min(1.0, (mz - co.z) / (0.9 * D)))
+                co.z -= chin * D * t * fr
+            if abs(co.z - (eye_z - 0.45 * D)) < 0.6 * D and i not in eye_ids:
+                t = 1.0 - abs(co.z - (eye_z - 0.45 * D)) / (0.6 * D)
+                co.x *= 1.0 + (cheek - 1.0) * t * fr
+            v.co = co
+        print("cara esculpida:", {k: F[k] for k in F})
 
     # ------------------------------------------------------------------ esqueleto
     def compute_joints(self):
@@ -1451,7 +1521,13 @@ class VroidBuilder(BC.Builder):
             L.attach(ob, arm)
         self.body_ob, self.arm_ob = meshes["body"], arm
         self.meshes = meshes
-        events = anims.build_all(self, arm)
+        style = None
+        try:
+            with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "game", "data", "characters.json")) as fh:
+                style = json.load(fh).get(self.id, {}).get("style")
+        except (OSError, ValueError):
+            pass
+        events = anims.build_all(self, arm, style)
         self.bake_helpers(arm, events)
         return meshes["body"], arm, events
 

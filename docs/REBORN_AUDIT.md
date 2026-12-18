@@ -114,3 +114,33 @@ Notas:
 | Batería de pruebas, soak, mono y equilibrio con los modelos nuevos | VERIFICADO AUTOMÁTICAMENTE (1381 bien, 0 fallos; 0 problemas) |
 | En un iPhone o Android real | PENDIENTE DE IPHONE REAL / PENDIENTE DE ANDROID REAL |
 | Caras, expresiones, pelo de ZURI, ropa que parece vestido, regate erguido | PENDIENTE |
+
+## 6. Segunda tanda (v0.26): caras, pelo y estilos
+
+- **Caras**: `C["face"]` en `vroid_cast.py` → `_sculpt_face`.
+  - Parámetros: `eyes` (tamaño), `tilt` (grados del rabillo exterior), `jaw`, `cheek`, `chin` y `brow`. Los dos
+    últimos se miden en fracción de la distancia ojos-boca.
+  - Solo se mueve la parte delantera de la cara; la costura con el cuello queda fija.
+  - Imagen: `media/reborn/los9_caras_antes_despues.png` (arriba, antes; abajo, después).
+- **Estilos**:
+
+  | Personaje | Estilo |
+  |---|---|
+  | KAI | TECHNICIAN |
+  | NOVA | ACROBAT |
+  | GHOST | SNIPER |
+  | BRICK | POWER |
+  | ROCCO | GUARDIAN |
+  | VEX | SHOWMAN |
+  | MIRA | FLOW |
+  | ZURI | SNIPER |
+  | OMEN | FLOW |
+
+  - Los parámetros están en `STYLES` (`blender/anims.py`). Imagen: `media/reborn/los9_estilos_bote.png`.
+- **Validación automática**: `tests/tests_reborn.gd`. Comprueba en los 9:
+  - antebrazo/brazo entre 0,72 y 0,92;
+  - brazo entre 0,155 y 0,19 H;
+  - muslo entre 0,23 y 0,265 H;
+  - muslo y pierna parecidos;
+  - estilos válidos;
+  - mismos tiempos de eventos.

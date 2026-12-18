@@ -26,6 +26,11 @@ func _ready() -> void:
 		print("RESULTADO: %d bien, %d fallos" % [passes, fails])
 		get_tree().quit(1 if fails > 0 else 0)
 		return
+	if "--solo-reborn" in OS.get_cmdline_user_args():
+		await _reborn()
+		print("RESULTADO: %d bien, %d fallos" % [passes, fails])
+		get_tree().quit(1 if fails > 0 else 0)
+		return
 	if "--solo-v24" in OS.get_cmdline_user_args():
 		await _v24()
 		print("RESULTADO: %d bien, %d fallos" % [passes, fails])
@@ -167,8 +172,15 @@ func _ready() -> void:
 	await _v22()
 	await _v23()
 	await _v24()
+	await _reborn()
 	print("RESULTADO: %d bien, %d fallos" % [passes, fails])
 	get_tree().quit(1 if fails > 0 else 0)
+
+func _reborn() -> void:
+	var tr = load("res://tests/tests_reborn.gd").new()
+	add_child(tr)
+	await tr.run(self)
+	tr.queue_free()
 
 func _v24() -> void:
 	var t24 = load("res://tests/tests_v24.gd").new()
