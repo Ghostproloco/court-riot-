@@ -35,7 +35,10 @@
     - bloquear el pie de apoyo en la locomoción;
     - estilos de animación por personaje (fase C), RIOT POWER (D)…
   - Lo que **no** se puede hacer aquí: probar en iPhone o Android reales y generar el APK (red bloqueada).
-  - Web v0.26: rama `claude/web` 7b32f81; artefacto versión **1797567034-740b** (próxima `base_version`). Probada en
+  - Web v0.27: rama `claude/web` a58b3e6; artefacto versión **1797571432-a411** (próxima `base_version`); se suben
+    `index.html`, `index.data.js` e `index.data2.js` desde `scratchpad/pages/`. Probada en Chromium con toques
+    emulados (carga y partido): 0 errores.
+  - (antes) Web v0.26: rama `claude/web` 7b32f81; artefacto versión 1797567034-740b. Probada en
     Chromium con toques emulados a 844x390 (carga, menú, partido en UNDERPASS, pausa): 0 errores.
 - Versión anterior **v0.24** (contenido: ZURI ICON, OMEN SECRET con retos, canchas UNDERPASS / PARK / SUNSET
   BEACH, 3 regates variantes, 16 prendas, `menu.gd` partido, barra de carga web, `docs/ONLINE.md`).
