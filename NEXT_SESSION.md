@@ -1,5 +1,12 @@
 # Para la próxima sesión (continuar exactamente desde aquí)
 
+## Regla de la persona: ahorro de GitHub Actions (2026-12-18, cuenta al 90 %)
+- Compila y prueba **aquí** (Godot, Blender, Chromium); no lances workflows para probar.
+- Agrupa los cambios en pocos pushes. `claude/court-riot-v0-1` no tiene workflows. **Cada push a `claude/web`
+  lanza «pages build and deployment»** (~45 s; el repositorio es público, así que no gasta minutos facturables),
+  pero empuja `claude/web` solo al cerrar una versión.
+- Cancela las ejecuciones redundantes; no actives servicios de pago ni cambies la visibilidad de los repositorios.
+
 ## Estado
 - Rama `claude/court-riot-v0-1` del repositorio `Ghostproloco/court-riot-`. Última versión: **v0.26**
   (PROJECT REBORN: caras propias, peinado de ZURI, estilos de movimiento; antes, v0.25: fases A y B).
