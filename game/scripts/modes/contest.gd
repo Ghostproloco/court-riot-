@@ -52,6 +52,9 @@ func setup(g, cfg: Dictionary) -> void:
 	money = clampi(int(cfg.get("money_rack", 4)), 0, 4)
 	time_total = float(C["diffs"][diff].get("time", 60))
 	def = {"id": "contest_" + diff, "title": "TRIPLE CONTEST · " + str(C["diffs"][diff]["name"])}
+	story = cfg.get("story", {})
+	if not story.is_empty():
+		def["title"] = "HISTORIA · " + str(Db.challenge(str(story["id"])).get("title", "")) + " · " + str(C["diffs"][diff]["name"])
 	for sp in C.get("spots", []):
 		spots.append(Vector3(float(sp[0]), 0, float(sp[1])))
 	me = game.controlled
@@ -297,7 +300,7 @@ func _finish() -> void:
 	var parts := []
 	if g.get("granted", false):
 		parts.append("+%d monedas por los puntos" % int(reward["coins"]))
-	if won:
+	if won and story.is_empty():
 		var trophies: Array = st["trophies"]
 		if not diff in trophies:
 			trophies.append(diff)
@@ -306,10 +309,18 @@ func _finish() -> void:
 			parts.append("CAMPEÓN por primera vez: " + w)
 	if not parts.is_empty():
 		lines.append("  ·  ".join(parts))
-	result_lines = lines
 	reward_out = {"granted": false}
 	done = true
 	why = ("¡Ganas el concurso! %d contra %d del mejor rival." if won else "Te quedas en %d: el mejor rival hizo %d.") % [score, br]
+	# (v0.21) STORY MODE: lo que cuenta es la meta de puntos del desafío
+	if not story.is_empty():
+		var goal := int(story["goal"])
+		won = score >= goal
+		reward_out = Career.story_finish(str(story["id"]), me.cid, won)
+		why = ("Meta cumplida: %d puntos (hacían falta %d)." if won else "Te quedas en %d puntos: hacían falta %d.") % [score, goal]
+		if won:
+			lines.append(Career.reward_line(reward_out))
+	result_lines = lines
 	Save.save_game()
 	game._log("contest_end", {"score": score, "made": made, "shots": shots, "won": won, "best_rival": br})
 	ended.emit(won)
@@ -340,7 +351,10 @@ func hud_text() -> String:
 		out += "[color=#ff6a1a]EN LLAMAS: %d balones +1[/color]\n" % fire_left
 	else:
 		out += "RACHA %s\n" % ("▣".repeat(heat) + "○".repeat(maxi(0, streak - heat)))
-	out += "[color=#9aa6b8]A batir: %s %d[/color]" % [_best_rival_name(), best_rival()]
+	if not story.is_empty():
+		out += "[color=#16c6d8]META DEL DESAFÍO: %d puntos[/color]" % int(story["goal"])
+	else:
+		out += "[color=#9aa6b8]A batir: %s %d[/color]" % [_best_rival_name(), best_rival()]
 	return out
 
 func _best_rival_name() -> String:
@@ -359,6 +373,8 @@ func _res_of(r: int, i: int):
 	return null
 
 func result_head() -> String:
+	if not story.is_empty():
+		return "SUPERADO" if won else "NO SUPERADO"
 	return "¡CAMPEÓN!" if won else "FIN DEL CONCURSO"
 
 func intro() -> Dictionary:
@@ -366,7 +382,8 @@ func intro() -> Dictionary:
 	return {"title": "TRIPLE CONTEST", "body": str(C.get("text", "")),
 		"small": "%s · %d s · posición RIOT: %s · máximo %d puntos (sin llamas)\n○ normal 1 punto · ◎ RIOT 2 · ★ ESTRELLA 3 · 3 aciertos seguidos: EN LLAMAS (+1 en los 3 siguientes)" % [
 			str(dd["name"]), int(time_total), str(C.get("spot_names", [])[money]), max_points(money)],
-		"goals": "Supera a %s (%d). Mantén TIRAR y suelta en la franja verde." % [_best_rival_name(), best_rival()]}
+		"goals": ("DESAFÍO: haz %d puntos o más. Mantén TIRAR y suelta en la franja verde." % int(story["goal"])) if not story.is_empty() else
+			"Supera a %s (%d). Mantén TIRAR y suelta en la franja verde." % [_best_rival_name(), best_rival()]}
 
 # ------------------------------------------------------------------ visual (solo con pantalla)
 

@@ -56,6 +56,8 @@ func _monkey_all(n: int, states: Dictionary) -> void:
 		cc["headless"] = true
 		cc["drive_input"] = true
 		cc["seed"] = 7700 + base + cfgs.size()
+		if not cc.has("minutes"):
+			cc["minutes"] = 3.0     # (v0.21) concursos de la historia
 		cfgs.append(cc)
 	for d in Db.drills_doc.get("list", []):
 		cfgs.append({"mode": "drill", "drill": str(d["id"]), "headless": true, "drive_input": true, "human": "kai",
@@ -88,6 +90,11 @@ func _monkey_all(n: int, states: Dictionary) -> void:
 
 var _mk := {}
 func _monkey(m, rng: RandomNumberGenerator) -> void:
+	# (v0.21) DUNK BATTLE: el mono elige mate al azar (en el juego lo hace el panel del HUD)
+	if m.scenario is DunkBattle and m.scenario.phase == "choose" and not m.scenario.done:
+		var ids: Array = (m.scenario.C.get("dunks", {}) as Dictionary).keys()
+		m.scenario.choose(str(ids[rng.randi() % ids.size()]), rng.randf() < 0.4)
+		m.scenario.begin_attempt()
 	if rng.randf() < 0.08:
 		VInput.stick = Vector2(rng.randf_range(-1, 1), rng.randf_range(-1, 1)).limit_length(1.0) if rng.randf() < 0.8 else Vector2.ZERO
 	for b in VInput.BUTTONS:
@@ -169,7 +176,8 @@ func _one(cfg: Dictionary, states: Dictionary, monkey := false) -> Dictionary:
 			var h = m.ball.holder if m.ball.state == Ball.S.HELD else null
 			if h != null and h == holder:
 				hold_t += DT
-				if hold_t > 25.0 and not reported.has("hold"):
+				# (en DUNK BATTLE el pasador guarda el balón entre intentos de alley-oop: no cuenta)
+				if hold_t > 25.0 and not reported.has("hold") and not (m.scenario is DunkBattle):
 					reported["hold"] = true
 					_bad(cfg, m, "%s tiene el balón %.0f s seguidos (estado %s)" % [h.name, hold_t, h.state])
 			else:
@@ -188,7 +196,8 @@ func _one(cfg: Dictionary, states: Dictionary, monkey := false) -> Dictionary:
 		_bad(cfg, m, "el partido no termina (fase %s, %.0f s)" % [m.phase, m.sim_time])
 	for e in m.invariant_errors.slice(0, 5):
 		_bad(cfg, m, "invariante: " + str(e))
-	var pts := [0, 0]
+	var s0 = cfg.get("score", [0, 0])      # (v0.21) finales con marcador inicial
+	var pts := [int(s0[0]), int(s0[1])]
 	for p in m.players:
 		pts[p.team] += p.stats["pts"]
 	if pts[0] != m.rules.score[0] or pts[1] != m.rules.score[1]:

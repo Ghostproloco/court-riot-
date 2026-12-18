@@ -1,5 +1,21 @@
 # Cambios
 
+## v0.21 · 2026-12-18 · STORY MODE de 8 capítulos × 5 desafíos
+- La carrera pasa a llamarse **STORY MODE** y tiene **8 capítulos y 40 desafíos** (antes 2 y 10). Capítulos nuevos:
+  3 EL MUELLE DE PIER 9, 4 LA AZOTEA DE SKYLINE, 5 LA COPA DEL RÍO, 6 NOCHE DE APAGÓN, 7 LA LIGA DE LA CIUDAD y
+  8 LEYENDA DEL ASFALTO. Cada uno con su organizador, su historia y una final con gemas y objetos.
+- **Tipos de desafío**: concurso de triples con meta de puntos (FÁCIL 14, NORMAL 17, DIFÍCIL 20), concurso de mates
+  con meta para el mejor mate (34 / 40 / 45), **final ajustado** (empiezas perdiendo o ganando por poco con 20-40 s
+  y el empate es derrota), defensa con límite de puntos, 1 contra 1 a 7, objetivos y finales.
+- **Reglas por desafío**: cancha, equipo rival temático, nivel de la IA, marcador inicial, canastas de 1 y 2,
+  triple de 4, mate de 3, posesión de 8 s, energía máxima del 50-60 %, sin habilidades o sin talentos.
+- **Objetivos nuevos**: desequilibrios (`ankles`), bloqueos de rebote ganados (`boxouts`), pantallas que frenan
+  (`screens`), límite de triples del rival (`opp_threes`).
+- La pantalla tiene 8 pestañas (con ✓ al completar un capítulo) y muestra el tipo, las reglas y un consejo.
+- Los concursos de la historia guardan el intento y dan la recompensa del desafío una sola vez; no dan los
+  trofeos del modo. En el de mates nadie te elimina antes de 4 intentos y se supera en cuanto un mate llega a la meta.
+- El «mono» elige mates al azar en DUNK BATTLE y descuenta el marcador inicial al comprobar los puntos.
+
 ## v0.20 · 2026-12-18 · Fase 4 del encargo (3): STREET LAB, CUSTOM MATCH y misiones de modos
 Detalle en `docs/MODES.md`.
 - **STREET LAB** (MODOS): laboratorio sin premios con cualquier personaje (los no fichados, prestados), hasta 3

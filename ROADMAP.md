@@ -114,6 +114,10 @@ Leyenda: ✅ hecho y probado · 🟡 hecho sin probar del todo · ⬜ pendiente 
 - ⬜ Servidor autoritativo (la lógica ya está separada del dibujo y es determinista por semilla)
 - ⬜ Antes de usar cualquier servicio externo se explicarán los requisitos de alojamiento y su coste
 
+## v0.21 · STORY MODE
+- ✅ 8 capítulos × 5 desafíos de tipos distintos, con reglas propias y finales con premio
+- ⬜ Jugar la historia a mano para ajustar metas y niveles de la IA
+
 ## v0.20 · Fase 4 (3): STREET LAB, CUSTOM MATCH y misiones de modos
 - ✅ STREET LAB: cualquier personaje y habilidad a nivel 1-3, defensor, situación, energía, panel con números
 - ✅ CUSTOM MATCH: valor de canastas y mate, objetivo, tiempo, posesión, IA, estilo, habilidades, talentos, energía

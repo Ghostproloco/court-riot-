@@ -2,6 +2,26 @@
 
 Qué se hizo, cómo se comprobó y qué no se comprobó. Lo más reciente arriba.
 
+## 2026-12-18 · v0.21 · STORY MODE (8 × 5)
+
+### Hecho
+- `data/career.json`: capítulos 3 a 8 con 30 desafíos nuevos.
+- `Career.match_cfg` admite `setup.type` = `contest` / `dunk` (con `goal`) y reglas (`Career.MODS`, `score`,
+  `rival_style`); `Career.rules_text`, `Career.type_text`, `Career.story_finish`, `Career.reward_line`.
+- `Scenario`: estadísticas `ankles`, `boxouts`, `screens`, `opp_threes`; campo `story`.
+- `Contest` y `DunkBattle` con `story`: meta, panel, intro, resultado SUPERADO / NO SUPERADO, recompensa del
+  desafío; `hud._next_cfg` y `hud.menu_page` vuelven a la historia.
+- `menu._page_career`: título STORY MODE, 8 pestañas `Chapter_N`, tipo, reglas y consejo.
+- `tools/soak.gd`: el mono elige mates en DUNK BATTLE; descuenta el marcador inicial.
+
+### Cómo se comprobó
+- `tools/check.tscn`: 0 errores. `--solo-v21`: 35 bien. Batería completa (`--sims=6`): 1089 bien, 0 fallos.
+- Mono en los 40 desafíos de la historia, 4 laboratorios y 3 partidos a medida: 0 problemas (base 1200).
+- Capturas `tools/shots_v21.tscn` revisadas (`docs/media/v0.21/`).
+
+### No comprobado
+- Ningún desafío nuevo jugado por una persona. Nada en un móvil real.
+
 ## 2026-12-18 · v0.20 · Fase 4 (3): STREET LAB, CUSTOM MATCH y misiones de modos
 
 La persona pidió hacer todo lo que queda de una vez y, al final, un prompt para ChatGPT con todo lo que hay.

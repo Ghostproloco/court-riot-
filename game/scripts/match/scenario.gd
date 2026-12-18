@@ -20,6 +20,7 @@ var last_call_t := -99.0
 var last_move := ""           # (v0.11) movimiento del último tiro o mate de tu jugador
 var alley_from := ""          # (v0.11) quién lanzó el último alley-oop
 var t := 0.0
+var story := {}               # (v0.21) concurso dentro del STORY MODE: {id, goal}
 
 func setup(g, d: Dictionary) -> void:
 	game = g
@@ -92,6 +93,16 @@ func on_event(kind_: String, info: Dictionary) -> void:
 		"skill":
 			if str(info.get("p", "")) == me and str(info.get("id", "")).begins_with("act_"):
 				_inc("actives")
+		# (v0.21) STORY MODE: desequilibrios, bloqueos de rebote y pantallas tuyas
+		"ankle":
+			if str(info.get("p", "")) == me:
+				_inc("ankles")
+		"box_win":
+			if str(info.get("p", "")) == me:
+				_inc("boxouts")
+		"screen":
+			if str(info.get("s", "")) == me:
+				_inc("screens")
 	_check()
 
 ## Canasta (válida) de cualquiera.
@@ -101,6 +112,8 @@ func on_score(shot: Dictionary, counted: bool) -> void:
 	var p = shot["shooter"]
 	if p.team != human().team:
 		_inc("opp_pts", int(shot["points"]))
+		if bool(shot.get("info", {}).get("three", false)) and not shot.get("dunk", false):
+			_inc("opp_threes")      # (v0.21)
 	if p == human():
 		_inc("makes")
 		if shot.get("dunk", false):

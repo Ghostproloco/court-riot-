@@ -233,5 +233,20 @@ clave.
   de concurso), SHOWMAN (150 / 1000 / 4000 puntos de jueces), SANGRE FRÍA (3 / 10 / 20 LAST SHOT), CAMPEÓN DE
   CONCURSOS (1 / 5 / 20 concursos ganados).
 
-## Pendiente de los modos del encargo (punto 28)
-- STORY MODE de 8 capítulos × 5 desafíos distintos: en la v0.21.
+## STORY MODE (v0.21) · `data/career.json`, `scripts/match/career.gd`
+- 8 capítulos × 5 desafíos. Tipos: `objectives` (gana al cumplir objetivos), `survive` (defensa: aguanta el tiempo),
+  `match` (gana el partido), `clutch` (final ajustado: hay que terminar ganando y cumplir los objetivos, empate =
+  derrota), `contest` y `dunk` (concursos con meta).
+- Reglas por desafío en `setup`: `court`, `rival_style`, `ai_level`, `score`, `first`, `target`, `time`,
+  `pts_two`, `pts_three`, `pts_dunk`, `shot_clock`, `energy_cap_all`, `no_skills`, `no_talents`, `skills`.
+
+| Cap. | Desafíos |
+|---|---|
+| 1 BLOCK 7 | pase y desmarque · tiro y selección · defensa · rebote y juego interior · final 3x3 |
+| 2 EL PUENTE | alley-oops · movimientos de habilidad · robos · activa EN RACHA · final difícil |
+| 3 PIER 9 | triples (meta 14) · 1x1 desequilibrios · 2 abajo en 24 s · defensa contra tiradores · final contra regateadores |
+| 4 SKYLINE | mate de 34 · bloqueos de rebote · sin habilidades con 4 asistencias · energía al 60 % · final con mate de 3 |
+| 5 COPA DEL RÍO | 1x1 a 7 · canastas de 1 y 2 · 1 arriba en 20 s defendiendo · triples (meta 17) · final contra velocistas |
+| 6 APAGÓN | sin habilidades ni talentos · pantallas y asistencias · posesión de 8 s · mate de 40 · 3 abajo en 40 s |
+| 7 LA CIUDAD | 3 triples y ganar · 1x1 defensivo · triple de 4 · triples (meta 20) · final contra gigantes |
+| 8 LEYENDA | 1x1 contra IA al 100 % · 1 abajo en 30 s con energía al 50 % · mate de 45 · defensa contra pasadores · gran final a 21 contra IA leyenda |

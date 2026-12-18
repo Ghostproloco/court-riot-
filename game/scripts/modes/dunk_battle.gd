@@ -44,6 +44,9 @@ func setup(g, cfg: Dictionary) -> void:
 	if not (C.get("diffs", {}) as Dictionary).has(diff):
 		diff = "normal"
 	def = {"id": "dunk_" + diff, "title": "DUNK BATTLE · " + str(C["diffs"][diff]["name"])}
+	story = cfg.get("story", {})
+	if not story.is_empty():
+		def["title"] = "HISTORIA · " + str(Db.challenge(str(story["id"])).get("title", "")) + " · " + str(C["diffs"][diff]["name"])
 	me = game.controlled
 	var t0: Array = game.teams[0]
 	mate = t0[1] if t0.size() > 1 else null
@@ -272,6 +275,10 @@ func standings(r: int) -> Array:
 
 func _next() -> void:
 	var rd: Array = C.get("rounds", [])
+	# (v0.21) STORY MODE: en cuanto un mate llega a la meta, desafío superado (y nadie te elimina antes de 4 mates)
+	if not story.is_empty() and best_dunk >= int(story["goal"]):
+		_finish(true, "")
+		return
 	if att_i < int(rd[round_i].get("dunks", 2)):
 		phase = "choose"
 		_idle()
@@ -282,7 +289,7 @@ func _next() -> void:
 		for i in st.size():
 			if st[i][2]:
 				me_pos = i
-		if me_pos >= int(rd[0].get("advance", 2)):
+		if me_pos >= int(rd[0].get("advance", 2)) and story.is_empty():
 			_finish(false, "Eliminado en la clasificación: %s." % _stand_text(st))
 			return
 		for row in st:
@@ -323,7 +330,15 @@ func _finish(w: bool, text: String) -> void:
 	var parts := []
 	if g.get("granted", false):
 		parts.append("+%d monedas por los puntos" % int(reward["coins"]))
-	if w:
+	if not story.is_empty():
+		var goal := int(story["goal"])
+		w = best_dunk >= goal
+		won = w
+		reward_out = Career.story_finish(str(story["id"]), me.cid, w)
+		why = ("Meta cumplida: un mate de %d puntos (hacían falta %d)." if w else "Tu mejor mate se quedó en %d: hacían falta %d.") % [best_dunk, goal]
+		if w:
+			lines.append(Career.reward_line(reward_out))
+	elif w:
 		var trophies: Array = st["trophies"]
 		if not diff in trophies:
 			trophies.append(diff)
@@ -350,6 +365,8 @@ func hud_text() -> String:
 		out += _breakdown_text(last) + "\n"
 	for row in standings(round_i):
 		out += "%s%s %d[/color]  " % ["[color=#ff9a4a]" if row[2] else "[color=#f2ede4]", str(row[0]), int(row[1])]
+	if not story.is_empty():
+		out += "\n[color=#16c6d8]META DEL DESAFÍO: un mate de %d · tu mejor: %d[/color]" % [int(story["goal"]), best_dunk]
 	return out.strip_edges()
 
 static func _breakdown_text(j: Dictionary) -> String:
@@ -361,6 +378,8 @@ static func _breakdown_text(j: Dictionary) -> String:
 	return t
 
 func result_head() -> String:
+	if not story.is_empty():
+		return "SUPERADO" if won else "NO SUPERADO"
 	return "¡CAMPEÓN DE MATES!" if won else "FIN DEL CONCURSO"
 
 func intro() -> Dictionary:
@@ -370,4 +389,5 @@ func intro() -> Dictionary:
 	return {"title": "DUNK BATTLE", "body": str(C.get("text", "")),
 		"small": "Rivales (IA): %s · %s · %d s por intento\nAntes de cada intento eliges el mate y si va SOLO o en ALLEY-OOP. Repetir el mismo mate puntúa cada vez menos." % [
 			", ".join(names), str(C["diffs"][diff]["name"]), int(C.get("attempt_time", 12.0))],
-		"goals": "Pasa la clasificación (2 mejores) y gana la final."}
+		"goals": ("DESAFÍO: consigue un mate de %d puntos o más (tienes 4 intentos)." % int(story["goal"])) if not story.is_empty() else
+			"Pasa la clasificación (2 mejores) y gana la final."}

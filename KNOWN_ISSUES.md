@@ -13,6 +13,14 @@
   probable es la política de seguridad del visor con WebAssembly o la memoria de Safari (~40 MB de descarga).
 - Al cargar la web no hay barra de progreso real mientras baja el motor (solo una barra indeterminada).
 
+## v0.21 (STORY MODE)
+- Nadie ha jugado los 30 desafíos nuevos a mano. Las metas (puntos de concurso, mate mínimo, niveles de la IA,
+  segundos de los finales ajustados) están puestas a ojo y con el «mono»; algunas pueden ser demasiado fáciles o
+  difíciles en el móvil.
+- No hay escenas animadas de historia: el texto del organizador sale en la pantalla del desafío y en la intro.
+- Las recompensas de los capítulos nuevos son monedas, XP, gemas y objetos de la bolsa; no hay prendas nuevas.
+- El concurso de mates de la historia necesita elegir mate en el panel; en el de triples la cancha es BLOCK 7.
+
 ## v0.20 (STREET LAB y CUSTOM MATCH)
 - STREET LAB no se ha jugado a mano: la duración de cada repetición (14 s máximo) y la pausa (1,4 s) están
   elegidas a ojo.

@@ -274,6 +274,8 @@ func _app():
 # ------------------------------------------------------------------ páginas
 
 const NEWS_V08 := [
+	"v0.21 · STORY MODE completo: 8 capítulos y 40 desafíos (antes 2 y 10). Seis capítulos nuevos en PIER 9, SKYLINE, la Copa del Río, una noche de apagón, la liga de la ciudad y la leyenda del asfalto.",
+	"v0.21 · Desafíos de tipos distintos: concursos de triples y de mates con una meta, finales ajustados (empezar perdiendo con segundos en el reloj, sin prórroga), defensas, 1 contra 1, reglas de calle (1 y 2, triple de 4, mate de 3, posesión de 8 s, energía al 50-60 %, sin habilidades) y objetivos nuevos: desequilibrar, bloquear el rebote y poner pantallas.",
 	"v0.20 · STREET LAB (MODOS): laboratorio libre con cualquier personaje (también los no fichados) y cualquier habilidad de su posición a nivel 1, 2 o 3. Eliges defensor (ninguno, maniquí, IA normal o difícil), situación (frontal, ala, poste bajo, contraataque) y energía infinita. El panel explica con números cada regate, tiro y habilidad.",
 	"v0.20 · CUSTOM MATCH (MODOS): partido a medida. Formato, cancha, valor de las canastas (2 y 3, 1 y 2, 2 y 4), lo que vale el mate, a cuánto se gana, tiempo, posesión, nivel y estilo de la IA, con o sin habilidades y talentos, y energía máxima.",
 	"v0.20 · Misiones y logros nuevos de los modos: jugar y ganar modos, puntos en TRIPLE CONTEST y DUNK BATTLE, finales de LAST SHOT y títulos de RIOT CUP.",
@@ -291,6 +293,7 @@ const NEWS_V08 := [
 	"Antes: v0.13 fichajes, gemas, tienda y grados · v0.12 bote de verdad · v0.11 misiones y logros · v0.10 alley-oop y gancho · v0.9 mates y 31 habilidades · v0.8 personajes anime.",
 ]
 const TIPS := [
+	"STORY MODE: en los finales ajustados el empate es derrota. Mira el marcador y el reloj antes de elegir tiro.",
 	"STREET LAB: prueba una habilidad bloqueada antes de fichar al personaje. Sin premios ni derrota: sal con PAUSA.",
 	"CUSTOM MATCH con habilidades y talentos en NO: gana quien juega mejor, no quien tiene más.",
 	"TRIPLE CONTEST: tras soltar, el siguiente balón ya es tuyo. 3 aciertos seguidos y estás EN LLAMAS: +1 en los 3 siguientes.",
@@ -449,7 +452,7 @@ func _page_main() -> void:
 	_painter(cw, Rect2(Vector2.ZERO, cw.size), func(cc):
 		cc.draw_colored_polygon(PackedVector2Array([Vector2(12, 0), Vector2(310, 0), Vector2(298, 60), Vector2(0, 60)]), Color(InkButton.INK, 0.72))
 		Glyph.draw_glyph(cc, "trophy", Vector2(36, 30), 20, Color("#ffc23a"))
-		cc.draw_string(f_big, Vector2(66, 27), "CARRERA", HORIZONTAL_ALIGNMENT_LEFT, -1, 22, WHITE)
+		cc.draw_string(f_big, Vector2(66, 27), "HISTORIA", HORIZONTAL_ALIGNMENT_LEFT, -1, 22, WHITE)
 		cc.draw_string(f_txt, Vector2(222, 27), "%d/%d" % [done_n, cs.size()], HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color("#ffc23a"))
 		cc.draw_rect(Rect2(66, 36, 214, 12), InkButton.INK)
 		cc.draw_rect(Rect2(68, 38, 210 * ck, 8), Color("#ffc23a")))
@@ -511,7 +514,7 @@ func _page_main() -> void:
 	var modes := [["PARTIDO", "3 CONTRA 3 · CONTRA LA IA", ORANGE, Color("#c8420a"), "mode_match", func(): go("play")],
 		# (v0.18) MODOS: liga, copa, rey de la pista, último tiro y eventos (todo offline contra la IA)
 		["MODOS", "LIGA · COPA · REY · LAST SHOT · EVENTO", Color("#e0409a"), Color("#9a1f62"), "mode_modes", func(): go("modes")],
-		["CARRERA", "%d DE %d DESAFÍOS" % [done_n, cs.size()], Color("#ffb21a"), Color("#d77a06"), "mode_career", func(): go("career")],
+		["STORY MODE", "%d DE %d DESAFÍOS" % [done_n, cs.size()], Color("#ffb21a"), Color("#d77a06"), "mode_career", func(): go("career")],
 		["ENTRENAMIENTO", "%d EJERCICIOS" % Db.drills_doc.get("list", []).size(), CYAN, Color("#0b8796"), "mode_train", func(): go("train")]]
 	var bw := 430.0
 	var bh := 94.0
@@ -582,7 +585,7 @@ func _page_main() -> void:
 	pl.size = Vector2(500, 30)
 	pl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	p.add_child(pl)
-	var ver := _label("v0.20 · prototipo", 15, Color(WHITE, 0.5), f_semi)
+	var ver := _label("v0.21 · prototipo", 15, Color(WHITE, 0.5), f_semi)
 	ver.position = Vector2(W - 150, H - 26)
 	p.add_child(ver)
 	if not login_shown and Save.login_state()["can"]:
@@ -835,7 +838,7 @@ func _page_train() -> void:
 
 func _page_career() -> void:
 	var p := _new_page()
-	_header(p, "CARRERA")
+	_header(p, "STORY MODE")
 	var cs: Array = Career.challenges()
 	if career_sel < 0 or career_sel >= cs.size():
 		career_sel = 0
@@ -848,8 +851,8 @@ func _page_career() -> void:
 	var chs: Array = Career.chapters()
 	var ch: Dictionary = chs[0] if not chs.is_empty() else {}
 	var tabs := HBoxContainer.new()
-	tabs.position = Vector2(330, 34)
-	tabs.add_theme_constant_override("separation", 10)
+	tabs.position = Vector2(370, 34)
+	tabs.add_theme_constant_override("separation", 8)
 	p.add_child(tabs)
 	for k in chs.size():
 		var chd: Dictionary = chs[k]
@@ -857,9 +860,15 @@ func _page_career() -> void:
 			ch = chd
 		var first_i := int(Career.in_chapter(str(chd["id"]))[0]) if not Career.in_chapter(str(chd["id"])).is_empty() else 0
 		var open_ch := Career.chapter_open(str(chd["id"]))
-		var tb := _button(("" if open_ch else "🔒 ") + "CAPÍTULO %d" % (k + 1), func(): career_sel = first_i; go("career"),
-			ORANGE if str(chd["id"]) == cur_ch else PANEL, 22, 190)
-		tb.custom_minimum_size = Vector2(190, 48)
+		var ch_done := 0
+		for ci in Career.in_chapter(str(chd["id"])):
+			if Career.is_done(cs[ci]["id"]):
+				ch_done += 1
+		# (v0.21) 8 capítulos: pestañas más estrechas, con ✓ cuando está completo
+		var tb := _button(("✓ " if ch_done >= 5 else ("" if open_ch else "🔒 ")) + "CAP. %d" % (k + 1), func(): career_sel = first_i; go("career"),
+			ORANGE if str(chd["id"]) == cur_ch else PANEL, 19, 128)
+		tb.name = "Chapter_%d" % (k + 1)
+		tb.custom_minimum_size = Vector2(128, 46)
 		tabs.add_child(tb)
 	var idxs: Array = Career.in_chapter(cur_ch)
 	var cols := HBoxContainer.new()
@@ -887,7 +896,10 @@ func _page_career() -> void:
 	var su: Dictionary = c.get("setup", {})
 	var num := idxs.find(career_sel) + 1
 	var c2 := _col(cols, "%d · %s" % [num, c["title"]], 640)
-	c2.add_child(_label(str(c.get("who", "")) + "  ·  " + ["", "1 CONTRA 1", "2 CONTRA 2", "3 CONTRA 3"][int(su.get("format", 3))] + "  ·  %d s" % int(su.get("time", 120)), 18, CYAN, f_semi))
+	c2.add_child(_label(str(c.get("who", "")) + "  ·  " + Career.type_text(c) + "  ·  %d s" % int(su.get("time", 120)), 18, CYAN, f_semi))
+	var rules := Career.rules_text(c)
+	if rules != "":
+		c2.add_child(_wrap("REGLAS: " + rules, 16, Color("#ffd27a")))
 	if num == 1 and done_n == 0:
 		c2.add_child(_wrap(str(ch.get("intro", "")), 17, Color(WHITE, 0.7)))
 	var intro := _wrap(str(c.get("intro", "")), 19)
@@ -916,6 +928,9 @@ func _page_career() -> void:
 	var e := Career.state(c["id"])
 	if int(e.get("tries", 0)) > 0:
 		c2.add_child(_label("Intentos: %d" % int(e["tries"]), 16, Color(WHITE, 0.6), f_semi))
+	var tip := _wrap("CONSEJO: " + str(c.get("tip", "")), 15, Color(WHITE, 0.6))
+	if str(c.get("tip", "")) != "":
+		c2.add_child(tip)
 	var play := _button("JUGAR DESAFÍO" if Career.unlocked(career_sel) else "BLOQUEADO: supera el anterior", func(): _app().start_match(Career.match_cfg(c["id"])), ORANGE, 26, 420)
 	play.disabled = not Career.unlocked(career_sel)
 	c2.add_child(play)

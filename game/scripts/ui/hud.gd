@@ -445,6 +445,8 @@ func menu_page() -> String:
 		return "sign"
 	if bool(game.cfg.get("custom", false)):
 		return "custommatch"
+	if game.cfg.has("challenge"):
+		return "career"          # (v0.21) también los concursos de la historia
 	var series := str(game.cfg.get("series", ""))
 	if series != "":
 		return series
@@ -825,11 +827,12 @@ func _next_cfg(sc) -> Dictionary:
 			if ls[i]["id"] == sc.def["id"] and Events.lastshot_open(i + 1):
 				return Events.lastshot_cfg(str(ls[i + 1]["id"]))
 		return {}
-	if sc.kind != "career":
+	var cur_id: String = str(sc.story.get("id", "")) if not sc.story.is_empty() else (str(sc.def["id"]) if sc.kind == "career" else "")
+	if cur_id == "":
 		return {}
 	var cs: Array = Career.challenges()
 	for i in cs.size() - 1:
-		if cs[i]["id"] == sc.def["id"]:
+		if cs[i]["id"] == cur_id:
 			return Career.match_cfg(cs[i + 1]["id"])
 	return {}
 

@@ -142,6 +142,17 @@ AUTOMÁTICAMENTE desde la v0.4.
 - `match.gd`, `menu.gd` y `player.gd` son demasiado grandes.
 - Nada probado en un móvil real: controles, rendimiento, vibración, zonas seguras.
 
+## 14. v0.21: STORY MODE de 8 capítulos × 5 desafíos
+
+| Qué | Estado |
+|---|---|
+| 8 capítulos, 40 desafíos con id único, sin dos iguales en tipo, reglas y objetivos; cada capítulo con 3 tipos o más | IMPLEMENTADO · VERIFICADO AUTOMÁTICAMENTE (`--solo-v21`) · revisado en capturas |
+| Reglas de cada desafío en el partido (marcador, energía, posesión, cancha, estilo, puntos) | IMPLEMENTADO · VERIFICADO AUTOMÁTICAMENTE (los 34 partidos se crean con sus reglas) |
+| Concursos de triples y mates con meta, progreso y recompensa una vez | IMPLEMENTADO · VERIFICADO AUTOMÁTICAMENTE |
+| Los 40 desafíos jugados por el «mono» (toques al azar) sin atascos | VERIFICADO AUTOMÁTICAMENTE (0 problemas) |
+| Dificultad de cada desafío jugado por una persona | PENDIENTE (no jugado a mano; las metas están puestas a ojo) |
+| Todo en un iPhone o Android | PENDIENTE DE IPHONE REAL · PENDIENTE DE ANDROID REAL |
+
 ## 13. v0.20 (fase 4 del encargo, tercera parte): STREET LAB, CUSTOM MATCH y misiones de modos
 
 | Qué | Estado |

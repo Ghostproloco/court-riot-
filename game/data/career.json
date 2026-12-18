@@ -430,6 +430,1165 @@
     "xp": 600,
     "char_xp": 260
    }
+  },
+  {
+   "id": "c3_1",
+   "chapter": "c3",
+   "title": "EL CARRO DEL MUELLE",
+   "who": "CAPITANA IRIS",
+   "intro": "«En el muelle se empieza tirando. Cinco carros, cinco balones cada uno. Haz 14 puntos y te dejo jugar.»",
+   "tip": "Suelta en la franja verde. El último balón de cada carro vale 2 y la ESTRELLA de la frontal, 3. Tres seguidos: EN LLAMAS.",
+   "setup": {
+    "type": "contest",
+    "diff": "easy",
+    "goal": 14,
+    "format": 1,
+    "time": 65
+   },
+   "end": "contest",
+   "objectives": [
+    {
+     "stat": "contest_pts",
+     "goal": 14,
+     "text": "Haz 14 puntos en TRIPLE CONTEST (FÁCIL)"
+    }
+   ],
+   "fails": [],
+   "reward": {
+    "coins": 220,
+    "xp": 300,
+    "char_xp": 170
+   }
+  },
+  {
+   "id": "c3_2",
+   "chapter": "c3",
+   "title": "TOBILLOS AL AGUA",
+   "who": "NICO «RESACA»",
+   "intro": "«Aquí todos defienden pegados. Hazme perder el equilibrio dos veces y anota tres canastas antes de que te la quite cuatro veces.»",
+   "tip": "Regatea cuando el defensor se mueve hacia un lado: el cambio hacia el otro lo deja sentado. Si se queda quieto, no cae.",
+   "setup": {
+    "format": 1,
+    "human": "selected",
+    "mates": [],
+    "rivals": [
+     "SG"
+    ],
+    "difficulty": "normal",
+    "time": 150,
+    "court": "pier9"
+   },
+   "end": "objectives",
+   "objectives": [
+    {
+     "stat": "ankles",
+     "goal": 2,
+     "text": "Desequilibra al defensor 2 veces con un regate"
+    },
+    {
+     "stat": "makes",
+     "goal": 3,
+     "text": "Anota 3 canastas"
+    }
+   ],
+   "fails": [
+    {
+     "stat": "lost",
+     "limit": 4,
+     "text": "Pierdes 4 balones (intercepción o robo)"
+    }
+   ],
+   "reward": {
+    "coins": 230,
+    "xp": 320,
+    "char_xp": 180
+   }
+  },
+  {
+   "id": "c3_3",
+   "chapter": "c3",
+   "title": "DOS ABAJO, VEINTICUATRO SEGUNDOS",
+   "who": "CAPITANA IRIS",
+   "intro": "«Perdemos 9 a 11 y quedan 24 segundos. El balón es nuestro. Sin prórroga: el empate aquí es perder.»",
+   "tip": "Un triple gana; una canasta de dos empata y necesitas otra parada. Mira el reloj antes de tirar.",
+   "setup": {
+    "format": 3,
+    "human": "selected",
+    "mates": "auto",
+    "rivals": [
+     "PG",
+     "SF",
+     "C"
+    ],
+    "difficulty": "normal",
+    "time": 24,
+    "score": [
+     9,
+     11
+    ],
+    "ai_level": 0.55,
+    "court": "pier9"
+   },
+   "end": "clutch",
+   "objectives": [
+    {
+     "stat": "win",
+     "goal": 1,
+     "text": "Gana el partido (el empate es derrota)"
+    }
+   ],
+   "fails": [],
+   "reward": {
+    "coins": 240,
+    "xp": 330,
+    "char_xp": 180
+   }
+  },
+  {
+   "id": "c3_4",
+   "chapter": "c3",
+   "title": "CIERRA LA LÍNEA",
+   "who": "LOS TIRADORES DEL DIQUE",
+   "intro": "«Somos de triple. Aguanta dos minutos: que no lleguemos a 9 ni metamos 3 triples.»",
+   "tip": "Contra tiradores, defiende lejos del aro: mantén DEFENSA para ponerte entre tu marca y la canasta y salta a puntear.",
+   "setup": {
+    "format": 2,
+    "human": "selected",
+    "mates": [
+     "C"
+    ],
+    "rivals": [
+     "SG",
+     "SF"
+    ],
+    "difficulty": "normal",
+    "time": 120,
+    "first": 1,
+    "rival_style": "shooters",
+    "court": "pier9"
+   },
+   "end": "survive",
+   "objectives": [
+    {
+     "stat": "stops",
+     "goal": 3,
+     "text": "Recupera 3 balones (robo, tapón o rebote defensivo de tu equipo)"
+    }
+   ],
+   "fails": [
+    {
+     "stat": "opp_pts",
+     "limit": 9,
+     "text": "El rival llega a 9 puntos"
+    },
+    {
+     "stat": "opp_threes",
+     "limit": 3,
+     "text": "El rival mete 3 triples"
+    }
+   ],
+   "reward": {
+    "coins": 250,
+    "xp": 340,
+    "char_xp": 190
+   }
+  },
+  {
+   "id": "c3_5",
+   "chapter": "c3",
+   "title": "LA FINAL DEL MUELLE",
+   "who": "LOS REGATEADORES DEL MUELLE",
+   "intro": "«Final en Pier 9 contra los que mejor botan del puerto. A 13 puntos o tres minutos y medio.»",
+   "tip": "Los regateadores te buscan el cuerpo: no te lances al primer amago. Ayuda y recupera.",
+   "setup": {
+    "format": 3,
+    "human": "selected",
+    "mates": "auto",
+    "rivals": [
+     "PG",
+     "SG",
+     "SF"
+    ],
+    "difficulty": "normal",
+    "time": 210,
+    "target": 13,
+    "rival_style": "dribblers",
+    "ai_level": 0.6,
+    "court": "pier9"
+   },
+   "end": "match",
+   "objectives": [
+    {
+     "stat": "win",
+     "goal": 1,
+     "text": "Gana la final del muelle"
+    }
+   ],
+   "fails": [],
+   "reward": {
+    "coins": 400,
+    "xp": 600,
+    "char_xp": 260,
+    "gems": 15,
+    "bag": {
+     "drink_s": 1
+    }
+   }
+  },
+  {
+   "id": "c4_1",
+   "chapter": "c4",
+   "title": "VUELO DE PRUEBA",
+   "who": "ZEN «ANTENA»",
+   "intro": "«Arriba solo se aplaude lo que vuela. Un mate de 34 puntos o más y te dejo subir a jugar.»",
+   "tip": "Coge carrerilla con SPRINT y machaca cerca del aro. Los mates difíciles y el alley-oop puntúan más; repetir el mismo, menos.",
+   "setup": {
+    "type": "dunk",
+    "diff": "easy",
+    "goal": 34,
+    "format": 1,
+    "time": 60
+   },
+   "end": "dunk",
+   "objectives": [
+    {
+     "stat": "best_dunk",
+     "goal": 34,
+     "text": "Consigue un mate de 34 puntos o más (DUNK BATTLE FÁCIL)"
+    }
+   ],
+   "fails": [],
+   "reward": {
+    "coins": 260,
+    "xp": 360,
+    "char_xp": 190
+   }
+  },
+  {
+   "id": "c4_2",
+   "chapter": "c4",
+   "title": "GUERRA DE REBOTES",
+   "who": "LOS GIGANTES DE LA AZOTEA",
+   "intro": "«Somos más altos. Si quieres el balón, gánanos la posición: bloquea el rebote dos veces y coge cuatro.»",
+   "tip": "Con el balón en el aire, mantén BLOQUEAR: te pones de espaldas entre tu rival y el aro. Suelta y pulsa REBOTE cuando baje.",
+   "setup": {
+    "format": 2,
+    "human": "selected",
+    "mates": [
+     "SF"
+    ],
+    "rivals": [
+     "PF",
+     "C"
+    ],
+    "difficulty": "normal",
+    "time": 180,
+    "rival_style": "giants",
+    "court": "skyline"
+   },
+   "end": "objectives",
+   "objectives": [
+    {
+     "stat": "boxouts",
+     "goal": 2,
+     "text": "Gana 2 bloqueos de rebote"
+    },
+    {
+     "stat": "reb",
+     "goal": 4,
+     "text": "Captura 4 rebotes"
+    }
+   ],
+   "fails": [
+    {
+     "stat": "opp_pts",
+     "limit": 11,
+     "text": "El rival llega a 11 puntos"
+    }
+   ],
+   "reward": {
+    "coins": 270,
+    "xp": 370,
+    "char_xp": 200
+   }
+  },
+  {
+   "id": "c4_3",
+   "chapter": "c4",
+   "title": "SIN TRUCOS",
+   "who": "ZEN «ANTENA»",
+   "intro": "«Aquí arriba no hay habilidades especiales para nadie. Gana a 11 y que se note que sabes pasar: cuatro asistencias.»",
+   "tip": "Sin habilidades, el pase manda: PASA al compañero libre y que anote antes de 5 segundos.",
+   "setup": {
+    "format": 3,
+    "human": "selected",
+    "mates": "auto",
+    "rivals": [
+     "PG",
+     "SF",
+     "PF"
+    ],
+    "difficulty": "normal",
+    "time": 180,
+    "target": 11,
+    "no_skills": true,
+    "court": "skyline"
+   },
+   "end": "clutch",
+   "objectives": [
+    {
+     "stat": "ast",
+     "goal": 4,
+     "text": "Da 4 asistencias"
+    },
+    {
+     "stat": "win",
+     "goal": 1,
+     "text": "Gana el partido (el empate es derrota)"
+    }
+   ],
+   "fails": [],
+   "reward": {
+    "coins": 280,
+    "xp": 380,
+    "char_xp": 200
+   }
+  },
+  {
+   "id": "c4_4",
+   "chapter": "c4",
+   "title": "AIRE FINO",
+   "who": "ZEN «ANTENA»",
+   "intro": "«A esta altura uno se ahoga antes. Todos jugáis con el 60 % de energía. Gana a 11.»",
+   "tip": "Con poca energía, cada SPRINT y cada regate cuentan. Camina en ataque y guarda fuerzas para el contraataque.",
+   "setup": {
+    "format": 3,
+    "human": "selected",
+    "mates": "auto",
+    "rivals": [
+     "SG",
+     "SF",
+     "C"
+    ],
+    "difficulty": "normal",
+    "time": 180,
+    "target": 11,
+    "energy_cap_all": 0.6,
+    "court": "skyline"
+   },
+   "end": "match",
+   "objectives": [
+    {
+     "stat": "win",
+     "goal": 1,
+     "text": "Gana el partido"
+    }
+   ],
+   "fails": [],
+   "reward": {
+    "coins": 290,
+    "xp": 390,
+    "char_xp": 210
+   }
+  },
+  {
+   "id": "c4_5",
+   "chapter": "c4",
+   "title": "LA FINAL DE LA AZOTEA",
+   "who": "LOS MATADORES DE SKYLINE",
+   "intro": "«Final contra los que más machacan de la ciudad. Esta noche el mate vale 3. A 15 puntos.»",
+   "tip": "Si el mate vale 3, atacar el aro rinde más que el tiro de media. Y en defensa, cierra el camino al aro.",
+   "setup": {
+    "format": 3,
+    "human": "selected",
+    "mates": "auto",
+    "rivals": [
+     "SF",
+     "PF",
+     "C"
+    ],
+    "difficulty": "normal",
+    "time": 240,
+    "target": 15,
+    "pts_dunk": 3,
+    "rival_style": "dunkers",
+    "ai_level": 0.7,
+    "court": "skyline"
+   },
+   "end": "match",
+   "objectives": [
+    {
+     "stat": "win",
+     "goal": 1,
+     "text": "Gana la final de la azotea"
+    }
+   ],
+   "fails": [],
+   "reward": {
+    "coins": 450,
+    "xp": 650,
+    "char_xp": 280,
+    "gems": 18,
+    "bag": {
+     "drink_s": 1
+    }
+   }
+  },
+  {
+   "id": "c5_1",
+   "chapter": "c5",
+   "title": "EL PRIMERO A SIETE",
+   "who": "DON ELÍAS",
+   "intro": "«Primera ronda de la Copa: uno contra uno, el primero que llegue a 7.»",
+   "tip": "En 1 contra 1 nadie te ayuda: elige tiros limpios y no regales balones.",
+   "setup": {
+    "format": 1,
+    "human": "selected",
+    "mates": [],
+    "rivals": [
+     "SF"
+    ],
+    "difficulty": "normal",
+    "time": 180,
+    "target": 7,
+    "ai_level": 0.6
+   },
+   "end": "match",
+   "objectives": [
+    {
+     "stat": "win",
+     "goal": 1,
+     "text": "Llega a 7 antes que el rival"
+    }
+   ],
+   "fails": [],
+   "reward": {
+    "coins": 300,
+    "xp": 400,
+    "char_xp": 210
+   }
+  },
+  {
+   "id": "c5_2",
+   "chapter": "c5",
+   "title": "REGLAS DE CALLE",
+   "who": "DON ELÍAS",
+   "intro": "«Segunda ronda con reglas de calle: la canasta de dentro vale 1 y el triple 2. A 11.»",
+   "tip": "Con estas reglas el triple vale el doble que una bandeja: busca el tiro de fuera.",
+   "setup": {
+    "format": 2,
+    "human": "selected",
+    "mates": [
+     "SF"
+    ],
+    "rivals": [
+     "PG",
+     "SG"
+    ],
+    "difficulty": "normal",
+    "time": 210,
+    "target": 11,
+    "pts_two": 1,
+    "pts_three": 2,
+    "rival_style": "speed"
+   },
+   "end": "match",
+   "objectives": [
+    {
+     "stat": "win",
+     "goal": 1,
+     "text": "Gana a 11 con canastas de 1 y 2"
+    }
+   ],
+   "fails": [],
+   "reward": {
+    "coins": 310,
+    "xp": 410,
+    "char_xp": 210
+   }
+  },
+  {
+   "id": "c5_3",
+   "chapter": "c5",
+   "title": "UN PUNTO, VEINTE SEGUNDOS",
+   "who": "DON ELÍAS",
+   "intro": "«Semifinal: ganáis 10 a 9, quedan 20 segundos y saca el rival. Que no anoten.»",
+   "tip": "No hace falta robar: basta con que no anoten. Mantén DEFENSA, no te tires al amago y coge el rebote.",
+   "setup": {
+    "format": 3,
+    "human": "selected",
+    "mates": "auto",
+    "rivals": [
+     "PG",
+     "SF",
+     "C"
+    ],
+    "difficulty": "normal",
+    "time": 20,
+    "score": [
+     10,
+     9
+    ],
+    "first": 1,
+    "ai_level": 0.6
+   },
+   "end": "clutch",
+   "objectives": [
+    {
+     "stat": "win",
+     "goal": 1,
+     "text": "Termina ganando"
+    }
+   ],
+   "fails": [],
+   "reward": {
+    "coins": 320,
+    "xp": 420,
+    "char_xp": 220
+   }
+  },
+  {
+   "id": "c5_4",
+   "chapter": "c5",
+   "title": "EL CARRO GRANDE",
+   "who": "DON ELÍAS",
+   "intro": "«Descanso de la Copa: concurso de triples en NORMAL. Haz 17 puntos.»",
+   "tip": "En NORMAL tienes menos tiempo: no corras de más entre carros y suelta sin dudar.",
+   "setup": {
+    "type": "contest",
+    "diff": "normal",
+    "goal": 17,
+    "format": 1,
+    "time": 50
+   },
+   "end": "contest",
+   "objectives": [
+    {
+     "stat": "contest_pts",
+     "goal": 17,
+     "text": "Haz 17 puntos en TRIPLE CONTEST (NORMAL)"
+    }
+   ],
+   "fails": [],
+   "reward": {
+    "coins": 330,
+    "xp": 430,
+    "char_xp": 220
+   }
+  },
+  {
+   "id": "c5_5",
+   "chapter": "c5",
+   "title": "LA FINAL DEL RÍO",
+   "who": "LOS RÁPIDOS DEL RÍO",
+   "intro": "«La final de la Copa contra el equipo más rápido del barrio. A 15 puntos o cuatro minutos.»",
+   "tip": "Contra velocistas, vuelve rápido a defender después de cada tiro y no pierdas balones en el centro.",
+   "setup": {
+    "format": 3,
+    "human": "selected",
+    "mates": "auto",
+    "rivals": [
+     "PG",
+     "SG",
+     "SF"
+    ],
+    "difficulty": "normal",
+    "time": 240,
+    "target": 15,
+    "rival_style": "speed",
+    "ai_level": 0.75
+   },
+   "end": "match",
+   "objectives": [
+    {
+     "stat": "win",
+     "goal": 1,
+     "text": "Gana la Copa del Río"
+    }
+   ],
+   "fails": [],
+   "reward": {
+    "coins": 500,
+    "xp": 700,
+    "char_xp": 300,
+    "gems": 20,
+    "bag": {
+     "drink_l": 1
+    }
+   }
+  },
+  {
+   "id": "c6_1",
+   "chapter": "c6",
+   "title": "A PELO",
+   "who": "LA SOMBRA",
+   "intro": "«Esta noche, nada de habilidades ni talentos para nadie. Gana a 11 solo con lo que sabes.»",
+   "tip": "Sin ayudas, los porcentajes son los de tus atributos: tira cuando estés solo y pasa cuando no.",
+   "setup": {
+    "format": 3,
+    "human": "selected",
+    "mates": "auto",
+    "rivals": [
+     "PG",
+     "SF",
+     "PF"
+    ],
+    "difficulty": "normal",
+    "time": 180,
+    "target": 11,
+    "no_skills": true,
+    "no_talents": true,
+    "ai_level": 0.6
+   },
+   "end": "match",
+   "objectives": [
+    {
+     "stat": "win",
+     "goal": 1,
+     "text": "Gana sin habilidades ni talentos"
+    }
+   ],
+   "fails": [],
+   "reward": {
+    "coins": 340,
+    "xp": 440,
+    "char_xp": 230
+   }
+  },
+  {
+   "id": "c6_2",
+   "chapter": "c6",
+   "title": "PANTALLA Y CONTINUACIÓN",
+   "who": "LA SOMBRA",
+   "intro": "«Juegas con un pívot. Pon tres pantallas que frenen al defensor y da dos asistencias.»",
+   "tip": "Sin balón, PANTALLA junto al defensor de tu compañero. Con balón, aprovecha la pantalla de tu pívot y pásale cuando corte.",
+   "setup": {
+    "format": 2,
+    "human": "selected",
+    "mates": [
+     "C"
+    ],
+    "rivals": [
+     "PG",
+     "SF"
+    ],
+    "difficulty": "normal",
+    "time": 180
+   },
+   "end": "objectives",
+   "objectives": [
+    {
+     "stat": "screens",
+     "goal": 3,
+     "text": "Pon 3 pantallas que frenen a un defensor"
+    },
+    {
+     "stat": "ast",
+     "goal": 2,
+     "text": "Da 2 asistencias"
+    }
+   ],
+   "fails": [
+    {
+     "stat": "lost",
+     "limit": 4,
+     "text": "Pierdes 4 balones (intercepción o robo)"
+    }
+   ],
+   "reward": {
+    "coins": 350,
+    "xp": 450,
+    "char_xp": 230
+   }
+  },
+  {
+   "id": "c6_3",
+   "chapter": "c6",
+   "title": "OCHO SEGUNDOS",
+   "who": "LOS CANDADOS",
+   "intro": "«Con el generador no hay tiempo que perder: posesiones de 8 segundos. Gana a 9 contra los mejores defensores.»",
+   "tip": "Con 8 segundos no hay tiempo para tres regates: un pase, un corte y tiro.",
+   "setup": {
+    "format": 2,
+    "human": "selected",
+    "mates": [
+     "SG"
+    ],
+    "rivals": [
+     "PG",
+     "PF"
+    ],
+    "difficulty": "normal",
+    "time": 180,
+    "target": 9,
+    "shot_clock": 8,
+    "rival_style": "defenders"
+   },
+   "end": "match",
+   "objectives": [
+    {
+     "stat": "win",
+     "goal": 1,
+     "text": "Gana a 9 con posesiones de 8 s"
+    }
+   ],
+   "fails": [],
+   "reward": {
+    "coins": 360,
+    "xp": 460,
+    "char_xp": 240
+   }
+  },
+  {
+   "id": "c6_4",
+   "chapter": "c6",
+   "title": "MATE DE MEDIANOCHE",
+   "who": "LA SOMBRA",
+   "intro": "«A oscuras solo se ve lo que vuela alto. Un mate de 40 puntos en DUNK BATTLE NORMAL.»",
+   "tip": "Para pasar de 40 necesitas un mate difícil (hachazo o molino), buena carrera y no repetir.",
+   "setup": {
+    "type": "dunk",
+    "diff": "normal",
+    "goal": 40,
+    "format": 1,
+    "time": 60
+   },
+   "end": "dunk",
+   "objectives": [
+    {
+     "stat": "best_dunk",
+     "goal": 40,
+     "text": "Consigue un mate de 40 puntos o más (DUNK BATTLE NORMAL)"
+    }
+   ],
+   "fails": [],
+   "reward": {
+    "coins": 370,
+    "xp": 470,
+    "char_xp": 240
+   }
+  },
+  {
+   "id": "c6_5",
+   "chapter": "c6",
+   "title": "REMONTADA A OSCURAS",
+   "who": "LA SOMBRA",
+   "intro": "«Última de la noche: perdéis 12 a 15 con 40 segundos. El balón es vuestro. Sin prórroga.»",
+   "tip": "Un triple empata, pero empatar es perder: necesitas anotar y parar al menos una vez.",
+   "setup": {
+    "format": 3,
+    "human": "selected",
+    "mates": "auto",
+    "rivals": [
+     "PG",
+     "SG",
+     "C"
+    ],
+    "difficulty": "normal",
+    "time": 40,
+    "score": [
+     12,
+     15
+    ],
+    "ai_level": 0.55
+   },
+   "end": "clutch",
+   "objectives": [
+    {
+     "stat": "win",
+     "goal": 1,
+     "text": "Gana el partido (el empate es derrota)"
+    }
+   ],
+   "fails": [],
+   "reward": {
+    "coins": 520,
+    "xp": 720,
+    "char_xp": 310,
+    "gems": 22,
+    "bag": {
+     "manual": 1
+    }
+   }
+  },
+  {
+   "id": "c7_1",
+   "chapter": "c7",
+   "title": "MANO CALIENTE",
+   "who": "COMISIONADA REY",
+   "intro": "«Los defensores del Distrito Norte cierran la zona. Gana a 11 metiendo al menos 3 triples tú.»",
+   "tip": "Si cierran el aro, el triple está libre: muévete a la línea y pide el balón.",
+   "setup": {
+    "format": 3,
+    "human": "selected",
+    "mates": "auto",
+    "rivals": [
+     "SG",
+     "PF",
+     "C"
+    ],
+    "difficulty": "normal",
+    "time": 210,
+    "target": 11,
+    "rival_style": "defenders",
+    "ai_level": 0.65
+   },
+   "end": "clutch",
+   "objectives": [
+    {
+     "stat": "threes",
+     "goal": 3,
+     "text": "Mete 3 triples tú"
+    },
+    {
+     "stat": "win",
+     "goal": 1,
+     "text": "Gana el partido (el empate es derrota)"
+    }
+   ],
+   "fails": [],
+   "reward": {
+    "coins": 380,
+    "xp": 480,
+    "char_xp": 250
+   }
+  },
+  {
+   "id": "c7_2",
+   "chapter": "c7",
+   "title": "CANDADO",
+   "who": "COMISIONADA REY",
+   "intro": "«Uno contra uno defendiendo al base más rápido de la liga. Dos minutos: que no llegue a 7 y róbale o tapónale 3 veces.»",
+   "tip": "No te pegues demasiado: el arco verde te dice si estás bien colocado. ROBAR cuando bota hacia ti.",
+   "setup": {
+    "format": 1,
+    "human": "selected",
+    "mates": [],
+    "rivals": [
+     "PG"
+    ],
+    "difficulty": "normal",
+    "time": 120,
+    "first": 1,
+    "ai_level": 0.75
+   },
+   "end": "survive",
+   "objectives": [
+    {
+     "stat": "my_stops",
+     "goal": 3,
+     "text": "Roba o tapona 3 veces tú mismo"
+    }
+   ],
+   "fails": [
+    {
+     "stat": "opp_pts",
+     "limit": 7,
+     "text": "El rival llega a 7 puntos"
+    }
+   ],
+   "reward": {
+    "coins": 390,
+    "xp": 490,
+    "char_xp": 250
+   }
+  },
+  {
+   "id": "c7_3",
+   "chapter": "c7",
+   "title": "TRIPLE DE ORO",
+   "who": "COMISIONADA REY",
+   "intro": "«Noche especial de la liga: el triple vale 4. A 15 puntos.»",
+   "tip": "Con el triple a 4, defender la línea es lo primero. Y en ataque, un triple vale dos bandejas.",
+   "setup": {
+    "format": 3,
+    "human": "selected",
+    "mates": "auto",
+    "rivals": [
+     "PG",
+     "SG",
+     "SF"
+    ],
+    "difficulty": "normal",
+    "time": 240,
+    "target": 15,
+    "pts_three": 4,
+    "ai_level": 0.7
+   },
+   "end": "match",
+   "objectives": [
+    {
+     "stat": "win",
+     "goal": 1,
+     "text": "Gana a 15 con el triple a 4"
+    }
+   ],
+   "fails": [],
+   "reward": {
+    "coins": 400,
+    "xp": 500,
+    "char_xp": 260
+   }
+  },
+  {
+   "id": "c7_4",
+   "chapter": "c7",
+   "title": "EL CARRO DE ÉLITE",
+   "who": "COMISIONADA REY",
+   "intro": "«Concurso de triples de la liga, en DIFÍCIL. Haz 20 puntos.»",
+   "tip": "En DIFÍCIL cada segundo cuenta: suelta en cuanto llegue el balón y aprovecha EN LLAMAS.",
+   "setup": {
+    "type": "contest",
+    "diff": "hard",
+    "goal": 20,
+    "format": 1,
+    "time": 42
+   },
+   "end": "contest",
+   "objectives": [
+    {
+     "stat": "contest_pts",
+     "goal": 20,
+     "text": "Haz 20 puntos en TRIPLE CONTEST (DIFÍCIL)"
+    }
+   ],
+   "fails": [],
+   "reward": {
+    "coins": 420,
+    "xp": 520,
+    "char_xp": 270
+   }
+  },
+  {
+   "id": "c7_5",
+   "chapter": "c7",
+   "title": "LA FINAL DE LA CIUDAD",
+   "who": "LOS GIGANTES DEL CENTRO",
+   "intro": "«Final de la liga contra el equipo más alto de la ciudad, en la azotea. A 15 puntos.»",
+   "tip": "Contra gigantes, aléjalos del aro: tira de fuera, corre y bloquea el rebote.",
+   "setup": {
+    "format": 3,
+    "human": "selected",
+    "mates": "auto",
+    "rivals": [
+     "SF",
+     "PF",
+     "C"
+    ],
+    "difficulty": "hard",
+    "time": 240,
+    "target": 15,
+    "rival_style": "giants",
+    "ai_level": 0.85,
+    "court": "skyline"
+   },
+   "end": "match",
+   "objectives": [
+    {
+     "stat": "win",
+     "goal": 1,
+     "text": "Gana la final de la ciudad"
+    }
+   ],
+   "fails": [],
+   "reward": {
+    "coins": 600,
+    "xp": 800,
+    "char_xp": 320,
+    "gems": 25,
+    "bag": {
+     "drink_l": 1
+    }
+   }
+  },
+  {
+   "id": "c8_1",
+   "chapter": "c8",
+   "title": "CARA A CARA",
+   "who": "EL VIEJO SAM",
+   "intro": "«Primero, tú y yo. Uno contra uno contra la IA al máximo. A 7.»",
+   "tip": "La IA al 100 % lee tus regates: cambia el ritmo y busca el tiro tras parada o el paso atrás.",
+   "setup": {
+    "format": 1,
+    "human": "selected",
+    "mates": [],
+    "rivals": [
+     "SF"
+    ],
+    "difficulty": "hard",
+    "time": 180,
+    "target": 7,
+    "ai_level": 1.0
+   },
+   "end": "match",
+   "objectives": [
+    {
+     "stat": "win",
+     "goal": 1,
+     "text": "Gana a 7 a la IA al máximo"
+    }
+   ],
+   "fails": [],
+   "reward": {
+    "coins": 450,
+    "xp": 550,
+    "char_xp": 280
+   }
+  },
+  {
+   "id": "c8_2",
+   "chapter": "c8",
+   "title": "PIERNAS DE PLOMO",
+   "who": "EL VIEJO SAM",
+   "intro": "«Final de un partido larguísimo: todos al 50 % de energía, perdéis 13 a 14 y quedan 30 segundos con el balón.»",
+   "tip": "Sin energía no hay sprint ni regates seguidos: usa pases y pantallas para encontrar el tiro.",
+   "setup": {
+    "format": 3,
+    "human": "selected",
+    "mates": "auto",
+    "rivals": [
+     "PG",
+     "SF",
+     "C"
+    ],
+    "difficulty": "normal",
+    "time": 30,
+    "score": [
+     13,
+     14
+    ],
+    "energy_cap_all": 0.5,
+    "ai_level": 0.8
+   },
+   "end": "clutch",
+   "objectives": [
+    {
+     "stat": "win",
+     "goal": 1,
+     "text": "Gana el partido (el empate es derrota)"
+    }
+   ],
+   "fails": [],
+   "reward": {
+    "coins": 460,
+    "xp": 560,
+    "char_xp": 280
+   }
+  },
+  {
+   "id": "c8_3",
+   "chapter": "c8",
+   "title": "EL MATE DE LA LEYENDA",
+   "who": "EL VIEJO SAM",
+   "intro": "«En mis tiempos se machacaba de verdad. Un mate de 45 puntos en DUNK BATTLE DIFÍCIL.»",
+   "tip": "45 solo se consigue con un molino o un hachazo en alley-oop, con carrera rápida y sin repetir.",
+   "setup": {
+    "type": "dunk",
+    "diff": "hard",
+    "goal": 45,
+    "format": 1,
+    "time": 60
+   },
+   "end": "dunk",
+   "objectives": [
+    {
+     "stat": "best_dunk",
+     "goal": 45,
+     "text": "Consigue un mate de 45 puntos o más (DUNK BATTLE DIFÍCIL)"
+    }
+   ],
+   "fails": [],
+   "reward": {
+    "coins": 470,
+    "xp": 570,
+    "char_xp": 290
+   }
+  },
+  {
+   "id": "c8_4",
+   "chapter": "c8",
+   "title": "MURALLA",
+   "who": "LOS PASADORES DEL ESTE",
+   "intro": "«Defiende dos minutos y medio contra el equipo que mejor mueve el balón. Que no lleguen a 9 y recupera 3 balones tú mismo.»",
+   "tip": "Contra pasadores, anticipa: colócate en la línea de pase y ROBAR cuando el balón viaja cerca.",
+   "setup": {
+    "format": 2,
+    "human": "selected",
+    "mates": [
+     "PF"
+    ],
+    "rivals": [
+     "PG",
+     "SF"
+    ],
+    "difficulty": "hard",
+    "time": 150,
+    "first": 1,
+    "rival_style": "passers",
+    "ai_level": 0.85
+   },
+   "end": "survive",
+   "objectives": [
+    {
+     "stat": "my_stops",
+     "goal": 3,
+     "text": "Roba o tapona 3 veces tú mismo"
+    }
+   ],
+   "fails": [
+    {
+     "stat": "opp_pts",
+     "limit": 9,
+     "text": "El rival llega a 9 puntos"
+    }
+   ],
+   "reward": {
+    "coins": 480,
+    "xp": 580,
+    "char_xp": 290
+   }
+  },
+  {
+   "id": "c8_5",
+   "chapter": "c8",
+   "title": "LA GRAN FINAL",
+   "who": "LA LEYENDA",
+   "intro": "«La última. 3 contra 3 contra la IA en LEYENDA, a 21 puntos o cinco minutos. Si ganas, tu nombre va a la pared.»",
+   "tip": "Todo lo aprendido: tiros limpios, pantallas, rebote, defensa y la activa en el momento justo.",
+   "setup": {
+    "format": 3,
+    "human": "selected",
+    "mates": "auto",
+    "rivals": [
+     "PG",
+     "SF",
+     "C"
+    ],
+    "difficulty": "hard",
+    "time": 300,
+    "target": 21,
+    "ai_level": 1.1,
+    "court": "block7"
+   },
+   "end": "match",
+   "objectives": [
+    {
+     "stat": "win",
+     "goal": 1,
+     "text": "Gana la gran final"
+    }
+   ],
+   "fails": [],
+   "reward": {
+    "coins": 1000,
+    "xp": 1200,
+    "char_xp": 400,
+    "gems": 40,
+    "bag": {
+     "manual": 1,
+     "drink_l": 1
+    }
+   }
   }
  ],
  "chapters": [
@@ -442,6 +1601,36 @@
    "id": "c2",
    "title": "CAPÍTULO 2 · LA LIGA DEL PUENTE",
    "intro": "Ganaste el torneo del Block 7 y ahora te llaman de la Liga del Puente, la cancha bajo el viaducto donde se juega de noche y con público. Allí no basta con anotar: hay que hacerlo con estilo. LUZ «ALAS», que organiza la liga, te pone cinco pruebas."
+  },
+  {
+   "id": "c3",
+   "title": "CAPÍTULO 3 · EL MUELLE DE PIER 9",
+   "intro": "El Puente ya sabe tu nombre. En Pier 9, la cancha del muelle, se juega con viento del mar y la gente apuesta por los tiradores. La CAPITANA IRIS, que manda en el muelle, quiere ver si sabes tirar, regatear y cerrar un partido."
+  },
+  {
+   "id": "c4",
+   "title": "CAPÍTULO 4 · LA AZOTEA DE SKYLINE",
+   "intro": "Te invitan a la azotea de Skyline, entre rascacielos. Arriba se cansa uno antes y el público solo aplaude lo que vuela. ZEN «ANTENA», que montó la cancha con sus manos, te pone cinco pruebas."
+  },
+  {
+   "id": "c5",
+   "title": "CAPÍTULO 5 · LA COPA DEL RÍO",
+   "intro": "La Copa del Río junta a las mejores canchas del barrio en una sola noche. DON ELÍAS, el árbitro más viejo de la ciudad, cambia las reglas en cada ronda para ver quién se adapta."
+  },
+  {
+   "id": "c6",
+   "title": "CAPÍTULO 6 · NOCHE DE APAGÓN",
+   "intro": "Se va la luz en medio barrio y alguien enciende los focos del Block 7 con un generador. Sin trucos, sin ayudas y con poco tiempo: LA SOMBRA organiza partidos en los que solo cuenta lo que sabes hacer."
+  },
+  {
+   "id": "c7",
+   "title": "CAPÍTULO 7 · LA LIGA DE LA CIUDAD",
+   "intro": "Ahora juegas contra los equipos de toda la ciudad. La COMISIONADA REY no quiere estrellas: quiere jugadores que tiren, defiendan y no se escondan cuando el partido se aprieta."
+  },
+  {
+   "id": "c8",
+   "title": "CAPÍTULO 8 · LEYENDA DEL ASFALTO",
+   "intro": "Queda lo último: el VIEJO SAM, que jugó en todas estas canchas antes de que tú nacieras, te espera para las pruebas de la leyenda. Si las superas, tu nombre se pinta en la pared del Block 7."
   }
  ]
 }

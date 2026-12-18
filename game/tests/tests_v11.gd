@@ -190,7 +190,7 @@ func _done_through(n: int) -> void:
 func test_chapter2() -> void:
 	Save.data["selected"] = "kai"
 	var chs: Array = Career.chapters()
-	h.ok(chs.size() == 2 and Career.in_chapter("c1").size() == 5 and Career.in_chapter("c2").size() == 5, "carrera con 2 capítulos de 5 desafíos")
+	h.ok(chs.size() >= 2 and Career.in_chapter("c1").size() == 5 and Career.in_chapter("c2").size() == 5, "capítulos 1 y 2 con 5 desafíos cada uno (v0.21: 8 capítulos)")
 	var i21: int = Career.in_chapter("c2")[0]
 	_done_through(4)
 	h.ok(not Career.chapter_open("c2") and not Career.unlocked(i21), "el capítulo 2 está cerrado sin la final del capítulo 1")
